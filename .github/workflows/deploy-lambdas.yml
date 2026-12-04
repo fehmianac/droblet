@@ -30,6 +30,9 @@ jobs:
   test:
     name: Build + test
     runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
+    # The tests describe the dev stage (storage keys, admin settings, test push); the deploy target must not leak into them.
+    env:
+      STAGE: ''
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5

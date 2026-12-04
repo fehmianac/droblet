@@ -22,6 +22,10 @@ public sealed class DataExportService(
     public async Task<DataExportStartResult> StartAsync(string tenantId, string userId, string language, CancellationToken ct)
     {
         var now = Now;
+        // The lock is read BEFORE the exports: a request that commits between the two reads is then either seen in the
+        // exports (active → InProgress) or makes this request's versioned lock write fail. Read the other way round, a
+        // lock committed after a stale exports read looked released and two exports started.
+        var held = await repository.GetAsync<DataExportLockEntity>(DataExportLockEntity.GetPk(tenantId), DataExportLockEntity.GetSk(), ct);
         var exports = await repository.GetAllAsync<DataExportEntity>(DataExportEntity.GetPk(tenantId), ct);
         if (exports.Any(e => DataExportRules.IsActive(e, now)))
             return new DataExportStartResult(DataExportStartOutcome.InProgress, await StateAsync(exports, now, ct));
@@ -42,7 +46,6 @@ public sealed class DataExportService(
         // export in one transaction and conditioned on the version read here (absent = attribute_not_exists), lets only
         // one of them commit. A lock whose export is no longer active (ready, failed, abandoned after 1 h, or gone) was
         // let go and is simply overwritten — the checks above already decided that a new export may start.
-        var held = await repository.GetAsync<DataExportLockEntity>(DataExportLockEntity.GetPk(tenantId), DataExportLockEntity.GetSk(), ct);
         if (held is not null && exports.FirstOrDefault(e => e.Id == held.ExportId) is { } holder && DataExportRules.IsActive(holder, now))
             return new DataExportStartResult(DataExportStartOutcome.InProgress, await StateAsync(exports, now, ct));
         var lockRow = new DataExportLockEntity { TenantId = tenantId, ExportId = export.Id, AcquiredAt = now, Version = held?.Version ?? 0 };
