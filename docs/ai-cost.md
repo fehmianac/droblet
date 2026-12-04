@@ -81,7 +81,7 @@ Synthetic, uncached, 1 rep per variant unless noted. "Quality" is the guard or e
 | 1 | **Compact stylist prompt** — `Ai:CompactStylistPrompt=true`. Aliases `i1…` and one descriptor string per piece instead of JSON with 26-char ULIDs; nulls dropped. Ids are mapped back before the guard. | outfit −40%, pack −55%, week −43% (with effort low) | outfit 3/3 accepted (base 3/3), pack valid (base valid), week 7/7 accepted, 1 repeat (base 2). Titles equivalent: "Deve Tüyü ve Kahverengi / Siyah ve Lacivert Dengesi / Kahverengi ve Krem Uyumu". | recommend (worker/Ai) | recommend |
 | 2 | **Reasoning effort low** — `Ai:ReasoningEffort:Default=low` | outfit −10%, week −23%, pack −4%; ≈ 0 on vision ops | identical guard results and detection answers; latency −30% | recommend (worker/Ai) | recommend |
 | 3 | **Week in one call** — `Stylist:WeekBatchDays=0` | week −35% (3 calls → 1) | 7/7 accepted, **0** repeated looks (3 batches: 1–2); about +3 s (9.3 s vs 6.4 s) | **on** (template) | owner (latency) |
-| 4 | **Vision detail low** for photo check and palette — `Ai:VisionDetail:photo_check=low`, `palette_season=low` | photo check −73% (2030 → 398 input tokens), palette −53% | photo check: identical answers on face and body. Palette: same season (deep-autumn), confidence 0.68 vs 0.76. **Item detection stays high** (jewellery). `item_match` thumbnails are already small, so low detail saves nothing. | recommend (worker/Ai) | photo check: recommend; palette: after more samples |
+| 4 | **Vision detail low** for photo check and palette — `Ai:VisionDetail:photo_check=low`, `palette_season=low` | photo check −73% (2030 → 398 input tokens), palette −53% | photo check: identical answers on face and body. Palette: same season (deep-autumn), confidence 0.68 vs 0.76. **Item detection stays high** (jewellery). `item_match` thumbnails are already small, so low detail saves nothing. | photo check: recommend (worker/Ai); **palette: reverted 2026-12-04** — palette runs on astra at detail high (owner: quality first, the analysis is paid once per face photo) | photo check: recommend; palette: astra + high |
 | 5 | **Flex tier for the background outfit import** — `Ai:ServiceTiers:outfit_import=flex` | −50% on import detection and match | same model, identical answers; latency 5.1 s (non-flex runs of the same call: 7.8–11.4 s; no penalty seen, 1 sample). A flex 429 falls into the import's rate-limit back-off. | recommend (worker/Ai) | recommend |
 | 6 | **Try-on image quality low** — `Ai:Image:TryOnQuality=low` | −15% vs medium; −40% on real p50 vs `auto` (auto produced 343–1372 output tokens = $0.037–0.068; low is a flat 158 = $0.031) | side by side: [base 1](ai-cost/tryon-base-1.jpg), [base 2](ai-cost/tryon-base-2.jpg), [low](ai-cost/tryon-tl-1.jpg), [medium](ai-cost/tryon-tm-1.jpg), input [body](ai-cost/input-body.jpg). The face, garments and colours are the same; medium shows slightly crisper knit texture. | **reverted 2026-12-04**: on real faces `low` changed the face (the old system ran at `auto` and kept it). Try-on runs at `auto` again with `Ai:Image:TryOnInputFidelity=high` (owner decision) | owner |
 | 7 | Cleanup at a smaller size / low quality — **rejected** | −0% (1024×1024 low = 196 output tokens, *more* than auto at 1024×1536 = 158) | [sweater base](ai-cost/cleanup-sweater-base-1.jpg) vs [1024 low](ai-cost/cleanup-sweater-cl1k-1.jpg); [jeans base](ai-cost/cleanup-jeans-base-1.jpg) vs [1024 low](ai-cost/cleanup-jeans-cl1k-1.jpg). Cost is input-dominated (≈ 700–1000 image input tokens). | keep current | keep current |
@@ -217,12 +217,12 @@ The remaining cost is dominated by:
 ```json
 {"Enabled":true,"Provider":"OpenAI","TextModel":"gpt-6-astra","ImageModel":"gpt-image-2.5-sunburst",
  "ReasoningEffort":{"Default":"low"},"CompactStylistPrompt":true,
- "VisionDetail":{"photo_check":"low","palette_season":"low"},
+ "VisionDetail":{"photo_check":"low","palette_season":"high"},
  "ServiceTiers":{"outfit_import":"flex"},
  "Image":{"TryOnInputFidelity":"high"}}
 ```
 
-  Owner-approved for **dev** (prod stays on astra), also add: `"FastTextModel":"gpt-6.1-terra","FastTextOperations":"item_detection,photo_check,item_match,palette_season"`.
+  Owner-approved for **dev** (prod stays on astra), also add: `"FastTextModel":"gpt-6.1-terra","FastTextOperations":"item_detection,photo_check,item_match"` (palette stays on astra, owner 2026-12-04).
 
 ## 9. Cheaper image models
 
