@@ -222,7 +222,7 @@ The remaining cost is dominated by:
  "Image":{"TryOnInputFidelity":"high"}}
 ```
 
-  Owner-approved for **dev** (prod stays on astra), also add: `"FastTextModel":"gpt-6.1-terra","FastTextOperations":"item_detection,photo_check,item_match"` (palette stays on astra, owner 2026-12-04).
+  Owner-approved for **dev** (prod stays on astra), also add: `"FastTextModel":"gpt-6.1-terra","FastTextOperations":"photo_check,item_match"` (owner 2026-12-04: palette and the single / bulk item upload detection stay on astra; the outfit import still detects with terra through `OutfitImport:UseFastTextModel`).
 
 ## 9. Cheaper image models
 
