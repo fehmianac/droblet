@@ -72,4 +72,17 @@ public class CandidateAliasesTests
         var compact = StylistPrompts.Week(CandidateAliases.For(Candidates, true), Candidates, "tr", null, "2026-11-23", [new StylistPrompts.WeekDay("2026-11-23", Occasion.Office, null)]);
         Assert.True(compact.Length < json.Length / 2);
     }
+
+    [Fact]
+    public void OutfitAndWeek_TellTheModelWhatKindOfPieceEachCandidateIs()
+    {
+        CandidateItem[] candidates = [Candidates[0] with { Subcategory = "oxford-shirt" }, Candidates[1], Candidates[2] with { Subcategory = "loafers" }];
+        var aliases = CandidateAliases.For(candidates, compact: true);
+
+        var outfit = StylistPrompts.Outfit(aliases, candidates, "tr", null, null, 3, true, [], "2026-11-23", Season.Autumn, Occasion.Office, null, null, null);
+        var week = StylistPrompts.Week(aliases, candidates, "tr", null, "2026-11-23", [new StylistPrompts.WeekDay("2026-11-23", Occasion.Office, null)]);
+
+        Assert.Contains("\"types\":{\"i1\":\"oxford-shirt\",\"i3\":\"loafers\"}", outfit);
+        Assert.Contains("\"types\":{\"i1\":\"oxford-shirt\",\"i3\":\"loafers\"}", week);
+    }
 }

@@ -22,13 +22,16 @@ public static class StylistPrompts
 
     public static string Outfit(CandidateAliases aliases, IEnumerable<CandidateItem> candidates, string language, object? styleProfile, object? palette, int count,
         bool onlyMyWardrobe, IEnumerable<IReadOnlyList<string>> avoidCombinations, string date, Season season, Occasion? occasion, PromptWeather? weather,
-        string? freeText, string? pinnedItemId) =>
-        Serialize(new
+        string? freeText, string? pinnedItemId)
+    {
+        var list = candidates.ToList();
+        return Serialize(new
         {
             language,
             styleProfile,
             palette,
-            candidates = candidates.Select(aliases.Describe),
+            candidates = list.Select(aliases.Describe),
+            types = Types(list, aliases),
             productCandidates = Array.Empty<object>(), // filled by the catalog module ("Parçamı tamamla")
             count,
             onlyMyWardrobe,
@@ -40,19 +43,24 @@ public static class StylistPrompts
             freeText,
             pinnedItemId = aliases.AliasOrNull(pinnedItemId),
         }, aliases);
+    }
 
     public sealed record WeekDay(string Date, Occasion? Occasion, PromptWeather? Weather);
 
     public static string Week(CandidateAliases aliases, IEnumerable<CandidateItem> candidates, string language, object? styleProfile, string weekStart,
-        IEnumerable<WeekDay> days) =>
-        Serialize(new
+        IEnumerable<WeekDay> days)
+    {
+        var list = candidates.ToList();
+        return Serialize(new
         {
             language,
             styleProfile,
-            candidates = candidates.Select(aliases.Describe),
+            candidates = list.Select(aliases.Describe),
+            types = Types(list, aliases),
             weekStart,
             days = days.Select(d => new { d.Date, d.Occasion, weather = d.Weather }),
         }, aliases);
+    }
 
     /// <summary>Suitcase: the trip, one look per date, the expected capsule (CapsuleRules) and the re-wear ratio.</summary>
     /// <param name="styleProfile">The user's style answers (as in the outfit and week prompts); null when there are none.</param>
@@ -65,8 +73,7 @@ public static class StylistPrompts
             language,
             styleProfile,
             candidates = list.Select(aliases.Describe),
-            // What kind of piece each candidate is (controlled sub-type ids; pieces without one are left out).
-            types = list.Where(c => !string.IsNullOrWhiteSpace(c.Subcategory)).ToDictionary(c => aliases.Alias(c.Id), c => c.Subcategory!),
+            types = Types(list, aliases),
             // The pieces the user wears most: prefer them when they suit the trip.
             favourites = Favourites(list).Select(c => aliases.Alias(c.Id)),
             trip,
@@ -75,6 +82,10 @@ public static class StylistPrompts
             minRewearRatio,
         }, aliases);
     }
+
+    /// <summary>What kind of piece each candidate is (controlled sub-type ids; pieces without one are left out).</summary>
+    private static Dictionary<string, string> Types(IEnumerable<CandidateItem> candidates, CandidateAliases aliases) =>
+        candidates.Where(c => !string.IsNullOrWhiteSpace(c.Subcategory)).ToDictionary(c => aliases.Alias(c.Id), c => c.Subcategory!);
 
     /// <summary>The most worn third of the candidates that were worn at all (at most 12), most worn first.</summary>
     public static IReadOnlyList<CandidateItem> Favourites(IReadOnlyList<CandidateItem> candidates) =>

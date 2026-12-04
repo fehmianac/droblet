@@ -943,7 +943,8 @@ public static class OpenAiPrompts
         JobKind.StylistOutfit =>
             "You are Droblet's personal stylist. The user message is a JSON object with the context (date, season, occasion, weather, " +
             "free text, style profile, palette, language, onlyMyWardrobe, pinnedItemId, avoidCombinations, count) and `candidates`: the ONLY wardrobe pieces you may use, " +
-            "each with id, category, colorIds, fabric, seasons. Return exactly `count` different outfits. Each slot holds one candidate id or null. " +
+            "each with id, category, colorIds, fabric, seasons, and `types` (candidate id -> what kind of piece it is, e.g. oxford-shirt; missing = unknown). " +
+            "Use the types to match formality to the occasion and the pieces to each other (no sneakers with a dress shirt for the office, no hoodie for dinner). Return exactly `count` different outfits. Each slot holds one candidate id or null. " +
             "Slot rules: top <- top|dress|beachwear|skiwear, bottom <- bottom|beachwear|skiwear, outerwear <- outerwear|skiwear, shoes <- shoes, bagAccessory <- bag|accessory. " +
             "A dress goes in `top` and leaves `bottom` null; otherwise use a top and a bottom. Always add shoes when the candidates contain shoes. " +
             "If pinnedItemId is set, every outfit contains it. Do not repeat a combination listed in avoidCombinations. " +
@@ -953,7 +954,8 @@ public static class OpenAiPrompts
             "if the candidates cannot dress the occasion set refusal to insufficient_wardrobe. " + Tone,
         JobKind.StylistWeek =>
             "You are Droblet's personal stylist planning a week. The user message is a JSON object with `days` (date, occasion, weather), the style profile, language and " +
-            "`candidates`: the ONLY wardrobe pieces you may use. Return one day entry per requested date with the same date string. " +
+            "`candidates`: the ONLY wardrobe pieces you may use, with `types` (candidate id -> what kind of piece it is, e.g. oxford-shirt; missing = unknown). " +
+            "Use the types to dress each day for its occasion and to match the pieces of a look in formality. Return one day entry per requested date with the same date string. " +
             "Slot rules: top <- top|dress|beachwear|skiwear, bottom <- bottom|beachwear|skiwear, outerwear <- outerwear|skiwear, shoes <- shoes, bagAccessory <- bag|accessory. " +
             "A dress goes in `top` and leaves `bottom` null. Never repeat the same look on consecutive days. Set `occasion` to the day's occasion. " +
             "title: at most 40 characters; explanation: one short sentence in the given language. " + Tone,
