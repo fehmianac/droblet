@@ -1219,6 +1219,7 @@ public static class OpenAiPrompts
     {
         return "Product photo of exactly the {{piece}} in this image, alone: remove the background and everything that is not this {{piece}} " +
                "(other clothing, other accessories, hands, skin, body, hangers, props). Keep its true colours, pattern, material, details and shape; do not redesign it. " +
+               "Show the whole piece: where it is hidden (under an arm, a strap, another garment or the frame edge), complete it faithfully from what is visible — the same fabric, pattern and construction — without inventing new details. " +
                "Keep every brand logo, monogram, emblem, label, print and lettering that is on the piece exactly as it is, in the same place, size and colour; never remove, blur, simplify or invent one. " +
                (jewellery
                    ? "Jewellery product shot: the piece large, sharp and centred, filling about 70% of the frame, metal and stones with their true colour and shine. "
