@@ -415,13 +415,32 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
         var settings = Require(o => o.ImageModel);
         var (size, quality) = settings.ImageFor(use, qualityOverride);
         var fidelity = use == ImageUse.TryOn ? settings.Image.TryOnInputFidelity : null;
-        using var request = new HttpRequestMessage(HttpMethod.Post, Url(settings, ImageEditPath))
+        try
         {
-            Content = OpenAiPayloads.ImageEditRequest(settings.ImageModel!, prompt, size, images, quality, fidelity),
-        };
-        var response = await SendAsync(request, settings, operation, new CallInfo(settings.ImageModel, null, size, quality ?? "default", images.Sum(i => (long)i.Data.Length)), ct);
-        return OpenAiPayloads.ParseImage(response);
+            return await SendEditAsync(fidelity);
+        }
+        catch (AiProviderException ex) when (fidelity is not null && ex.Code == InputFidelityUnsupported)
+        {
+            // Some image models (gpt-image-2.5-flare) refuse input_fidelity outright (400, not billed): every try-on failed
+            // while the setting was on. Send it once more without the field; the setting should be cleared for that model.
+            logger.LogWarning("OpenAI {Operation}: model {Model} does not take input_fidelity; sent again without it (clear Ai:Image:TryOnInputFidelity)",
+                operation, settings.ImageModel);
+            return await SendEditAsync(null);
+        }
+
+        async Task<ImageInput> SendEditAsync(string? inputFidelity)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, Url(settings, ImageEditPath))
+            {
+                Content = OpenAiPayloads.ImageEditRequest(settings.ImageModel!, prompt, size, images, quality, inputFidelity),
+            };
+            var response = await SendAsync(request, settings, operation, new CallInfo(settings.ImageModel, null, size, quality ?? "default", images.Sum(i => (long)i.Data.Length)), ct);
+            return OpenAiPayloads.ParseImage(response);
+        }
     }
+
+    /// <summary>OpenAI error.code when the image model does not accept input_fidelity.</summary>
+    internal const string InputFidelityUnsupported = "invalid_input_fidelity_model";
 
     private async Task<string> SendAsync(HttpRequestMessage request, AiOptions settings, string operation, CallInfo info, CancellationToken ct)
     {
@@ -471,7 +490,7 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
                 throw new AiProviderException($"OpenAI {operation} returned 429 ({code}).");
             if (response.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500)
                 throw new HttpRequestException($"OpenAI {operation} returned {(int)response.StatusCode} ({code}).", null, response.StatusCode);
-            throw new AiProviderException($"OpenAI {operation} returned {(int)response.StatusCode} ({code}).");
+            throw new AiProviderException($"OpenAI {operation} returned {(int)response.StatusCode} ({code}).", code: code);
         }
     }
 

@@ -225,6 +225,59 @@ public class AiLatencyTests
         Assert.DoesNotContain("name=input_fidelity", handler.Bodies[3]);
     }
 
+    /// <summary>Answers 400 invalid_input_fidelity_model to a request carrying input_fidelity (gpt-image-2.5-flare), else the image.</summary>
+    private sealed class NoFidelityHandler(string body) : HttpMessageHandler
+    {
+        public List<string> Bodies { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var sent = request.Content is null ? "" : Encoding.Latin1.GetString(await request.Content.ReadAsByteArrayAsync(cancellationToken));
+            Bodies.Add(sent);
+            return sent.Contains("name=input_fidelity", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.BadRequest)
+                {
+                    Content = new StringContent("""{"error":{"message":"input_fidelity is not supported for this model","type":"invalid_request_error","param":"input_fidelity","code":"invalid_input_fidelity_model"}}""", Encoding.UTF8, "application/json"),
+                }
+                : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        }
+    }
+
+    [Fact]
+    public async Task TryOn_ModelWithoutInputFidelity_IsSentAgainWithoutIt()
+    {
+        var webp = Convert.ToBase64String([.. "RIFF"u8, 0, 0, 0, 0, .. "WEBP"u8, 1]);
+        var handler = new NoFidelityHandler($$$"""{"data":[{"b64_json":"{{{webp}}}"}],"usage":{"input_tokens":700,"output_tokens":1500}}""");
+        var options = Options();
+        options.Image.TryOnInputFidelity = "high";
+        var provider = new OpenAiProvider(new HttpClient(handler), Fixtures.Monitor(options), NullLogger<OpenAiProvider>.Instance);
+        var photo = new ImageInput([0xFF, 0xD8, 0xFF], "image/jpeg");
+
+        var image = await provider.RenderFromFaceAsync(photo, [photo], new TryOnFigure(BodyType.Pear, null, null), default);
+
+        Assert.Equal("image/webp", image.ContentType);
+        Assert.Equal(2, handler.Bodies.Count);
+        Assert.Contains("name=input_fidelity", handler.Bodies[0]);
+        Assert.DoesNotContain("name=input_fidelity", handler.Bodies[1]);
+    }
+
+    [Fact]
+    public async Task ImageEdit_OtherBadRequests_AreNotRetried()
+    {
+        var options = Options();
+        var provider = new OpenAiProvider(new HttpClient(new StatusHandler(HttpStatusCode.BadRequest, """{"error":{"code":"invalid_value","param":"size"}}""")), Fixtures.Monitor(options), NullLogger<OpenAiProvider>.Instance);
+        var photo = new ImageInput([0xFF, 0xD8, 0xFF], "image/jpeg");
+
+        var ex = await Assert.ThrowsAsync<AiProviderException>(() => provider.RenderAsync(photo, [photo], default));
+        Assert.Equal("invalid_value", ex.Code);
+    }
+
+    private sealed class StatusHandler(HttpStatusCode status, string body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+    }
+
     [Fact]
     public void Usage_ReadsChatAndImageShapes_Defensively()
     {

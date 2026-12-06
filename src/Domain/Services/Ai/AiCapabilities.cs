@@ -13,7 +13,11 @@ public interface IAiProvider
     bool IsConfigured { get; }
 }
 
-public sealed class AiProviderException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class AiProviderException(string message, Exception? inner = null, string? code = null) : Exception(message, inner)
+{
+    /// <summary>The provider's error code (e.g. OpenAI error.code "invalid_input_fidelity_model"), when it said one.</summary>
+    public string? Code { get; } = code;
+}
 
 /// <summary>Category: set on a garment image of a try-on so the prompt can name each piece and its layer (null = not said).</summary>
 public sealed record ImageInput(byte[] Data, string ContentType, ItemCategory? Category = null);
