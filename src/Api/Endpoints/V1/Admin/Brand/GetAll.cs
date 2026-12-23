@@ -22,11 +22,14 @@ public class GetAll : IEndpoint
 {
     private static async Task<IResult> Handler(
         [FromServices] ICatalogService catalog,
+        [FromServices] IBrandFollowService follows,
         CancellationToken cancellationToken)
     {
-
         var brands = await catalog.GetBrandsAsync(cancellationToken);
-        return Results.Ok(brands.OrderBy(b => b.Id, StringComparer.Ordinal).Select(b => b.ToAdminDto()).ToList());
+        // Markalarım: followers per brand (marka görüşmeleri, affiliate pazarlığı).
+        var followers = await follows.FollowerCountsAsync(brands.Select(b => b.Id), cancellationToken);
+        return Results.Ok(brands.OrderBy(b => b.Id, StringComparer.Ordinal)
+            .Select(b => b.ToAdminDto() with { Followers = followers.GetValueOrDefault(b.Id) }).ToList());
     }
 
     public RouteHandlerBuilder MapEndpoint(IEndpointRouteBuilder endpoints)

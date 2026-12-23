@@ -8,7 +8,9 @@ namespace Domain.Domain;
 
 public record AdminBrandDto(
     string Id, string Name, string? WebsiteUrl, string? LogoUrl, AffiliateSource Source, string? Network, string? CheckoutUrl,
-    string? ClickIdParameter, int? CommissionRateBps, bool Retired, DateTime CreatedAt, DateTime UpdatedAt);
+    string? ClickIdParameter, int? CommissionRateBps, bool Retired, DateTime CreatedAt, DateTime UpdatedAt, CatalogSegment? Segment = null,
+    // Markalarım: how many users follow the brand (the reports and the brand list).
+    int Followers = 0);
 
 public record AdminProductDto(
     string Id, string BrandId, IReadOnlyDictionary<string, string> Name, IReadOnlyDictionary<string, string>? Description, ProductCategory Category, IReadOnlyList<string> Colors,
@@ -37,7 +39,7 @@ public record AdminCollectionLookDto(
 public static class AdminDtoMapper
 {
     public static AdminBrandDto ToAdminDto(this BrandEntity b) => new(
-        b.Id, b.Name, b.WebsiteUrl, b.LogoUrl, b.Source, b.Network, b.CheckoutUrl, b.ClickIdParameter, b.CommissionRateBps, b.Retired, b.CreatedAt, b.UpdatedAt);
+        b.Id, b.Name, b.WebsiteUrl, b.LogoUrl, b.Source, b.Network, b.CheckoutUrl, b.ClickIdParameter, b.CommissionRateBps, b.Retired, b.CreatedAt, b.UpdatedAt, b.Segment);
 
     public static AdminProductDto ToAdminDto(this CatalogProductEntity p) => new(
         p.Id, p.BrandId, p.Name, p.Description, p.Category, p.Colors, p.Sizes, p.PriceMinor, p.Currency, p.PreviousPriceMinor, p.PriceChangedAt,

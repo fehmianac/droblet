@@ -314,6 +314,10 @@ export const tr: Dict = {
     clickIdHint: 'Markanın / ağın okuduğu sorgu parametresi (ör. click_id, sub_id).',
     idHint: 'Küçük harf, rakam, tire. Sonradan değişmez.',
     searchPlaceholder: 'Marka ara',
+    followers: 'Takipçi',
+    segment: 'Markalarım’da',
+    segmentAll: 'Herkes',
+    segmentHint: 'Markalarım listesinde kimlere görünür. Ürünlerin segmenti ayrıdır.',
   },
   products: {
     title: 'Ürünler',
@@ -479,6 +483,9 @@ export const tr: Dict = {
     retiredProduct: 'Kaldırıldı',
   },
   feedStories: {
+    brand: 'Marka',
+    brandHint: 'Markanın hikâyeleri tek bir yuvarlakta toplanır; ad ve (görsel yoksa) logo markadan gelir.',
+    noBrand: 'Marka yok (yazar adını gir)',
     title: 'Akış hikâyeleri',
     subtitle: 'Akış editör hikâyeleri: bir görsel, bir başlık ve isteğe bağlı bir ürün; başlangıç ile bitiş arasında görünür.',
     newStory: 'Yeni hikâye',

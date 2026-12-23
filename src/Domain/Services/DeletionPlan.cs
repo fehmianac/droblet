@@ -46,6 +46,8 @@ public static class DeletionPlan
         typeof(WatchItemEntity),
         typeof(WatchRemovedEntity),
         typeof(FavoriteProductEntity),
+        // Markalarım (the follower rows in the brands' partitions are removed by ICrossTenantCleanup first).
+        typeof(BrandFollowEntity),
         // Akış F1: likes (taken back off the posts' counters by ICrossTenantCleanup first) and saves.
         typeof(FeedLikeEntity),
         typeof(FeedSaveEntity),

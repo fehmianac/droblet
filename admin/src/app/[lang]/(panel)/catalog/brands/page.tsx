@@ -25,7 +25,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
-import type { AdminBrand, AffiliateSource } from '@/lib/types';
+import { CATALOG_SEGMENTS, type AdminBrand, type AffiliateSource, type CatalogSegment } from '@/lib/types';
 
 interface Form {
   id: string;
@@ -38,6 +38,7 @@ interface Form {
   clickIdParameter: string;
   commissionRateBps: string;
   retired: boolean;
+  segment: CatalogSegment | '';
 }
 
 const blank: Form = {
@@ -51,6 +52,7 @@ const blank: Form = {
   clickIdParameter: '',
   commissionRateBps: '',
   retired: false,
+  segment: '',
 };
 
 function toForm(b: AdminBrand): Form {
@@ -65,6 +67,7 @@ function toForm(b: AdminBrand): Form {
     clickIdParameter: b.clickIdParameter ?? '',
     commissionRateBps: b.commissionRateBps === null ? '' : String(b.commissionRateBps),
     retired: b.retired,
+    segment: b.segment ?? '',
   };
 }
 
@@ -100,6 +103,7 @@ function BrandsInner() {
         clickIdParameter: form.clickIdParameter.trim() || null,
         commissionRateBps: form.commissionRateBps.trim() === '' ? null : Number(form.commissionRateBps),
         retired: form.retired,
+        segment: form.segment || null,
       });
       toast.success(t.common.saved);
       setForm(null);
@@ -157,6 +161,13 @@ function BrandsInner() {
       sortValue: (b) => b.commissionRateBps ?? -1,
       render: (b) => (b.commissionRateBps === null ? '—' : `${(b.commissionRateBps / 100).toFixed(2)}%`),
     },
+    {
+      key: 'followers',
+      header: t.brands.followers,
+      sortValue: (b) => b.followers ?? 0,
+      render: (b) => <span className="tabular-nums">{b.followers ?? 0}</span>,
+    },
+    { key: 'segment', header: t.brands.segment, render: (b) => (b.segment ? t.enums.catalogSegment[b.segment] : t.brands.segmentAll) },
     { key: 'status', header: t.common.status, render: (b) => (b.retired ? <Badge>{t.common.retired}</Badge> : <Badge tone="green">{t.common.active}</Badge>) },
     { key: 'updated', header: t.common.updatedAt, sortValue: (b) => b.updatedAt, render: (b) => <span className="text-muted">{date(b.updatedAt)}</span> },
     {
@@ -250,6 +261,16 @@ function BrandsInner() {
                 <Input id="brand-network" value={form.network} maxLength={40} onChange={(e) => set('network', e.target.value)} />
               </Field>
             </div>
+            <Field label={t.brands.segment} htmlFor="brand-segment" hint={t.brands.segmentHint} error={errors.segment}>
+              <Select id="brand-segment" value={form.segment} onChange={(e) => set('segment', e.target.value as CatalogSegment | '')}>
+                <option value="">{t.brands.segmentAll}</option>
+                {CATALOG_SEGMENTS.map((s) => (
+                  <option key={s} value={s}>
+                    {t.enums.catalogSegment[s]}
+                  </option>
+                ))}
+              </Select>
+            </Field>
             <Field label={t.brands.commission} htmlFor="brand-commission" hint={t.brands.commissionHint} error={errors.commissionRateBps}>
               <Input id="brand-commission" type="number" min={0} max={5000} value={form.commissionRateBps} onChange={(e) => set('commissionRateBps', e.target.value)} />
             </Field>

@@ -24,7 +24,9 @@ public record FeedPostInput(
     bool Published,
     bool Retired = false);
 
-public record FeedStoryAuthorInput(IReadOnlyDictionary<string, string>? Name, string? ImageUrl);
+/// <param name="BrandId">The brand the story belongs to (chosen from the brand list, not typed): its stories share one circle;
+/// the name and, when no image is given, the logo come from the brand.</param>
+public record FeedStoryAuthorInput(IReadOnlyDictionary<string, string>? Name, string? ImageUrl, string? BrandId = null);
 
 public record FeedStoryInput(
     string Id,
@@ -90,7 +92,9 @@ public class FeedStoryInputValidator : AbstractValidator<FeedStoryInput>
         RuleFor(x => x.Id).Must(FeedInputRules.IsId).WithErrorCode("id_invalid");
         RuleFor(x => x.Segment).Must(FeedInputRules.IsSegment).WithErrorCode("segment_invalid");
         RuleFor(x => x.Author).NotNull().WithErrorCode("author_required");
-        RuleFor(x => x.Author!.Name).Localized(languages, required: true, 60, "author_name_invalid").When(x => x.Author is not null);
+        RuleFor(x => x.Author!.Name).Localized(languages, required: true, 60, "author_name_invalid").When(x => x.Author is { BrandId: null });
+        RuleFor(x => x.Author!.Name).Localized(languages, required: false, 60, "author_name_invalid").When(x => x.Author is { BrandId: not null });
+        RuleFor(x => x.Author!.BrandId).Must(StoreInputRules.IsId).WithErrorCode("brand_id_invalid").When(x => x.Author is { BrandId: not null });
         RuleFor(x => x.Author!.ImageUrl).OptionalHttps("author_image_url_invalid").When(x => x.Author is not null);
         RuleFor(x => x.ImageUrl).Must(FeedInputRules.IsHttps).WithErrorCode("image_url_invalid");
         RuleFor(x => x.Headline).Localized(languages, required: true, 120, "headline_invalid");

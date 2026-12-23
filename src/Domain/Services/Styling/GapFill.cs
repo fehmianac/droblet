@@ -24,7 +24,9 @@ public sealed record GapFillContext(
     PriceBand? PriceBand,
     int PerSlot = 3,
     Segment Segment = Segment.Women,
-    bool Teen = false);
+    bool Teen = false,
+    // Markalarım (request 2026-12-23 §2.2): a followed brand's products are picked first, the rest only when they run short.
+    IReadOnlySet<string>? FollowedBrands = null);
 
 /// <summary>
 /// "Parça yetersiz" is no longer a dead end (owner decision 3): when the wardrobe is too thin, Droblet picks the missing
@@ -86,7 +88,8 @@ public static class GapFill
                 .Select(p => (Product: p, Category: CatalogRules.ItemCategoryOf(p.Category)))
                 .Where(x => OutfitSlotRules.DefaultSlot(x.Category) == slot && Allowed(x.Category, context))
                 .Where(x => own.All(o => WardrobeMatchRules.ColorsHarmonise(x.Product.Colors, o.ColorIds)))
-                .OrderByDescending(x => Score(x.Category, x.Product.Colors, own, context))
+                .OrderByDescending(x => context.FollowedBrands?.Contains(x.Product.BrandId) == true)
+                .ThenByDescending(x => Score(x.Category, x.Product.Colors, own, context))
                 .ThenByDescending(x => x.Product.CreatedAt)
                 .ThenBy(x => x.Product.Id, StringComparer.Ordinal)
                 .Take(Math.Max(1, context.PerSlot))

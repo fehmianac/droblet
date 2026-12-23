@@ -98,6 +98,24 @@ public class GapFillTests
     }
 
     [Fact]
+    public void Candidates_FollowedBrandsProductsFirst_OthersStillFillTheSlot()
+    {
+        var library = new[] { Lib("lib-top", ItemCategory.Top), Lib("lib-trousers", ItemCategory.Bottom) };
+        var newer = Product("p-newer", ProductCategory.Shoes);
+        newer.CreatedAt = DateTime.UnixEpoch.AddDays(1);
+        var liked = Product("p-liked", ProductCategory.Shoes);
+        liked.BrandId = "liked";
+        var catalog = new[] { newer, liked, Product("p-third", ProductCategory.Shoes) };
+
+        var none = GapFill.Candidates([], Context(library, catalog) with { PerSlot = 2 }).Where(p => p.Id.StartsWith("prd:")).Select(p => p.Id);
+        var followed = GapFill.Candidates([], Context(library, catalog) with { PerSlot = 2, FollowedBrands = new HashSet<string> { "liked" } })
+            .Where(p => p.Id.StartsWith("prd:")).Select(p => p.Id);
+
+        Assert.Equal(["prd:p-newer", "prd:p-liked"], none);
+        Assert.Equal(["prd:p-liked", "prd:p-newer"], followed);
+    }
+
+    [Fact]
     public void Outfits_ThinWardrobe_OwnPiecesInSlots_PicksInMissing_Complete()
     {
         var library = new[] { Lib("lib-trousers", ItemCategory.Bottom), Lib("lib-jeans", ItemCategory.Bottom, "denim"), Lib("lib-sneakers", ItemCategory.Shoes, "white") };

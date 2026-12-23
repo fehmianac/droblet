@@ -49,6 +49,9 @@ public static class SegmentPolicy
     public static bool Shows(global::Domain.Entity.LibraryItemEntity item, Segment user) =>
         Shows(item.Segment, user) && (item.Category != ItemCategory.Bag || ShowsBag(item.BagType, user));
 
+    /// <summary>A brand in a user's Markalarım list: no segment = everyone, otherwise its segment (unisex = everyone).</summary>
+    public static bool ShowsBrand(CatalogSegment? brand, Segment user) => brand is null || Shows(brand.Value, user);
+
     /// <summary>The user's segment; women when it was never chosen (every account from before the men launch).</summary>
     public static Segment Of(Segment? stored) => stored ?? Segment.Women;
 }

@@ -97,6 +97,7 @@ public sealed class CatalogService(
             ClickIdParameter = NullIfEmpty(input.ClickIdParameter),
             CommissionRateBps = input.CommissionRateBps,
             Retired = input.Retired,
+            Segment = input.Segment,
             CreatedAt = existing?.CreatedAt ?? now,
             UpdatedAt = now,
         };

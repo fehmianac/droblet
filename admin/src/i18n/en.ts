@@ -313,6 +313,10 @@ export const en = {
     clickIdHint: 'Query parameter the brand / network reads (e.g. click_id, sub_id).',
     idHint: 'Lower-case, digits, hyphens. Cannot change later.',
     searchPlaceholder: 'Search brands',
+    followers: 'Followers',
+    segment: 'In Markalarım',
+    segmentAll: 'Everyone',
+    segmentHint: 'Who sees the brand in the Markalarım list. Its products keep their own segment.',
   },
   products: {
     title: 'Products',
@@ -478,6 +482,9 @@ export const en = {
     retiredProduct: 'Retired',
   },
   feedStories: {
+    brand: 'Brand',
+    brandHint: 'A brand\'s stories share one circle; the name and (without an image) the logo come from the brand.',
+    noBrand: 'No brand (type an author name)',
     title: 'Feed stories',
     subtitle: 'Akış editor stories: one image, a headline and optionally one product, shown between the publish and end times.',
     newStory: 'New story',

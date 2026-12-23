@@ -87,6 +87,10 @@ export interface AdminBrand {
   retired: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Markalarım: who the brand is listed to; null = everyone. */
+  segment?: CatalogSegment | null;
+  /** How many users follow the brand (list only). */
+  followers?: number;
 }
 
 /** Who a library piece / product is for (wire `segment`). Unisex shows to every user segment. */
@@ -213,7 +217,8 @@ export interface AdminFeedPost {
 export interface AdminFeedStory {
   id: string;
   segment: EditSegment | null;
-  author: { name: Localized; imageUrl: string | null };
+  /** brandId: the story's brand (one circle per brand; name and logo come from the brand). */
+  author: { name: Localized; imageUrl: string | null; brandId?: string | null };
   imageUrl: string;
   headline: Localized;
   productId: string | null;

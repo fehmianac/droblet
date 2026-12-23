@@ -25,6 +25,11 @@ public class BrandEntity : IEntity
     /// <summary>Optional override of Affiliate:Brands config (basis points).</summary>
     [JsonPropertyName("commissionRateBps")] public int? CommissionRateBps { get; set; }
     [JsonPropertyName("retired")] public bool Retired { get; set; }
+    /// <summary>
+    /// Who the brand is listed to in "Markalarım" (Kiğılı men only, Souq Samurai women only); null = everyone. Its
+    /// products keep their own segment.
+    /// </summary>
+    [JsonPropertyName("segment")] public CatalogSegment? Segment { get; set; }
     [JsonPropertyName("createdAt")] public DateTime CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
 
@@ -235,4 +240,35 @@ public class WatchItemEntity : IEntity
 
     public static string GetPk(string tenantId) => $"tenant#{tenantId}#watch";
     public static string GetSk(string productId) => productId;
+}
+
+/// <summary>
+/// One brand a user follows ("Markalarım", request 2026-12-23 §2): the user's followedBrandIds are these rows. The
+/// product card's "Markayı takip et" and the Markalarım screen write the same rows. Removed with the account.
+/// </summary>
+public class BrandFollowEntity : IEntity
+{
+    [JsonPropertyName("pk")] public string Pk => GetPk(TenantId);
+    [JsonPropertyName("sk")] public string Sk => GetSk(BrandId);
+
+    [JsonPropertyName("tenantId")] public string TenantId { get; set; } = null!;
+    [JsonPropertyName("brandId")] public string BrandId { get; set; } = null!;
+    [JsonPropertyName("followedAt")] public DateTime FollowedAt { get; set; }
+
+    public static string GetPk(string tenantId) => $"tenant#{tenantId}#brand-follow";
+    public static string GetSk(string brandId) => brandId;
+}
+
+/// <summary>Reverse index brand → followers (written with BrandFollowEntity), for the follower count in the reports. Removed by ICrossTenantCleanup.</summary>
+public class BrandFollowerEntity : IEntity
+{
+    [JsonPropertyName("pk")] public string Pk => GetPk(BrandId);
+    [JsonPropertyName("sk")] public string Sk => GetSk(TenantId);
+
+    [JsonPropertyName("brandId")] public string BrandId { get; set; } = null!;
+    [JsonPropertyName("tenantId")] public string TenantId { get; set; } = null!;
+    [JsonPropertyName("followedAt")] public DateTime FollowedAt { get; set; }
+
+    public static string GetPk(string brandId) => $"brand-follower#{brandId}";
+    public static string GetSk(string tenantId) => tenantId;
 }
