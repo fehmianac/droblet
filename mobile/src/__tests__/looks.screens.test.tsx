@@ -176,6 +176,18 @@ describe('15 Look oluştur', () => {
     ]);
   });
 
+  it('§6.2: a look saved without a name is named after its pieces (the hint shows it)', async () => {
+    await renderRouter('./src/app', { initialUrl: '/look/new?itemIds=item_white_shirt,item_straight_jeans' });
+    await waitFor(() => expect(screen.getByText('2 PIECES SELECTED')).toBeTruthy(), { timeout: 3000 });
+    const shirt = fixtureDb.items.find((i) => i.id === 'item_white_shirt')!.name.split(' ');
+    const jeans = fixtureDb.items.find((i) => i.id === 'item_straight_jeans')!.name.split(' ');
+    const cap = (w: string) => w.charAt(0).toLocaleUpperCase('en') + w.slice(1);
+    const expected = `${cap(shirt[0]!)} ${cap(shirt[shirt.length - 1]!)} & ${cap(jeans[0]!)} ${cap(jeans[jeans.length - 1]!)}`;
+    expect(screen.getByLabelText('Look name').props.placeholder).toBe(expected);
+    await fireEvent.press(screen.getByTestId('look-save'));
+    await waitFor(() => expect(fixtureDb.looks.find((l) => l.name === expected)).toBeTruthy(), { timeout: 3000 });
+  });
+
   it('a new look: "Try it on me" waits for the look to be saved before the job starts', async () => {
     await renderRouter('./src/app', { initialUrl: '/look/new?itemIds=item_white_shirt,item_straight_jeans' });
     await waitFor(() => expect(screen.getByText('2 PIECES SELECTED')).toBeTruthy(), { timeout: 3000 });

@@ -41,9 +41,11 @@ import {
   replacePiece,
   sameSlots,
   slotList,
+  suggestLookName,
   toSlotInputs,
   type SlotMap,
 } from './logic';
+import { useLooks } from './queries';
 import { SlotSheet } from './SlotSheet';
 
 type Props = {
@@ -70,7 +72,8 @@ function leave() {
  * "Üzerimde gör" behind the credit confirmation. Also the edit mode of a saved look.
  */
 export function LookEditor({ look, initialSlots, skippedCount = 0, items, initialTryOnNote, initialOccasion = null }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const looks = useLooks();
   const insets = useSafeAreaInsets();
   const online = useIsOnline();
   const writes = useLookWrites();
@@ -91,7 +94,10 @@ export function LookEditor({ look, initialSlots, skippedCount = 0, items, initia
   const itemsById = indexItems(items);
   const count = filledCount(slots);
   const savable = canSaveLook(slots);
-  const draft: LookDraft = { name: name.trim() || t('lookEditor.defaultName'), occasion, slots };
+  // §6.2: an empty name becomes the pieces' own ("Lacivert Blazer & Beyaz Gömlek"), shown as the field's hint.
+  const takenNames = (looks.data ?? []).filter((l) => l.id !== look?.id).map((l) => l.name);
+  const suggested = suggestLookName(slots, takenNames, i18n.language);
+  const draft: LookDraft = { name: name.trim() || suggested || t('lookEditor.defaultName'), occasion, slots };
   const dirty =
     !look || look.name !== draft.name || look.occasion !== occasion || !sameSlots(toSlotInputs(slots), look.slots);
 
@@ -186,7 +192,7 @@ export function LookEditor({ look, initialSlots, skippedCount = 0, items, initia
           <View className="flex-1 justify-between gap-2.5">
             <TextField
               label={t('lookEditor.name')}
-              placeholder={t('lookEditor.namePlaceholder')}
+              placeholder={suggested ?? t('lookEditor.namePlaceholder')}
               value={name}
               onChangeText={setName}
               maxLength={60}
