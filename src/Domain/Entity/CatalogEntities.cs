@@ -64,6 +64,10 @@ public class CatalogProductEntity : IEntity
     /// (SegmentPolicy.MenBagTypes); an unknown type is hidden there, even when the bag is unisex.
     /// </summary>
     [JsonPropertyName("bagType")] public string? BagType { get; set; }
+    /// <summary>Beauty: the content in place of a size, as the brand writes it ("50 ml", "3,5 g"). Null otherwise.</summary>
+    [JsonPropertyName("volume")] public string? Volume { get; set; }
+    /// <summary>Makeup: the brand's shade name ("Ruby Woo"); the filter colour is the nearest palette colour in Colors.</summary>
+    [JsonPropertyName("shade")] public string? Shade { get; set; }
     [JsonPropertyName("createdAt")] public DateTime CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
 

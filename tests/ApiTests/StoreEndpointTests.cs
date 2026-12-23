@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Domain.Entity;
@@ -114,6 +115,67 @@ public class AdminAndCatalogEndpointTests(StoreSocialApiFactory factory) : IClas
         Assert.Equal((true, 0), kept);
         Assert.Equal((false, 2), sized);                                                        // a size list wins
         Assert.False(ordinary.GetProperty("sizesOnBrandSite").GetBoolean());                    // a one-size product (a bag) is not "on the brand's site"
+    }
+
+    [Fact]
+    public async Task Beauty_IsSoldInItsOwnSection_WithContentAndShade_ButNeverBecomesAWardrobePiece()
+    {
+        var admin = await factory.AdminAsync();
+        var brand = await factory.SeedBrandAsync(admin);
+        var (user, _) = await factory.RegisterAsync();
+        object Lipstick(string category, string? volume) => new
+        {
+            brandId = brand, name = StoreSocialApiFactory.Text("Mat Ruj", "Matte Lipstick"), category, colors = new[] { "burgundy" },
+            priceMinor = 89_990, priceBand = "luxuryTouch", images = new[] { "https://img.example/ruj.jpg" }, affiliateUrl = "https://shop.example/r",
+            volume, shade = "Ruby Woo",
+        };
+        var lipstick = $"beauty-{Guid.NewGuid():N}"[..20];
+        (await admin.PutJsonAsync($"v1/admin/product/{lipstick}", Lipstick("makeup", " 3 g "))).EnsureSuccessStatusCode();
+        var shirt = await factory.SeedProductAsync(admin, brand);
+        var tooLong = await admin.PutJsonAsync($"v1/admin/product/{lipstick}-x", Lipstick("makeup", new string('9', 21)));
+        var bulk = await admin.PostJsonAsync("v1/admin/product/bulk", new { products = new[] { new
+        {
+            id = $"{lipstick}-p", brandId = brand, name = StoreSocialApiFactory.Text("Parfüm"), category = "fragrance", priceMinor = 250_000,
+            priceBand = "luxuryTouch", images = new[] { "https://img.example/p.jpg" }, volume = "50 ml",
+        } } });
+
+        async Task<string[]> Ids(string query) =>
+            (await (await user.GetAsync($"v1/catalog/product?brand={brand}{query}")).JsonAsync()).GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetString()!).ToArray();
+        var detail = await (await user.GetAsync($"v1/catalog/product/{lipstick}")).JsonAsync();
+        var admins = await (await admin.GetAsync($"v1/admin/product/{lipstick}")).JsonAsync();
+        var toWardrobe = await user.PostJsonAsync("v1/tenant/item/from-product", new { clientMutationId = Domain.Extensions.Ulid.New(), productId = lipstick });
+        var shirtDetail = await (await user.GetAsync($"v1/catalog/product/{shirt}")).JsonAsync();
+
+        Assert.Equal([shirt], await Ids(""));                                                  // the clothing store never lists beauty
+        Assert.Equal([lipstick], await Ids("&category=makeup"));                               // the beauty section asks for it
+        Assert.Equal(("3 g", "Ruby Woo"), (detail.GetProperty("volume").GetString(), detail.GetProperty("shade").GetString()));
+        Assert.Equal("3 g", admins.GetProperty("volume").GetString());
+        Assert.Equal(JsonValueKind.Null, shirtDetail.GetProperty("volume").ValueKind);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.True(bulk.IsSuccessStatusCode, await bulk.Content.ReadAsStringAsync());
+        Assert.Equal("created", (await bulk.JsonAsync()).GetProperty("rows")[0].GetProperty("outcome").GetString());
+        Assert.False(toWardrobe.IsSuccessStatusCode);                                         // never a wardrobe piece
+    }
+
+    [Fact]
+    public async Task BagType_SetByRecognition_SurvivesAPanelEdit()
+    {
+        var admin = await factory.AdminAsync();
+        var brand = await factory.SeedBrandAsync(admin);
+        var bag = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Bag, sizes: []);
+        var stored = (await factory.Repository.GetAsync<CatalogProductEntity>(CatalogProductEntity.GetPk(), CatalogProductEntity.GetSk(bag)))!;
+        stored.BagType = "backpack";
+        await factory.Repository.SaveAsync(stored);
+        factory.Services.GetRequiredService<ICatalogService>().InvalidateCache();
+
+        var edited = await admin.PutJsonAsync($"v1/admin/product/{bag}", new
+        {
+            brandId = brand, name = StoreSocialApiFactory.Text("Sırt Çantası"), category = "bag", priceMinor = 99_990, priceBand = "highStreet",
+            images = new[] { "https://img.example/b.jpg" },
+        });
+
+        Assert.True(edited.IsSuccessStatusCode, await edited.Content.ReadAsStringAsync());
+        Assert.Equal("backpack", (await edited.JsonAsync()).GetProperty("product").GetProperty("bagType").GetString());
     }
 
     [Fact]

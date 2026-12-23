@@ -40,7 +40,10 @@ public record ProductInput(
     bool Retired = false,
     CatalogSegment? Segment = null,
     // The source has no size list (not a one-size product): the app says "sizes on the brand's site". Omitted = unchanged on an update.
-    bool? SizesOnBrandSite = null);
+    bool? SizesOnBrandSite = null,
+    // Beauty only (CatalogRules.IsBeauty): content ("50 ml") and the brand's shade name. Ignored for clothing.
+    string? Volume = null,
+    string? Shade = null);
 
 public record EditLookVariantInput(PriceBand PriceBand, IReadOnlyList<string>? ProductIds);
 
@@ -142,6 +145,8 @@ public class ProductInputValidator : AbstractValidator<ProductInput>
         RuleFor(x => x.AffiliateUrl).OptionalHttps("affiliate_url_invalid");
         RuleFor(x => x.AffiliateSource).Must(s => s is null || System.Enum.IsDefined(s.Value)).WithErrorCode("affiliate_source_invalid");
         RuleFor(x => x.Segment).Must(s => s is null || System.Enum.IsDefined(s.Value)).WithErrorCode("segment_invalid");
+        RuleFor(x => x.Volume).MaximumLength(20).WithErrorCode("volume_invalid");
+        RuleFor(x => x.Shade).MaximumLength(60).WithErrorCode("shade_invalid");
     }
 }
 

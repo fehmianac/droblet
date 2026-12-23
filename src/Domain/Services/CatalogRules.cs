@@ -26,6 +26,14 @@ public sealed record CatalogPage(IReadOnlyList<CatalogProductEntity> Items, stri
 /// </summary>
 public static class CatalogRules
 {
+    /// <summary>
+    /// The beauty group (makeup, skincare, fragrance, haircare, bodycare): sold in the catalog, never an outfit piece —
+    /// not in the stylist's picks, "Parçamı tamamla", palette matches, try-on or the clothing wardrobe. The store lists it
+    /// only when a beauty category is asked for (the Güzellik section), so an app without that section never sees it.
+    /// </summary>
+    public static bool IsBeauty(ProductCategory category) => category is ProductCategory.Makeup or ProductCategory.Skincare
+        or ProductCategory.Fragrance or ProductCategory.Haircare or ProductCategory.Bodycare;
+
     public static ProductSlot SlotOf(ProductCategory category) => category switch
     {
         ProductCategory.Tshirt or ProductCategory.Shirt or ProductCategory.Blouse or ProductCategory.Knitwear
@@ -93,6 +101,8 @@ public static class CatalogRules
     public static bool Matches(CatalogProductEntity product, CatalogQuery query, IReadOnlyDictionary<string, string>? brandNames = null)
     {
         if (product.Retired)
+            return false;
+        if (IsBeauty(product.Category) && !(query.Category is { } asked && IsBeauty(asked)))
             return false;
         // The user's segment: products of that segment and unisex ones (null = every product, e.g. the admin list).
         if (query.Segment is { } segment && !SegmentPolicy.Shows(product, segment))
@@ -180,9 +190,9 @@ public static class CatalogRules
         }
     }
 
-    /// <summary>The products a user of <paramref name="segment"/> may be shown (their segment and unisex).</summary>
+    /// <summary>The clothing products a user of <paramref name="segment"/> may be shown (their segment and unisex; never beauty).</summary>
     public static IEnumerable<CatalogProductEntity> ForSegment(IEnumerable<CatalogProductEntity> products, Segment segment) =>
-        products.Where(p => SegmentPolicy.Shows(p, segment));
+        products.Where(p => !IsBeauty(p.Category) && SegmentPolicy.Shows(p, segment));
 
     /// <summary>
     /// The colour filter's choices: every known colour at least one live product of the segment comes in, most
