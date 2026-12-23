@@ -3,14 +3,15 @@ import type { QueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/api/client';
 import type { TodayResponse } from '@/api/contracts';
 import type { Look } from '@/api/contracts/looks';
-import type {
-  AddWatchlistRequest,
-  CalendarMonth,
-  PlanDay,
-  PutLookFavoriteRequest,
-  PutPlanDayRequest,
-  SaveEditLookRequest,
-  WeeklyEdit,
+import {
+  plannedLookIds,
+  type AddWatchlistRequest,
+  type CalendarMonth,
+  type PlanDay,
+  type PutLookFavoriteRequest,
+  type PutPlanDayRequest,
+  type SaveEditLookRequest,
+  type WeeklyEdit,
 } from '@/api/contracts/today';
 import { ApiError, isConflict, isGone } from '@/api/errors';
 import { fromSource } from '@/api/dataSource';
@@ -32,8 +33,9 @@ export type SaveEditLookVariables = SaveEditLookRequest & Meta;
 
 function applyPlanDay(list: PlanDay[], vars: PutPlanDayVariables): PlanDay[] {
   const rest = list.filter((p) => p.date !== vars.date);
-  if (vars.occasion === null && vars.lookId === null) return rest;
-  return [...rest, { date: vars.date, occasion: vars.occasion, lookId: vars.lookId, baseVersion: vars.baseVersion }];
+  const lookIds = plannedLookIds(vars);
+  if (vars.occasion === null && lookIds.length === 0) return rest;
+  return [...rest, { date: vars.date, occasion: vars.occasion, lookId: lookIds[0] ?? null, lookIds, baseVersion: vars.baseVersion }];
 }
 
 /** Applies a plan-day write to every cached plan query: week ranges (arrays) and calendar months (objects). */
@@ -100,13 +102,20 @@ export function registerTodayMutations(client: QueryClient): void {
   client.setMutationDefaults(todayMutationKeys.putPlanDay, {
     scope: TENANT_WRITE_SCOPE,
     mutationFn: (vars: PutPlanDayVariables) => {
-      const body: PutPlanDayRequest = { occasion: vars.occasion, lookId: vars.lookId, baseVersion: vars.baseVersion, clientMutationId: vars.clientMutationId };
+      const lookIds = plannedLookIds(vars);
+      const body: PutPlanDayRequest = {
+        occasion: vars.occasion,
+        lookId: lookIds[0] ?? null,
+        ...(vars.lookIds ? { lookIds } : {}),
+        baseVersion: vars.baseVersion,
+        clientMutationId: vars.clientMutationId,
+      };
       return fromSource<PlanDay | null>(
         'today',
-        () => fixturePutPlanDay(vars.date, body.occasion, body.lookId),
+        () => fixturePutPlanDay(vars.date, body.occasion, lookIds),
         async () => {
           const path = `v1/tenant/plan-day/${vars.date}`;
-          if (body.occasion === null && body.lookId === null) {
+          if (body.occasion === null && lookIds.length === 0) {
             try {
               await apiRequest<void>(path, { method: 'DELETE' });
             } catch (e) {
@@ -114,7 +123,12 @@ export function registerTodayMutations(client: QueryClient): void {
             }
             return null;
           }
-          const wire: PutPlanDayWire = { occasion: fromOccasion(body.occasion), lookId: body.lookId, baseVersion: body.baseVersion };
+          const wire: PutPlanDayWire = {
+            occasion: fromOccasion(body.occasion),
+            lookId: body.lookId,
+            ...(body.lookIds ? { lookIds: body.lookIds } : {}),
+            baseVersion: body.baseVersion,
+          };
           return toPlanDay(await apiRequest<PlanDayWire>(path, { method: 'PUT', body: wire }));
         },
       );

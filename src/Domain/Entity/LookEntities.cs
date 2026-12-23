@@ -94,9 +94,25 @@ public class PlanDayEntity : IVersionedEntity
     [JsonPropertyName("tenantId")] public string TenantId { get; set; } = null!;
     [JsonPropertyName("date")] public string Date { get; set; } = null!;   // yyyy-MM-dd
     [JsonPropertyName("occasion")] public Occasion? Occasion { get; set; }
+    // The day's first look (the one the month cell shows); older clients only know this one.
     [JsonPropertyName("lookId")] public string? LookId { get; set; }
+    // Request 2026-12-23 §8.1: the day's other looks, in the order they were added (never holds LookId).
+    [JsonPropertyName("moreLookIds")] public List<string> MoreLookIds { get; set; } = [];
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
     [JsonPropertyName("version")] public long Version { get; set; }
+
+    public const int MaxLooks = 6;
+
+    /// <summary>Every look of the day, the first one first.</summary>
+    [JsonIgnore] public IReadOnlyList<string> LookIds => LookId is null ? [] : [LookId, .. MoreLookIds];
+
+    /// <summary>Sets the day's looks in order (duplicates dropped); the first becomes LookId.</summary>
+    public void SetLooks(IEnumerable<string> lookIds)
+    {
+        var ids = lookIds.Distinct(StringComparer.Ordinal).ToList();
+        LookId = ids.FirstOrDefault();
+        MoreLookIds = ids.Skip(1).ToList();
+    }
 
     public static string GetPk(string tenantId) => $"tenant#{tenantId}#planday";
     public static string GetSk(string date) => date;

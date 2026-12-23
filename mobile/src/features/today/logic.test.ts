@@ -31,7 +31,7 @@ const look = (id: string, extra: Partial<Look> = {}): Look => ({
   baseVersion: 1,
   ...extra,
 });
-const plan = (date: string, lookId: string | null, occasion: PlanDay['occasion'] = 'office'): PlanDay => ({ date, lookId, occasion, baseVersion: 1 });
+const plan = (date: string, lookId: string | null, occasion: PlanDay['occasion'] = 'office'): PlanDay => ({ date, lookId, lookIds: lookId ? [lookId] : [], occasion, baseVersion: 1 });
 
 describe('dates', () => {
   it('finds the Monday-first week of a date', () => {
@@ -265,9 +265,9 @@ describe('monthDayCounts (09′)', () => {
         { id: '4', date: '2026-11-04', lookId: null, itemIds: ['i'], occurredAt: '' },
       ],
       planDays: [
-        { date: '2026-11-03', occasion: null, lookId: 'c', baseVersion: 1 }, // worn that day: the record wins
-        { date: '2026-11-26', occasion: null, lookId: 'c', baseVersion: 1 },
-        { date: '2026-11-27', occasion: 'office' as const, lookId: null, baseVersion: 1 }, // an occasion without a look
+        { date: '2026-11-03', occasion: null, lookId: 'c', lookIds: ['c'], baseVersion: 1 }, // worn that day: the record wins
+        { date: '2026-11-26', occasion: null, lookId: 'c', lookIds: ['c'], baseVersion: 1 },
+        { date: '2026-11-27', occasion: 'office' as const, lookId: null, lookIds: [], baseVersion: 1 }, // an occasion without a look
       ],
     };
     expect(monthDayCounts(month, '2026-11-25', (id) => id === 'a' || id === 'c')).toEqual({ worn: 3, planned: 1, tried: 2 });

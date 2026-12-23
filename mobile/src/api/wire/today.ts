@@ -51,16 +51,19 @@ export type PlanDayWire = {
   occasion: OccasionWire | null;
   lookId: string | null;
   look: LookWire | null;
+  /** Every look of the day, first = lookId (older servers leave it out). */
+  lookIds?: string[] | null;
   worn: boolean;
   version: number;
   updatedAt: string | null;
 };
 
 /** PUT v1/tenant/plan-day/{date}. `baseVersion: 0` creates. */
-export type PutPlanDayWire = { occasion: OccasionWire | null; lookId: string | null; baseVersion: number };
+export type PutPlanDayWire = { occasion: OccasionWire | null; lookId: string | null; lookIds?: string[]; baseVersion: number };
 
 export function toPlanDay(wire: PlanDayWire): PlanDay {
-  return { date: wire.date, occasion: toOccasion(wire.occasion), lookId: wire.lookId, baseVersion: wire.version };
+  const lookIds = wire.lookIds ?? (wire.lookId ? [wire.lookId] : []);
+  return { date: wire.date, occasion: toOccasion(wire.occasion), lookId: lookIds[0] ?? null, lookIds, baseVersion: wire.version };
 }
 
 /** `WearLogDto` — same field names as the app's `WearLog`. */

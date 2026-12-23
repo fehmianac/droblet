@@ -68,6 +68,22 @@ export function dayStatus(date: string, month: Pick<CalendarMonth, 'wearLogs' | 
 }
 
 
+/**
+ * 09c (request 2026-12-23 §8.1): the looks on a day in order — the planned ones first (their order), then looks worn
+ * that day without being planned. A day's month cell shows the first; "+N" counts the rest and piece-only wear records.
+ */
+export function dayLookIds(date: string, month: Pick<CalendarMonth, 'wearLogs' | 'planDays'>): string[] {
+  const planned = month.planDays.find((p) => p.date === date)?.lookIds ?? [];
+  const worn = month.wearLogs.filter((w) => w.date === date && w.lookId).map((w) => w.lookId as string);
+  return [...new Set([...planned, ...worn])];
+}
+
+/** How many more entries a day has than the one its cell shows (looks plus piece-only wear records). */
+export function dayMoreCount(date: string, month: Pick<CalendarMonth, 'wearLogs' | 'planDays'>): number {
+  const pieceOnly = month.wearLogs.filter((w) => w.date === date && !w.lookId).length;
+  return Math.max(0, dayLookIds(date, month).length + pieceOnly - 1);
+}
+
 export type MonthFilter = 'all' | 'worn' | 'planned';
 
 /**

@@ -244,6 +244,9 @@ public class PutPlanDayCommandValidator : AbstractValidator<PutPlanDayCommand>
     {
         RuleFor(x => x.Occasion).IsInEnum().WithErrorCode("occasion_invalid");
         RuleFor(x => x.LookId).Must(WardrobeApi.OptionalUlid).WithErrorCode("look_id_invalid");
+        RuleFor(x => x.LookIds)
+            .Must(ids => ids is null || (ids.Count <= Domain.Entity.PlanDayEntity.MaxLooks && ids.All(WardrobeApi.OptionalUlid) && ids.All(id => id is not null)))
+            .WithErrorCode("look_ids_invalid");
         RuleFor(x => x.BaseVersion).GreaterThanOrEqualTo(0).WithErrorCode("base_version_invalid");
     }
 }

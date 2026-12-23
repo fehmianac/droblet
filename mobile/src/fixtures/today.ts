@@ -73,6 +73,7 @@ onFixtureSeed((db, { empty }) => {
     date: shift(today, offset),
     occasion,
     lookId: has(lookId),
+    lookIds: has(lookId) ? [has(lookId) as string] : [],
     baseVersion: 1,
   }));
   db.wearLogs = WORN_OFFSETS.map((offset, i) => {
@@ -154,6 +155,10 @@ export function fixtureSetLookFavorite(lookId: string, isFavorite: boolean): voi
 }
 
 /** Mirrors `POST v1/tenant/wear-log` for the fixture calendar (the queued write itself lives in src/sync). */
+export function fixtureDeleteWearLog(date: string, id: string): void {
+  fixtureDb.wearLogs = fixtureDb.wearLogs.filter((w) => !(w.date === date && w.id === id));
+}
+
 export function fixtureLogWear(lookId: string, date: string, occurredAt: string): void {
   if (fixtureDb.wearLogs.some((w) => w.date === date && w.lookId === lookId)) return;
   fixtureDb.wearLogs.push({
@@ -171,14 +176,15 @@ export function fixtureListPlanDays(from: string, to: string): PlanDay[] {
   return clone(fixtureDb.planDays.filter((p) => p.date >= from && p.date <= to));
 }
 
-export function fixturePutPlanDay(date: string, occasion: Occasion | null, lookId: string | null): PlanDay | null {
+export function fixturePutPlanDay(date: string, occasion: Occasion | null, lookIds: readonly string[]): PlanDay | null {
   const index = fixtureDb.planDays.findIndex((p) => p.date === date);
   const previous = index >= 0 ? fixtureDb.planDays[index] : undefined;
-  if (occasion === null && lookId === null) {
+  const ids = [...new Set(lookIds)];
+  if (occasion === null && ids.length === 0) {
     if (index >= 0) fixtureDb.planDays.splice(index, 1);
     return null;
   }
-  const next: PlanDay = { date, occasion, lookId, baseVersion: (previous?.baseVersion ?? 0) + 1 };
+  const next: PlanDay = { date, occasion, lookId: ids[0] ?? null, lookIds: ids, baseVersion: (previous?.baseVersion ?? 0) + 1 };
   if (index >= 0) fixtureDb.planDays[index] = next;
   else fixtureDb.planDays.push(next);
   return clone(next);

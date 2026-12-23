@@ -155,7 +155,15 @@
     "tryOnInvite": "See this look on yourself",
     "tryOnCost": "See it on me · 1 credit",
     "wore": "I wore this",
-    "remove": "Take off the calendar"
+    "remove": "Take off the calendar",
+    "addLook": "Add a look",
+    "wearChip": "Wore it",
+    "wornChip": "Worn",
+    "wearA11y": "{{name}}: mark as worn",
+    "wornA11y": "{{name}} worn; tap to undo",
+    "removeShort": "Remove",
+    "removeA11y": "Remove {{name}} from this day",
+    "dayFull": "A day holds at most {{count}} looks."
   },
   "planPick": {
     "eyebrow": "{{day}} · {{occasion}}",

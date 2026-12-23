@@ -676,6 +676,43 @@ public class LookAndPlanEndpointTests(ApiFactory factory) : IClassFixture<ApiFac
     }
 
     [Fact]
+    public async Task PlanDay_HoldsSeveralLooksInOrder_AndAnOlderClientKeepsTheOthers()
+    {
+        var (client, auth) = await factory.RegisterAsync();
+        var (a, b, c) = (Ulid.New(), Ulid.New(), Ulid.New());
+        foreach (var id in new[] { a, b, c })
+        {
+            var top = await factory.ItemAsync(auth.TenantId, ItemCategory.Top);
+            var bottom = await factory.ItemAsync(auth.TenantId, ItemCategory.Bottom);
+            var made = await client.PostJsonAsync("v1/tenant/look", LookBody(id, Slot("top", top.Id), Slot("bottom", bottom.Id)));
+            Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync());
+        }
+
+        var threeResponse = await client.PutJsonAsync("v1/tenant/plan-day/2026-11-01", new { lookIds = new[] { b, a, c, a }, baseVersion = 0 });
+        var three = await threeResponse.ReadAsync<PlanDayDto>();
+        Assert.Equal(b, three.LookId);
+        Assert.Equal([b, a, c], three.LookIds!);
+        Assert.Equal([b, a, c], three.Looks!.Select(l => l.Id));
+
+        // An older client replaces the first look only; then removes it: the next one moves up.
+        var older = await (await client.PutJsonAsync("v1/tenant/plan-day/2026-11-01", new { lookId = c, baseVersion = three.Version })).ReadAsync<PlanDayDto>();
+        Assert.Equal([c, a], older!.LookIds!);
+        var removed = await (await client.PutJsonAsync("v1/tenant/plan-day/2026-11-01", new { lookId = (string?)null, baseVersion = older.Version })).ReadAsync<PlanDayDto>();
+        Assert.Equal(a, removed!.LookId);
+        Assert.Equal([a], removed.LookIds!);
+
+        var tooMany = await client.PutJsonAsync("v1/tenant/plan-day/2026-11-02", new { lookIds = Enumerable.Range(0, 7).Select(_ => Ulid.New()), baseVersion = 0 });
+        Assert.Equal(HttpStatusCode.BadRequest, tooMany.StatusCode);
+        var unknown = await client.PutJsonAsync("v1/tenant/plan-day/2026-11-02", new { lookIds = new[] { a, Ulid.New() }, baseVersion = 0 });
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "look_not_found"), (unknown.StatusCode, await unknown.CodeAsync()));
+
+        // A deleted look drops out of Looks; the month still lists the day.
+        await client.DeleteAsync($"v1/tenant/look/{a}");
+        var day = Assert.Single((await client.GetAsync<List<PlanDayDto>>("v1/tenant/plan-day?from=2026-11-01&to=2026-11-01"))!);
+        Assert.Empty(day.Looks!);
+    }
+
+    [Fact]
     public async Task PlanDay_And_Today_Snapshot()
     {
         var (client, auth) = await factory.RegisterAsync();

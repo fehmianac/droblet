@@ -75,7 +75,7 @@ describe('13c 16b — Takvime ekle', () => {
       const d = new Date();
       d.setDate(d.getDate() + i);
       const date = toIsoDate(d);
-      fixtureDb.planDays = [...fixtureDb.planDays.filter((p) => p.date !== date), { date, occasion: 'office', lookId: other, baseVersion: 1 }];
+      fixtureDb.planDays = [...fixtureDb.planDays.filter((p) => p.date !== date), { date, occasion: 'office', lookId: other, lookIds: [other], baseVersion: 1 }];
     }
     await openSuggestions('calendar');
     const before = fixtureDb.looks.length;

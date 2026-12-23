@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Check, ChevronLeft, ChevronRight, Sparkles, X } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Plus, Sparkles, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -23,10 +23,12 @@ import { useWearToday } from '@/api/today';
 import { DayLook } from '@/features/today/DayLook';
 import { PlanSwitch } from '@/features/today/PlanSwitch';
 import { useLooks } from '@/features/looks/queries';
-import { useCalendarMonth, usePutPlanDay } from '@/features/today/api';
+import { useCalendarMonth, usePutPlanDay, useUndoWearLog } from '@/features/today/api';
+import { DayLooksList } from '@/features/today/DayLooksList';
 import { combineQueries } from '@/features/today/combineQueries';
 import { monthGrid, monthOf, shiftMonth, weekDates } from '@/features/today/dates';
-import { dayStatus, monthDayCounts, type DayStatus, type MonthFilter } from '@/features/today/logic';
+import { dayLookIds, dayMoreCount, dayStatus, monthDayCounts, type DayStatus, type MonthFilter } from '@/features/today/logic';
+import { MAX_DAY_LOOKS } from '@/api/contracts/today';
 import { PlanLookSheet } from '@/features/today/PlanLookSheet';
 import { useAppLanguage } from '@/i18n/useAppLanguage';
 import { formatDate, formatMonthYear, formatNumber, parseLocalDate, toIsoDate, weekdayShort } from '@/lib/format';
@@ -54,6 +56,8 @@ export default function CalendarScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   // 07c: the day whose look is being chosen (null = sheet closed).
   const [pick, setPick] = useState<string | null>(null);
+  // 09c "Look ekle": the picked look joins the day instead of replacing its first look.
+  const [pickAdd, setPickAdd] = useState(false);
 
   // 09′: the whole month, or only what was worn / what is planned.
   const [filter, setFilter] = useState<MonthFilter>('all');
@@ -61,6 +65,7 @@ export default function CalendarScreen() {
   const itemsById = indexItems(items.data);
   const putPlan = usePutPlanDay();
   const wear = useWearToday();
+  const undoWear = useUndoWearLog();
 
   const calendar = useCalendarMonth(month);
   const looks = useLooks();
@@ -73,8 +78,9 @@ export default function CalendarScreen() {
     setSelected(null);
     router.navigate({ pathname: '/stylist', params: { date } });
   };
-  const planDay = (date: string) => {
+  const planDay = (date: string, add = false) => {
     setSelected(null);
+    setPickAdd(add);
     setPick(date);
   };
 
@@ -105,7 +111,6 @@ export default function CalendarScreen() {
           const selectedLook = selectedStatus ? lookOf(selectedStatus) : null;
           const pieces = selectedLook ? t('product.piecesCount', { count: selectedLook.slots.length }) : null;
           const counts = monthDayCounts(data, today, (id) => Boolean(lookList.find((l) => l.id === id)?.tryOnImageUrl));
-          const logsOn = (date: string) => data.wearLogs.filter((w) => w.date === date).length;
           // The pieces of a day's wear record, as collage tiles (only those that still exist and have a photograph).
           const wornPieces = (date: string) =>
             (data.wearLogs.find((w) => w.date === date)?.itemIds ?? []).flatMap((id) => {
@@ -116,6 +121,31 @@ export default function CalendarScreen() {
           const shows = (status: DayStatus) => filter === 'all' || (filter === 'worn' ? status.kind === 'worn' : status.kind === 'planned');
           const selectedPlan = selected ? (data.planDays.find((p) => p.date === selected) ?? null) : null;
           const missed = selectedStatus?.kind === 'planned' && selected !== null && selected < today;
+          // 09c: two or more looks on the selected day list them one per row.
+          const selectedLooks = selected
+            ? dayLookIds(selected, data).flatMap((id) => {
+                const found = lookList.find((l) => l.id === id);
+                return found ? [found] : [];
+              })
+            : [];
+          const wornIds = new Set(data.wearLogs.filter((w) => w.date === selected && w.lookId).map((w) => w.lookId as string));
+          const wearLogsOf = (lookId: string) => data.wearLogs.filter((w) => w.date === selected && w.lookId === lookId);
+          const canAdd = (selectedPlan?.lookIds.length ?? 0) < MAX_DAY_LOOKS;
+          const removeFromDay = (look: Look) => {
+            if (!selected) return;
+            if (selectedPlan?.lookIds.includes(look.id)) {
+              const lookIds = selectedPlan.lookIds.filter((id) => id !== look.id);
+              putPlan.put(selectedPlan, selected, { occasion: selectedPlan.occasion, lookId: lookIds[0] ?? null, lookIds });
+            }
+            // Off this day only: a wear record of the look that day goes too (the look stays in the Lookbook).
+            for (const log of wearLogsOf(look.id)) undoWear.mutate({ date: log.date, id: log.id });
+          };
+          const toggleWorn = (look: Look) => {
+            if (!selected) return;
+            const logs = wearLogsOf(look.id);
+            if (logs.length > 0) for (const log of logs) undoWear.mutate({ date: log.date, id: log.id });
+            else wear.wear(look.id, selected);
+          };
           return (
             <>
               <ScrollView
@@ -155,7 +185,7 @@ export default function CalendarScreen() {
                         const look = lookOf(status);
                         // 09′: the day's card. The "on you" image when one exists (never made here), else the look's cover.
                         const filled = status.kind !== 'empty' && shows(status);
-                        const more = logsOn(date) - 1;
+                        const more = dayMoreCount(date, data);
                         return (
                           <Pressable
                             key={c}
@@ -285,7 +315,22 @@ export default function CalendarScreen() {
                       </Text>
                       <IconButton icon={X} variant="plain" onPress={() => setSelected(null)} accessibilityLabel={t('a11y.close')} />
                     </View>
-                    {selectedStatus.kind !== 'empty' ? (
+                    {selectedLooks.length >= 2 ? (
+                      <DayLooksList
+                        looks={selectedLooks}
+                        wornIds={wornIds}
+                        canWear={selected <= today}
+                        itemsById={itemsById}
+                        onOpen={(look) => {
+                          setSelected(null);
+                          router.push({ pathname: '/look/[id]', params: { id: look.id } });
+                        }}
+                        onToggleWorn={toggleWorn}
+                        onRemove={removeFromDay}
+                        onAdd={canAdd ? () => planDay(selected, true) : null}
+                      />
+                    ) : selectedStatus.kind !== 'empty' ? (
+                      <>
                       <DayLook
                         look={selectedLook}
                         status={selectedStatus.kind === 'worn' ? 'worn' : missed ? 'missed' : 'planned'}
@@ -299,7 +344,8 @@ export default function CalendarScreen() {
                         onRemove={
                           selectedStatus.kind === 'planned' && selectedPlan
                             ? () => {
-                                putPlan.put(selectedPlan, selected, { occasion: selectedPlan.occasion, lookId: null });
+                                const lookIds = selectedPlan.lookIds.slice(1);
+                                putPlan.put(selectedPlan, selected, { occasion: selectedPlan.occasion, lookId: lookIds[0] ?? null, lookIds });
                                 setSelected(null);
                               }
                             : null
@@ -313,6 +359,10 @@ export default function CalendarScreen() {
                             : null
                         }
                       />
+                      {selectedLook && canAdd ? (
+                        <Button variant="text" icon={Plus} label={t('calendarScreen.addLook')} onPress={() => planDay(selected, true)} testID="calendar-add-look" />
+                      ) : null}
+                      </>
                     ) : (
                       <>
                         <Text variant="body" tone="muted">
@@ -338,7 +388,7 @@ export default function CalendarScreen() {
                   </View>
                 ) : null}
               </BottomSheet>
-              <PlanLookSheet date={pick} onClose={() => setPick(null)} onSuggest={() => pick && suggest(pick)} />
+              <PlanLookSheet date={pick} add={pickAdd} onClose={() => setPick(null)} onSuggest={() => pick && suggest(pick)} />
             </>
           );
         }}

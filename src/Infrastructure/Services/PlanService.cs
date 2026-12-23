@@ -28,14 +28,16 @@ public sealed class PlanService(
         var days = (await repository.GetAllAsync<PlanDayEntity>(PlanDayEntity.GetPk(tenantId), fromText, SkOperator.GreaterThanOrEqual, ct))
             .Where(d => string.CompareOrdinal(d.Date, toText) <= 0).ToList();
         var worn = await WornDaysAsync(tenantId, fromText, toText, ct);
-        var looks = days.Any(d => d.LookId is not null) ? await LooksAsync(tenantId, ct) : new Dictionary<string, LookDto>();
+        var looks = days.Any(d => d.LookId is not null) ? await LooksAsync(tenantId, ct) : new Dictionary<string, LookDto>(StringComparer.Ordinal);
         return days.OrderBy(d => d.Date, StringComparer.Ordinal).Select(d => ToDto(d, looks, worn)).ToList();
     }
 
     public async Task<ServiceResult<PlanDayDto>> PutPlanDayAsync(string tenantId, string date, PutPlanDayCommand command, CancellationToken ct)
     {
         var looks = await LooksAsync(tenantId, ct);
-        if (command.LookId is not null && !looks.ContainsKey(command.LookId))
+        if (command.LookId is not null && command.LookIds is null && !looks.ContainsKey(command.LookId))
+            return ServiceResult.Invalid<PlanDayDto>(ErrorCodes.LookNotFound);
+        if (command.LookIds is not null && command.LookIds.Any(id => !looks.ContainsKey(id)))
             return ServiceResult.Invalid<PlanDayDto>(ErrorCodes.LookNotFound);
 
         var worn = await WornDaysAsync(tenantId, date, date, ct);
@@ -47,7 +49,11 @@ public sealed class PlanService(
 
         entity ??= new PlanDayEntity { TenantId = tenantId, Date = date };
         entity.Occasion = command.Occasion;
-        entity.LookId = command.LookId;
+        if (command.LookIds is not null)
+            entity.SetLooks(command.LookIds);
+        else
+            // An older client knows only the first look: it replaces (or, null, removes) that one and the others stay.
+            entity.SetLooks(command.LookId is null ? entity.MoreLookIds : [command.LookId, .. entity.MoreLookIds]);
         entity.UpdatedAt = Now;
 
         if (await repository.SaveIfVersionAsync(entity, command.BaseVersion, ct))
@@ -224,7 +230,8 @@ public sealed class PlanService(
 
     private static PlanDayDto ToDto(PlanDayEntity day, IReadOnlyDictionary<string, LookDto> looks, IReadOnlySet<string> worn) =>
         new(day.Date, day.Occasion, day.LookId, day.LookId is not null && looks.TryGetValue(day.LookId, out var look) ? look : null,
-            worn.Contains(day.Date), day.Version, day.UpdatedAt);
+            worn.Contains(day.Date), day.Version, day.UpdatedAt,
+            day.LookIds, day.LookIds.Select(id => looks.GetValueOrDefault(id)).OfType<LookDto>().ToList());
 
     private static WearEvent ToEvent(WearLogEntity log) => new(log.Date, log.ItemIds);
 
