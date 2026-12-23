@@ -15,7 +15,7 @@ public static class DominantColor
     private const double MinGarmentShare = 0.04;
 
     private static readonly (ColorDefinition Color, double L, double A, double B)[] Candidates = ColorCatalog.All
-        .Where(c => c.Id is not (ColorCatalog.OtherId or "silver" or "gold"))
+        .Where(c => c.Id is not (ColorCatalog.OtherId or ColorCatalog.MulticolorId or "silver" or "gold"))
         .Select(c =>
         {
             var (l, a, b) = Lab(Convert.ToByte(c.Hex[1..3], 16), Convert.ToByte(c.Hex[3..5], 16), Convert.ToByte(c.Hex[5..7], 16));

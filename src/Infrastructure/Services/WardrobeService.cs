@@ -691,6 +691,13 @@ public sealed class WardrobeService(
         if (await ReplayAsync(tenantId, clientMutationId, id, product.Id, ct) is { } replay)
             return replay;
 
+        // §3.1: no size picked = the profile size of the category, or the nearest one the product is sold in.
+        if (Clean(size) is null)
+        {
+            var body = await repository.GetAsync<BodyProfileEntity>(BodyProfileEntity.GetPk(tenantId), BodyProfileEntity.GetSk(), ct);
+            size = SizeRules.Pick(product.Sizes, SizeRules.ProfileSize(body, product.Category));
+        }
+
         var now = Now;
         return await CreateAsync(tenantId, clientMutationId, product.Id, new ItemEntity
         {

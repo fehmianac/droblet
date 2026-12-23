@@ -151,7 +151,7 @@ public class IntegrationEndpointTests(StoreSocialApiFactory factory) : IClassFix
     {
         var admin = await factory.AdminAsync();
         var brand = await factory.SeedBrandAsync(admin);
-        var jeans = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Jeans, colors: ["denim", "not-a-wardrobe-colour"], tr: "Kot pantolon", en: "Jeans");
+        var jeans = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Jeans, colors: ["denim", "navy"], sizes: ["36", "38", "40"], tr: "Kot pantolon", en: "Jeans");
         var shirt = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Shirt, colors: ["white"]);
         var (user, _) = await factory.RegisterAsync();
 
@@ -162,8 +162,41 @@ public class IntegrationEndpointTests(StoreSocialApiFactory factory) : IClassFix
         Assert.Equal(HttpStatusCode.Created, added.StatusCode);
         Assert.Equal(("bottom", "purchase", "Kot pantolon", "https://img.example/1.jpg"),
             (item.GetProperty("category").GetString(), item.GetProperty("source").GetString(), item.GetProperty("name").GetString(), item.GetProperty("imageUrl").GetString()));
-        Assert.Equal(["denim"], item.GetProperty("colorIds").EnumerateArray().Select(c => c.GetString()!).ToArray());
+        Assert.Equal(["denim", "navy"], item.GetProperty("colorIds").EnumerateArray().Select(c => c.GetString()!).ToArray());   // the first is the main colour
         Assert.Equal(1, match.GetProperty("compatibleCount").GetInt32());
         Assert.Equal("bottom", match.GetProperty("items")[0].GetProperty("category").GetString());
     }
+
+    [Fact]
+    public async Task FromProduct_WithoutASize_TakesTheProfileSizeOfTheCategory_OrTheNearestSold_AndCatalogColoursAreThePalette()
+    {
+        var admin = await factory.AdminAsync();
+        var brand = await factory.SeedBrandAsync(admin);
+        var jeans = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Jeans, colors: ["denim"], sizes: ["36", "40", "42"]);
+        var shoes = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Shoes, colors: ["black"], sizes: ["38", "39", "40"]);
+        var shirt = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Shirt, colors: ["white"], sizes: ["S", "M", "L"]);
+        var (user, _) = await factory.RegisterAsync();
+        var profile = await user.PutJsonAsync("v1/tenant/body-profile", new { heightCm = 168, size = "m", bottomSize = "38", shoeSize = "39,5", baseVersion = 0 });
+        Assert.Equal(HttpStatusCode.OK, profile.StatusCode);
+        var body = await profile.JsonAsync();
+        Assert.Equal(("38", "39.5"), (body.GetProperty("bottomSize").GetString(), body.GetProperty("shoeSize").GetString()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await user.PutJsonAsync("v1/tenant/body-profile", new { heightCm = 168, size = "m", shoeSize = "90", baseVersion = 1 })).StatusCode);
+
+        async Task<string?> SizeOf(string productId) =>
+            (await (await user.PostJsonAsync("v1/tenant/item/from-product", new { clientMutationId = Ulid.New(), productId })).JsonAsync())
+                .GetProperty("item").GetProperty("size").GetString();
+
+        Assert.Equal("40", await SizeOf(jeans));      // 38 not sold: the nearest, the tie to the larger
+        Assert.Equal("40", await SizeOf(shoes));      // 39.5 → 39 and 40 tie → 40
+        Assert.Equal("M", await SizeOf(shirt));        // the top size, sold as it is
+
+        var unknownColour = await admin.PutJsonAsync($"v1/admin/product/{$"prod-{Guid.NewGuid():N}"[..20]}", new
+        {
+            brandId = brand, name = StoreSocialApiFactory.Text("Gömlek"), category = "shirt", colors = new[] { "blue" }, priceMinor = 1000, priceBand = "highStreet",
+            images = new[] { "https://img.example/1.jpg" }, affiliateUrl = "https://shop.example/p",
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, unknownColour.StatusCode);   // "blue" is not a palette id (cobalt, navy, sky-blue …)
+        Assert.Contains("colors_invalid", await unknownColour.Content.ReadAsStringAsync());
+    }
+
 }

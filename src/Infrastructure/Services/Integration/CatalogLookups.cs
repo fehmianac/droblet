@@ -45,7 +45,8 @@ public sealed class CatalogProductLookup(
             Fabric: null,
             Seasons: [],
             product.Images.FirstOrDefault(),
-            product.Retired);
+            product.Retired,
+            product.SizesOnBrandSite ? [] : product.Sizes);
     }
 
     /// <summary>Downloads the product's first image for the try-on renderer. null = no usable image (the job fails and the credit is refunded).</summary>

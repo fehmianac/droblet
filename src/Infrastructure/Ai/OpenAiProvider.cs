@@ -1038,7 +1038,8 @@ public static class OpenAiPrompts
     public const string GarmentVisionBase =
         "You label one clothing photo for a wardrobe app. Use only the values allowed by the response schema. " +
         "isGarment is false when the photo shows no clothing, shoe, bag or accessory. garmentCount is the number of separate pieces visible. " +
-        "colorIds: main colour first, at most 3. name: a short neutral description (max 40 characters). " +
+        "colorIds: main colour first, at most 3; a print or a piece of many colours with none leading is multicolor. " +
+        "name: at most 4 words, a short neutral description in the requested language (max 40 characters), e.g. colour + material + type. " +
         "confidence: 0..1 per field — be honest, a low value is useful. Leave a field null / empty rather than guessing.";
 
     public const string ItemDetectionBase =
@@ -1050,8 +1051,8 @@ public static class OpenAiPrompts
         "and never describe the person. isWearable is false for anything that is not a wearable piece. " +
         "category: wardrobe category from the schema — jewellery, watches, belts, hats, scarves, sunglasses and gloves are accessory. subcategory: the closest sub-type id from the schema, or null. " +
         "box: a tight box around the visible piece; left and right are fractions of the image width measured from the left edge, top and bottom are fractions of the image height measured " +
-        "from the top edge (0..1). colorIds: main colour first, at most 3. fabric: the main material when it is one of the schema values, else null. " +
-        "seasons: when the piece is typically worn (accessories and jewellery usually all four). name: a short neutral description of the piece (max 40 characters). " +
+        "from the top edge (0..1). colorIds: main colour first, at most 3 (multicolor for a print with no leading colour). fabric: the main material when it is one of the schema values, else null. " +
+        "seasons: when the piece is typically worn (accessories and jewellery usually all four). name: at most 4 words, a short neutral description of the piece (max 40 characters). " +
         "itemConfidence: 0..1, how sure you are that the box holds one real, separate wearable piece; confidence: 0..1 per field. Be honest — a low value is useful. " +
         "At most 12 pieces. Return an empty list when the photo shows no wearable piece.";
 

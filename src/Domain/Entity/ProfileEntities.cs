@@ -29,7 +29,12 @@ public class BodyProfileEntity : IVersionedEntity
     [JsonPropertyName("tenantId")] public string TenantId { get; set; } = null!;
     [JsonPropertyName("heightCm")] public int HeightCm { get; set; }
     [JsonPropertyName("weightKg")] public decimal? WeightKg { get; set; }
+    /// <summary>The top size (suit, jacket, knit, shirt, dress, coat).</summary>
     [JsonPropertyName("size")] public ClothingSize Size { get; set; }
+    /// <summary>Bottom size (trousers, jeans, skirt): a letter or a number (SizeRules.IsBottomSize); null = not given.</summary>
+    [JsonPropertyName("bottomSize")] public string? BottomSize { get; set; }
+    /// <summary>EU shoe size (SizeRules.IsShoeSize); null = not given.</summary>
+    [JsonPropertyName("shoeSize")] public string? ShoeSize { get; set; }
     // Canvas 11 vücut tipi, chosen once for the face try-on path (null = not chosen).
     [JsonPropertyName("bodyType")] public BodyType? BodyType { get; set; }
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
