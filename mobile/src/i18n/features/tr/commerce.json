@@ -184,5 +184,35 @@
     "dismiss": "Hayır, teşekkürler",
     "later": "Sonra",
     "failed": "Şu an ekleyemedik. Tekrar dene."
+  },
+  "brands": {
+    "followed": "{{brand}} Markalarım'a eklendi",
+    "unfollowed": "{{brand}} takibi bırakıldı",
+    "title": "Markalarım",
+    "intro": "Takip ettiğin markaların edit'leri, hikâyeleri ve stilist önerileri önce gelir. Hiçbir marka gizlenmez.",
+    "followedEyebrow": "TAKİP ETTİKLERİN · {{count}}",
+    "none": "Henüz marka seçmedin. Akışta tüm markalar eşit sırayla gösterilir.",
+    "allEyebrow": "TÜM MARKALAR",
+    "search": "Marka ara",
+    "noMatch": "Bu adla bir marka yok.",
+    "follow": "Takip et",
+    "following": "Takip ediliyor",
+    "followA11y": "{{brand}} markasını takip et",
+    "unfollowA11y": "{{brand}} takibini bırak",
+    "segmentNote": "Listede yalnızca senin segmentine uygun markalar var.",
+    "meta": "Hikâyeleri ve edit'leri önce",
+    "onb": {
+      "title": "Sevdiğin markalar",
+      "body": "Seçtiklerinin edit'leri ve hikâyeleri akışında önce gelir. Diğer markalar yine görünür; bu listeyi Profil › Markalarım'dan değiştirebilirsin.",
+      "eyebrow": "MARKALAR",
+      "counter": "{{count}} seçildi",
+      "later": "Şimdilik geç",
+      "selectedA11y": "{{brand}}, seçildi"
+    },
+    "product": {
+      "follow": "Markayı takip et",
+      "followHint": "Takip et, yeni edit'leri önce gör",
+      "followingHint": "Edit'leri ve hikâyeleri akışında önce"
+    }
   }
 }

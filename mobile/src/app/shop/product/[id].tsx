@@ -41,6 +41,7 @@ import {
   useProductTryOnJobId,
   useWatchlist,
 } from '@/features/store/queries';
+import { BrandFollowRow } from '@/features/brands/BrandFollowRow';
 import { useGate } from '@/features/requirements/useRequirements';
 import { ensureTryOnConsent, isConsentDeclined, TRY_ON_CREDIT_COST, useStartTryOn, useTryOnJob } from '@/features/tryon/api';
 import { useAppLanguage } from '@/i18n/useAppLanguage';
@@ -303,6 +304,7 @@ function ProductBody({ product }: { product: ProductDetail }) {
               </Text>
             ) : null}
           </View>
+          <BrandFollowRow brandId={product.brandId} brandName={product.brandName} logoUrl={product.brandLogoUrl} />
 
           <View className="gap-1.5">
             <View className="flex-row flex-wrap items-baseline gap-1">

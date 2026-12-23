@@ -8,6 +8,8 @@ import { ImageSlot } from '@/components/ui/ImageSlot';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 
+import { storyGroups } from './storyGroups';
+
 type Props = {
   /** Today's card (null while loading or unavailable: the circle shows the placeholder). */
   today: TodayResponse | null | undefined;
@@ -26,7 +28,8 @@ function Ring({ ring, children }: { ring: 'ink' | 'new' | 'seen'; children: Reac
 
 /**
  * The story row of Akış (canvas 06″): first "Bugün" — today's look (or its placeholder) with the "Plan" badge,
- * opening 06 Bugün — then the editor stories, newest first. An unopened story has the accent ring; one opened on
+ * opening 06 Bugün — then one circle per brand (request 2026-12-23 §2.4: followed brands first, the count badge when
+ * a brand has several). An unopened story has the accent ring; one opened on
  * this phone the line ring (and "izlendi" in its label: colour is never the only signal).
  */
 export function StoriesRow({ today, stories, storiesLoading, seen, onOpenToday, onOpenStory }: Props) {
@@ -79,26 +82,41 @@ export function StoriesRow({ today, stories, storiesLoading, seen, onOpenToday, 
               <Skeleton className="h-2.5 w-12 rounded-[5px]" />
             </View>
           ))
-        : (stories ?? []).map((story) => {
-            const wasSeen = seen.has(story.id);
+        : storyGroups(stories ?? []).map((group) => {
+            // One circle per brand: it opens at the first story not yet seen; it is "seen" once all of them are.
+            const first = group.stories.find((s) => !seen.has(s.id)) ?? group.stories[0]!;
+            const lead = group.stories[0]!;
+            const wasSeen = group.stories.every((s) => seen.has(s.id));
+            const count = group.stories.length;
+            const name = lead.author.name;
+            const label = count > 1 ? t('homeFeed.storyGroupA11y', { name, count }) : name;
             return (
               <Pressable
-                key={story.id}
-                onPress={() => onOpenStory(story)}
+                key={group.key}
+                onPress={() => onOpenStory(first)}
                 accessibilityRole="button"
-                accessibilityLabel={t(wasSeen ? 'homeFeed.storySeenA11y' : 'homeFeed.storyA11y', { name: story.author.name })}
-                testID={`feed.story.${story.id}`}
+                accessibilityLabel={t(wasSeen ? 'homeFeed.storySeenA11y' : 'homeFeed.storyA11y', { name: label })}
+                testID={`feed.story.${lead.id}`}
                 className="w-[66px] items-center gap-1.5 active:opacity-80"
               >
-                <Ring ring={wasSeen ? 'seen' : 'new'}>
-                  <ImageSlot
-                    uri={story.imageUrl ?? story.author.imageUrl}
-                    className="h-full w-full rounded-pill"
-                    placeholder={{ kind: 'avatar', name: story.author.name.replace(/^@/, '') }}
-                  />
-                </Ring>
+                <View>
+                  <Ring ring={wasSeen ? 'seen' : 'new'}>
+                    <ImageSlot
+                      uri={lead.author.brandId ? (lead.author.imageUrl ?? lead.imageUrl) : (lead.imageUrl ?? lead.author.imageUrl)}
+                      className="h-full w-full rounded-pill"
+                      placeholder={{ kind: 'avatar', name: name.replace(/^@/, '') }}
+                    />
+                  </Ring>
+                  {count > 1 ? (
+                    <View className="absolute -bottom-1 -right-1 h-5 min-w-5 items-center justify-center rounded-pill border-2 border-cream bg-ink px-1" pointerEvents="none">
+                      <Text variant="badge" tone="cream" className="text-[10px] leading-[12px]">
+                        {count}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 <Text variant="caption" className="text-center text-[11.5px] leading-[13px]" numberOfLines={2}>
-                  {story.author.name}
+                  {name}
                 </Text>
               </Pressable>
             );

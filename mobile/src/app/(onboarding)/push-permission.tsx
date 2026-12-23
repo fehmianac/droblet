@@ -63,7 +63,7 @@ export default function PushPermissionScreen() {
 
   return (
     <Screen>
-      <StepHeader step={4} total={4} hideCount />
+      <StepHeader step={5} total={5} hideCount />
       <ScrollView className="flex-1" contentContainerClassName="gap-[22px] px-6 pb-4 pt-7">
         <View className="h-14 w-14 items-center justify-center rounded-pill bg-sand" accessible={false}>
           <Icon icon={Bell} size={26} />

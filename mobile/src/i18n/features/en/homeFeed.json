@@ -167,6 +167,7 @@
       "loading": "Loading the post",
       "backToFeed": "Back to the feed",
       "pieceZoomA11y": "{{name}}, piece photo"
-    }
+    },
+    "storyGroupA11y": "{{name}}, {{count}} stories"
   }
 }

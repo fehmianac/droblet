@@ -38,7 +38,8 @@
         "yearly": "Yearly"
       },
       "family": "Family plan",
-      "settings": "Privacy, photos and settings"
+      "settings": "Privacy, photos and settings",
+      "brands": "My brands"
     }
   },
   "profileEdit": {

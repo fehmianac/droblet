@@ -11,6 +11,7 @@ import {
   Pencil,
   Settings,
   ShieldCheck,
+  Store,
   Tag,
   UserCheck,
   UserPlus,
@@ -331,6 +332,7 @@ export default function ProfileTab() {
             value={palette.data?.status === 'ready' ? t(`palette.season.${palette.data.seasonType}`) : undefined}
             onPress={() => router.push('/palette')}
           />
+          <ProfileMenuRow icon={Store} label={t('me.menu.brands')} onPress={() => router.push('/my-brands')} />
           {teen.hide.commerce ? null : (
             <ProfileMenuRow
               icon={Bookmark}

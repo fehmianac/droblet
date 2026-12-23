@@ -103,7 +103,15 @@ export type CatalogColorOption = { id: string; name: string; hex: string; count:
  * `logoUrl` is the brand's official logo as supplied through the catalogue; when absent the app
  * shows the brand name in the brand text style (see `BrandMark`).
  */
-export type Brand = { id: string; name: string; logoUrl?: string | null; websiteUrl?: string | null };
+/** `followed`: in the user's Markalarım (request 2026-12-23 §2). The list is the brands listed to the user's segment. */
+export type Brand = { id: string; name: string; logoUrl?: string | null; websiteUrl?: string | null; followed?: boolean };
+
+/** GET / PUT `v1/tenant/brand-follow` — the followed brands, earliest followed first. */
+export type BrandFollows = { brandIds: string[] };
+/** PUT (follow) / DELETE (unfollow) `v1/tenant/brand-follow/{brandId}` → 204. Queued offline. */
+export type SetBrandFollowRequest = { brandId: string; follow: boolean; clientMutationId: string };
+/** PUT `v1/tenant/brand-follow` `{ brandIds }` — replaces the list (onboarding, Markalarım). Queued offline. */
+export type SetBrandFollowsRequest = { brandIds: string[]; clientMutationId: string };
 
 export type ProductSummary = {
   id: string;

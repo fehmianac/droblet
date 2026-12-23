@@ -76,7 +76,11 @@ export type FeedPostPage = { items: FeedPost[]; nextPageToken: string | null };
 /** `GET v1/content/feed/story` — one editor story (full-screen viewer). */
 export type EditorStory = {
   id: string;
-  author: { name: string; imageUrl: string | null };
+  /**
+   * `group`: one circle per group (request 2026-12-23 §2.4) — the brand id, or `name:{author}` for a story without a
+   * brand. Stories of a group play one after another; the server sends them grouped, followed brands first.
+   */
+  author: { name: string; imageUrl: string | null; brandId: string | null; group: string };
   imageUrl: string | null;
   headline: string;
   product: ProductSummary | null;

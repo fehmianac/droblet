@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/Text';
 import { monogram } from '@/features/feed/FeedBits';
 import { shortAge } from '@/features/feed/logic';
 import { useEditorStories } from '@/features/feed/queries';
+import { groupSpan, playingOrder } from '@/features/feed/storyGroups';
 import { storySeenStore } from '@/features/feed/storySeen';
 import { useOpenOnBrandSite } from '@/features/feed/useOpenOnBrandSite';
 import { useTeenRules } from '@/features/teen/store';
@@ -62,6 +63,8 @@ function StoryBody({ stories, startIndex }: { stories: EditorStory[]; startIndex
   const [held, setHeld] = useState(false);
   const [progress] = useState(() => new Animated.Value(0));
   const story = stories[index] ?? stories[0];
+  // The bars count the stories of this brand's circle; the next brand's circle follows on.
+  const span = groupSpan(stories, index);
   const product = story?.product ?? null;
 
   const tryOn = useTryOnAction({
@@ -128,7 +131,7 @@ function StoryBody({ stories, startIndex }: { stories: EditorStory[]; startIndex
       </View>
 
       <View style={{ paddingTop: insets.top + 8 }} pointerEvents="box-none">
-        <Progress count={stories.length} index={index} progress={progress} />
+        <Progress count={span.count} index={index - span.start} progress={progress} />
         <View className="flex-row items-center gap-2.5 pl-4 pr-2 pt-3" pointerEvents="box-none">
           <View className="h-8 w-8 items-center justify-center rounded-pill bg-cream" accessible={false}>
             <Text variant="badge" className="text-[10px]">
@@ -240,7 +243,7 @@ function StoryBody({ stories, startIndex }: { stories: EditorStory[]; startIndex
 export default function FeedStoryScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const stories = useEditorStories();
-  const list = stories.data ?? [];
+  const list = playingOrder(stories.data ?? []);
   const start = Math.max(0, list.findIndex((s) => s.id === id));
 
   useEffect(() => {

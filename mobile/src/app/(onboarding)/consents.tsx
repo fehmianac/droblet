@@ -18,7 +18,7 @@ export default function OnboardingConsentsScreen() {
       <ConsentReview
         mode="onboarding"
         userId={userId}
-        header={<StepHeader step={2} total={4} />}
+        header={<StepHeader step={3} total={5} />}
         onDone={() => {
           track('signup_step', { step: 'consents' });
           router.push('/body');

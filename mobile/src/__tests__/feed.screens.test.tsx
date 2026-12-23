@@ -178,7 +178,7 @@ describe('Akış F1 (canvas 06″)', () => {
     expect(screen).toHavePathname('/feed/story');
     expect(screen.getByText('Ofiste bordo & camel')).toBeTruthy();
     expect(screen.getByText('DE')).toBeTruthy();
-    expect(screen.getByLabelText('Story 1 of 3')).toBeTruthy();
+    expect(screen.getByLabelText('Story 1 of 1')).toBeTruthy();   // one circle per author: the bars count its own stories
     expect(screen.getByTestId('feed.story.product')).toHaveTextContent(/City Medium Siyah Çanta/);
     expect(screen.getByTestId('feed.story.buy')).toBeTruthy();
     expect(screen.getByTestId('feed.story.tryOn').props.accessibilityLabel).toBe('Try it on me · 1 credit');
@@ -187,7 +187,7 @@ describe('Akış F1 (canvas 06″)', () => {
     // Next story by tapping the right side.
     await fireEvent.press(screen.getByTestId('feed.story.next'));
     await waitFor(() => expect(screen.getByText('Hafta sonuna krem tonlar')).toBeTruthy(), WAIT);
-    expect(screen.getByLabelText('Story 2 of 3')).toBeTruthy();
+    expect(screen.getByLabelText('Story 1 of 1')).toBeTruthy();   // the next author's circle follows on
 
     await fireEvent.press(screen.getByTestId('feed.story.close'));
     await waitFor(() => expect(screen.getByLabelText('Droblet Edit story, seen')).toBeTruthy(), WAIT);

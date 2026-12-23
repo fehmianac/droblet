@@ -4,6 +4,7 @@ import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery, useQueryCli
 import { apiRequest } from '@/api/client';
 import type {
   Brand,
+  BrandFollows,
   CatalogColorOption,
   BuilderSlot,
   Cart,
@@ -73,6 +74,8 @@ export const storeKeys = {
   match: (id: string) => ['tenant', 'catalog', 'match', id] as const,
   complete: (itemId: string) => ['tenant', 'stylist', 'complete', itemId] as const,
   favorites: ['tenant', 'favorite', 'product'] as const,
+  /** Markalarım: the followed brand ids. */
+  brandFollows: ['tenant', 'brand-follow'] as const,
   tryOnJob: (productId: string) => ['tenant', 'tryon', 'product', productId, 'job'] as const,
   cart: ['tenant', 'cart', 'current'] as const,
   watchlist: ['tenant', 'watchlist', 'current'] as const,
@@ -129,6 +132,23 @@ export function useBrands() {
     staleTime: 60 * 60_000,
     queryFn: () =>
       fromSource<Brand[]>('catalog', storeFixtures.brands, async () => (await apiRequest<BrandWire[]>('v1/catalog/brand')).map(toBrand)),
+  });
+}
+
+/** Markalarım (request 2026-12-23 §2): the followed brand ids. A backend without the endpoint = nothing followed. */
+export function useBrandFollows(enabled = true) {
+  return useQuery({
+    queryKey: storeKeys.brandFollows,
+    enabled,
+    queryFn: () =>
+      fromSource<BrandFollows>('catalog', storeFixtures.brandFollows, async () => {
+        try {
+          return await apiRequest<BrandFollows>('v1/tenant/brand-follow');
+        } catch (e) {
+          if (isGone(e)) return { brandIds: [] };
+          throw e;
+        }
+      }),
   });
 }
 

@@ -107,10 +107,10 @@ export function toProductPage(wire: ProductPageWire, keep: (p: ProductSummary) =
 
 // ---------- brands and content ----------
 
-export type BrandWire = { id: string; name: string; logoUrl: string | null; websiteUrl: string | null };
+export type BrandWire = { id: string; name: string; logoUrl: string | null; websiteUrl: string | null; followed?: boolean };
 
 export function toBrand(wire: BrandWire): Brand {
-  return { id: wire.id, name: wire.name, logoUrl: wire.logoUrl, websiteUrl: wire.websiteUrl };
+  return { id: wire.id, name: wire.name, logoUrl: wire.logoUrl, websiteUrl: wire.websiteUrl, followed: Boolean(wire.followed) };
 }
 
 /** GET v1/content/edit/current — only what the Keşfet cover needs is typed here. */

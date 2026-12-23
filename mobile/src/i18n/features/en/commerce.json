@@ -184,5 +184,35 @@
     "dismiss": "No, thanks",
     "later": "Later",
     "failed": "We could not add it right now. Try again."
+  },
+  "brands": {
+    "followed": "{{brand}} added to My brands",
+    "unfollowed": "Stopped following {{brand}}",
+    "title": "My brands",
+    "intro": "The edits, stories and stylist picks of the brands you follow come first. No brand is hidden.",
+    "followedEyebrow": "FOLLOWING · {{count}}",
+    "none": "No brands yet. The feed shows every brand alike.",
+    "allEyebrow": "ALL BRANDS",
+    "search": "Search brands",
+    "noMatch": "No brand by that name.",
+    "follow": "Follow",
+    "following": "Following",
+    "followA11y": "Follow {{brand}}",
+    "unfollowA11y": "Stop following {{brand}}",
+    "segmentNote": "Only brands for your section are listed.",
+    "meta": "Their stories and edits first",
+    "onb": {
+      "title": "Brands you love",
+      "body": "Their edits and stories come first in your feed. Other brands still show; change the list in Profile › My brands.",
+      "eyebrow": "BRANDS",
+      "counter": "{{count}} selected",
+      "later": "Not now",
+      "selectedA11y": "{{brand}}, selected"
+    },
+    "product": {
+      "follow": "Follow the brand",
+      "followHint": "Follow to see new edits first",
+      "followingHint": "Its edits and stories come first"
+    }
   }
 }
