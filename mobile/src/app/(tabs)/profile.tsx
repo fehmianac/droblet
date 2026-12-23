@@ -8,6 +8,7 @@ import {
   Crown,
   Lock,
   Palette as PaletteIcon,
+  Ruler,
   Pencil,
   Settings,
   ShieldCheck,
@@ -21,6 +22,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import type { Entitlement } from '@/api/contracts';
+import { useBodyProfile } from '@/api/profile';
+import { sizesLine } from '@/features/profile/sizes';
 import { useSession } from '@/auth/session';
 import { Card } from '@/components/blocks/basics';
 import { Logo } from '@/components/brand/Logo';
@@ -180,6 +183,7 @@ export default function ProfileTab() {
   const entitlement = useEntitlement();
   const photos = useMyPhotos();
   const palette = usePalette();
+  const body = useBodyProfile();
   const teen = useTeenRules();
   // Canvas 18: a teen's profile asks nothing of the store or social APIs (closed to them, docs/api/teen.md §4.1).
   const watchlist = useWatchlist(!teen.hide.commerce);
@@ -301,6 +305,14 @@ export default function ProfileTab() {
             value={segments.choice ? t(`style.segment.${segment}`) : undefined}
             onPress={() => router.push('/style-profile')}
             testID="profile.styleProfile"
+          />
+          {/* 28d Bedenlerim (request 2026-12-23 §3.1): the sizes a piece and a product take. */}
+          <ProfileMenuRow
+            icon={Ruler}
+            label={t('me.menu.sizes')}
+            value={body.data ? sizesLine(body.data) : undefined}
+            onPress={() => router.push('/my-sizes')}
+            testID="profile.sizes"
           />
           <ProfileMenuRow icon="hanger" label={t('me.menu.wardrobeStats')} onPress={() => router.navigate('/wardrobe')} />
           <ProfileMenuRow icon={Briefcase} label={t('me.menu.tripArchive')} onPress={() => router.navigate('/wardrobe/trips')} />

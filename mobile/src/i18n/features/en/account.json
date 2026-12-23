@@ -39,7 +39,8 @@
       },
       "family": "Family plan",
       "settings": "Privacy, photos and settings",
-      "brands": "My brands"
+      "brands": "My brands",
+      "sizes": "My sizes"
     }
   },
   "profileEdit": {

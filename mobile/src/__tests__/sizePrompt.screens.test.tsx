@@ -105,3 +105,30 @@ describe('12‴ Bedenini kaydet', () => {
     expect(screen.queryByTestId('size-prompt')).toBeNull();
   });
 });
+
+describe('28d Bedenlerim', () => {
+  it('shows the sizes on the Profil row and saves them without touching the height', async () => {
+    setBodyProfileFixture({ heightCm: 171, weightKg: null, size: 'S', bodyType: null, bottomSize: '38', shoeSize: '38.5', baseVersion: 1 });
+    await AsyncStorage.setItem('droblet.onboarding.u1', 'done');
+    await renderRouter('./src/app', { initialUrl: '/my-sizes' });
+    await waitFor(() => expect(screen.getByTestId('sizes.shoe').props.value).toBe('38,5'), WAIT);
+    expect(screen.queryByTestId('sizes.height')).toBeNull();
+
+    await fireEvent.changeText(screen.getByTestId('sizes.shoe'), '51');
+    await fireEvent.press(screen.getByTestId('sizes.save'));
+    expect(screen.getByTestId('sizes.error')).toHaveTextContent('The shoe size is between 33 and 50 (halves allowed).');
+    await fireEvent.changeText(screen.getByTestId('sizes.shoe'), '39');
+    await fireEvent.press(screen.getByTestId('sizes.top.M'));
+    await fireEvent.press(screen.getByTestId('sizes.save'));
+    await waitFor(() => expect(screen.queryByTestId('sizes.error')).toBeNull(), WAIT);
+  });
+
+  it('without a body profile the height is asked too', async () => {
+    setBodyProfileFixture(null);
+    await AsyncStorage.setItem('droblet.onboarding.u1', 'done');
+    await renderRouter('./src/app', { initialUrl: '/my-sizes' });
+    await waitFor(() => expect(screen.getByTestId('sizes.height')).toBeTruthy(), WAIT);
+    await fireEvent.press(screen.getByTestId('sizes.save'));
+    expect(screen.getByTestId('sizes.error')).toBeTruthy();
+  });
+});

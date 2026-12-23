@@ -587,5 +587,10 @@
     "removeTitle": "Remove this product from your bag?",
     "removeConfirm": "Remove",
     "removed": "Removed from your bag"
+  },
+  "sizes": {
+    "body": "Pieces you add and products in the store take these sizes; when yours is not sold, the nearest one.",
+    "note": "Your height and weight do not change here.",
+    "saved": "Your sizes are saved"
   }
 }
