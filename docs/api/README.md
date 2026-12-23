@@ -386,6 +386,8 @@ Admin panel at `https://droblet-admin.alatech.co` ([admin.md](admin.md)). Admin 
 | DELETE | `v1/admin/user/{id}` | admin:users.delete | [A](admin.md) | Delete an app account |
 | PUT | `v1/admin/user/{id}/test-premium` | admin:users.grant | [A](admin.md) | Grant TEST premium |
 | DELETE | `v1/admin/user/{id}/test-premium` | admin:users.grant | [A](admin.md) | Revoke TEST premium |
+| PUT | `v1/admin/user/{id}/test-account` | admin:users.grant | [A](admin.md) | Mark as a test account |
+| DELETE | `v1/admin/user/{id}/test-account` | admin:users.grant | [A](admin.md) | Clear the test-account mark |
 | POST | `v1/admin/user/{id}/credits` | admin:users.grant | [A](admin.md) | Add TEST credits |
 | GET | `v1/admin/library` | admin:content.manage | [A](admin.md) | Ready-made library items (admin) |
 | PUT | `v1/admin/library/{id}` | admin:content.manage | [A](admin.md) | Create or update a library item |

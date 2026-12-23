@@ -117,6 +117,8 @@ Actions: `auth.login`, `auth.login_failed`, `auth.logout`, `auth.logout_all`, `a
 | DELETE | `v1/admin/user/{id}` | `users.delete` | — | `204` (same deletion as "delete my account"). |
 | PUT | `v1/admin/user/{id}/test-premium` | `users.grant` | `{ "days" (1–90), "note"? }` | `AdminAppUserDetailDto` — a **test** premium entitlement (source `admin`), replaces an earlier test grant. |
 | DELETE | `v1/admin/user/{id}/test-premium` | `users.grant` | — | `AdminAppUserDetailDto` |
+| PUT | `v1/admin/user/{id}/test-account` | `users.grant` | — | `AdminAppUserDetailDto` with `isTest: true` — the account's shared looks are kept out of real users' feeds (test accounts still see each other's). Audited. |
+| DELETE | `v1/admin/user/{id}/test-account` | `users.grant` | — | `AdminAppUserDetailDto` with `isTest: false` |
 | POST | `v1/admin/user/{id}/credits` | `users.grant` | `{ "credits" (1–500), "note"? }` | `AdminAppUserDetailDto` — adds **test** pack credits. |
 | GET | `v1/admin/library` | `content.manage` | — | `AdminLibraryItemDto[]` (retired included; until the first write the built-in seed is listed with `stored: false`, and so are seed pieces added later — the men's set — until first edited) |
 | PUT | `v1/admin/library/{id}` | `content.manage` | `{ "name": L, "category", "colorIds": [≥ 1], "fabric"?, "seasons": [≥ 1], "imageUrl"?, "sortOrder", "retired"?, "segment"? (women · men · unisex, omitted = women) }` | `AdminLibraryItemDto`. Id `^lib-[a-z0-9-]{1,60}$`. Codes: `id_invalid`, `name_invalid`, `category_invalid`, `colors_invalid`, `fabric_invalid`, `seasons_invalid`, `image_url_invalid`, `segment_invalid`. |

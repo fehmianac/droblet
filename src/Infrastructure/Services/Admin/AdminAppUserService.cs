@@ -108,7 +108,8 @@ public sealed class AdminAppUserService(
             new AdminAppUserRecognition(recognition?.Used ?? 0, recognition?.Limit ?? entitlementOptions.CurrentValue.Free.ItemRecognitionLimit, recognition?.Unlimited ?? false),
             devices.OrderByDescending(d => d.UpdatedAt).Select(d => new AdminAppUserDevice(d.DeviceId, d.Platform, d.UpdatedAt, !string.IsNullOrEmpty(d.PushToken))).ToList(),
             user.AgeBand ?? (user.AgeConfirmedAt is null ? null : AgeBand.Adult),
-            await teens.AdminAsync(user.TenantId, ct));
+            await teens.AdminAsync(user.TenantId, ct),
+            tenant?.IsTest ?? false);
     }
 
     public async Task<AdminAppUserDetailDto?> SuspendAsync(AdminUserEntity actor, string userId, string reason, string? ip, CancellationToken ct)
@@ -198,6 +199,32 @@ public sealed class AdminAppUserService(
         await repository.DeleteAsync(EntitlementEntity.GetPk(user.TenantId), EntitlementEntity.GetSk(EntitlementSource.Admin, TestPremiumId), ct);
         await audit.WriteAsync(actor, "user.test_premium_revoke", "user", user.Id, null, new { test = true }, ip, ct);
         return await DetailAsync(user, ct);
+    }
+
+    public async Task<AdminAppUserDetailDto?> SetTestAccountAsync(AdminUserEntity actor, string userId, bool isTest, string? ip, CancellationToken ct)
+    {
+        var user = await GetUserAsync(userId, ct);
+        if (user is null)
+            return null;
+        // The tenant is versioned (profile edits): read-modify-write, retried on a concurrent change.
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var tenant = await repository.GetAsync<TenantEntity>(TenantEntity.GetPk(), TenantEntity.GetSk(user.TenantId), ct);
+            if (tenant is null)
+                return null;
+            if (tenant.IsTest == isTest)
+                return await DetailAsync(user, ct);
+            var before = tenant.IsTest;
+            tenant.IsTest = isTest;
+            tenant.UpdatedAt = Now;
+            if (await repository.SaveIfVersionAsync(tenant, tenant.Version, ct))
+            {
+                await audit.WriteAsync(actor, isTest ? "user.test_account_set" : "user.test_account_clear", "user", user.Id,
+                    new { isTest = before }, new { isTest }, ip, ct);
+                return await DetailAsync(user, ct);
+            }
+        }
+        throw new InvalidOperationException($"Tenant {user.TenantId} kept changing while the test-account flag was set.");
     }
 
     public async Task<AdminAppUserDetailDto?> AddCreditsAsync(AdminUserEntity actor, string userId, int amount, string? note, string? ip, CancellationToken ct)

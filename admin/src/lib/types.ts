@@ -327,6 +327,8 @@ export interface AppUserDetail extends AppUserSummary {
   credits: { allowanceTotal: number; allowanceRemaining: number; packBalance: number };
   itemRecognition: { used: number; limit: number; unlimited: boolean };
   devices: { deviceId: string; platform: string | null; updatedAt: string; pushEnabled: boolean }[];
+  /** A test account: its shared looks are kept out of real users' feeds. */
+  isTest: boolean;
 }
 
 export type ReportStatus = 'open' | 'resolved';
