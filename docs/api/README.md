@@ -229,6 +229,11 @@ Shared conventions (both documents, §1): camelCase JSON and enum strings; `Auth
 | POST | `v1/tenant/cart/checkout/{brandId}` | user | [S](store-social-settings.md) | Check out a brand group |
 | POST | `v1/tenant/cart/line` | user | [S](store-social-settings.md) | Add cart lines |
 | DELETE | `v1/tenant/cart/line/{lineId}` | user | [S](store-social-settings.md) | Remove a cart line |
+| GET | `v1/tenant/beauty` | user | [W](wardrobe-looks-plan-stylist.md) | Beauty bag (saved products) |
+| GET | `v1/tenant/beauty/{id}` | user | [W](wardrobe-looks-plan-stylist.md) | Beauty product or draft |
+| POST | `v1/tenant/beauty` | user | [W](wardrobe-looks-plan-stylist.md) | Start a beauty product from a photo |
+| PUT | `v1/tenant/beauty/{id}` | user | [W](wardrobe-looks-plan-stylist.md) | Save a beauty product |
+| DELETE | `v1/tenant/beauty/{id}` | user | [W](wardrobe-looks-plan-stylist.md) | Remove a beauty product |
 | GET | `v1/tenant/brand-follow` | user | [S](store-social-settings.md) | Followed brands |
 | PUT | `v1/tenant/brand-follow` | user | [S](store-social-settings.md) | Set the followed brands |
 | PUT | `v1/tenant/brand-follow/{brandId}` | user | [S](store-social-settings.md) | Follow a brand |

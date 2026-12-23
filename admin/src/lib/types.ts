@@ -625,6 +625,7 @@ export type AiUsageOperation =
   | 'photo_check'
   | 'tryon'
   | 'look_cover'
+  | 'beauty_recognition'
   | 'admin_trial'
   | 'other';
 

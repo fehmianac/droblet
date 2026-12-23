@@ -637,3 +637,16 @@ they are listed in `missing` only (never in `items` or the day `slots`), `gapFil
 ## 11. Not in this document
 
 [store-social-settings.md](store-social-settings.md): catalog and shop, cart, watch list, affiliate checkout, weekly edit and content, feed / people / follow / rating / save / block / report, invite and share, settings, notifications and devices, analytics events, weather endpoints, the admin API, and `POST v1/tenant/catalog/complete` ("Parçamı tamamla"). Sign-in, profile photos, body and style profile, purchases and `GET v1/tenant/job/{id}` are foundation endpoints without a contract document. Every endpoint is listed in [README.md](README.md).
+
+---
+
+## Güzellik çantası (request 2026-12-23 §4)
+
+A separate list of the user's beauty products (makeup, skincare, fragrance, haircare, bodycare). **Never a wardrobe piece**: outfits, looks, trips, stats, the stylist and the social closet never read it. Removed with the account; part of "Verilerimi indir".
+
+- **Photo:** `POST v1/tenant/item/upload-url` (the same presigned upload), then **POST `v1/tenant/beauty`** `{ "uploadId": "01J…", "requestId": "01J…" }` → 202 with the draft `{ id, status: "recognizing", saved: false, jobId, … }`. One recognition job on the item worker reads brand, name, type, makeup sub-type, shade (name + `#RRGGBB`) and amount on **Ai:FastTextModel** (owner decision 2026-12-23). It uses the same lifetime recognition allowance as a wardrobe photo (402 `item_recognition_limit_reached`, 403 `premium_required`, 429 `ai_limit_reached`); a failed job uses none. `manual: true` keeps the photo and skips AI (status `ready`, empty fields). A replay with the same `uploadId` queues nothing.
+- **Poll** `GET v1/tenant/beauty/{id}` (or the job): `ready` with suggestions and `flaggedFields` (`brand`, `name`, `type`, `shade`, `amount` — the form marks them), or `failed` (`failure: guardRejected` = no beauty product found, `providerError`, `sourceDeleted`) — the form then opens empty.
+- **PUT `v1/tenant/beauty/{id}`** `{ "brand", "name", "type", "subtype", "shadeName", "shadeHex", "amount", "baseVersion"? }` saves the form and puts the product in the bag (200; 201 for a new id without a photo). `type` is required, `brand` or `name` too. `subtype` (makeup: `lipstick`, `lip-gloss`, `nail-polish`, `foundation`, `concealer`, `powder`, `blush`, `bronzer`, `highlighter`, `eyeshadow`, `eyeliner`, `mascara`, `brow`, `other`), `shadeName` and `shadeHex` are makeup's only — dropped for the other types. 400 `type_required`, `name_required`, `subtype_invalid`, `shade_hex_invalid`, `*_too_long`; 409 `version_conflict` (current product in the body); 422 `beauty_limit_reached` above 500 products. A suggestion never overwrites a value the user saved.
+- **GET `v1/tenant/beauty`** → the saved products, newest first (drafts are not listed; an unsaved draft expires after 7 days). `imageUrl` is a presigned GET.
+- **DELETE `v1/tenant/beauty/{id}`** → 204; the photo goes too.
+

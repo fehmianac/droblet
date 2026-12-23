@@ -28,7 +28,7 @@ namespace Infrastructure.Ai;
 /// </summary>
 public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> options, ILogger<OpenAiProvider> logger, IPromptRegistry? prompts = null)
     : IAiProvider, IImageCleanup, IGarmentVision, ITryOnRenderer, IStylistModel, IPaletteAnalyzer, IItemDetector, IItemImageCleanup, IPhotoInspector,
-      IItemMatcher, IFastItemDetector, ILookCoverRenderer
+      IItemMatcher, IFastItemDetector, ILookCoverRenderer, IBeautyRecognizer
 {
     public const string ProviderName = "OpenAI";
     public const string ChatPath = "/v1/chat/completions";
@@ -123,6 +123,16 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
 
     public Task<IReadOnlyList<DetectedItem>> DetectItemsAsync(ImageInput photo, string language, CancellationToken ct) =>
         DetectItemsAsync(photo, language, false, Segment.Women, ct);
+
+    /// <summary>Güzellik çantası: one beauty product per photo, always on Ai:FastTextModel when it is set (owner decision 2026-12-23).</summary>
+    public async Task<BeautySuggestion> RecognizeBeautyAsync(ImageInput photo, string language, CancellationToken ct)
+    {
+        var used = new List<PromptOverride>();
+        var system = await PromptAsync(PromptCatalog.BeautyInstructions, OpenAiPrompts.BeautyRecognitionBase, used, ct) + await LanguageAsync(language, used, ct);
+        var user = await PromptAsync(PromptCatalog.BeautyRequest, OpenAiPrompts.BeautyRecognitionRequest, used, ct);
+        var content = await ChatAsync(system, user, [photo], AiSchemas.BeautyRecognition, AiSchemas.BeautySchema(), used, ct, fast: true);
+        return BeautyRecognitionGuard.Clean(await ParseAsync(OpenAiPayloads.ParseBeauty, content, used, ct));
+    }
 
     public Task<IReadOnlyList<DetectedItem>> DetectItemsAsync(ImageInput photo, string language, Segment segment, CancellationToken ct) =>
         DetectItemsAsync(photo, language, false, segment, ct);
@@ -695,6 +705,24 @@ public static class OpenAiPayloads
         return ToSuggestion(node["garment"] as JsonObject, Bool(node["isGarment"]), Int(node["garmentCount"]));
     }
 
+    /// <summary>The beauty answer as the guard sees it (BeautyRecognitionGuard cleans it).</summary>
+    public static BeautyRecognitionRaw ParseBeauty(string content)
+    {
+        var node = ParseObject(content);
+        var confidence = node["confidence"] as JsonObject;
+        var type = Text(node["type"]) is { } t && System.Enum.TryParse<BeautyType>(t, true, out var parsed) && System.Enum.IsDefined(parsed) ? parsed : (BeautyType?)null;
+        return new BeautyRecognitionRaw(
+            Bool(node["isBeauty"]),
+            Text(node["brand"]),
+            Text(node["name"]),
+            type,
+            Text(node["subtype"]),
+            Text(node["shadeName"]),
+            Text(node["shadeHex"]),
+            Text(node["amount"]),
+            new[] { "brand", "name", "type", "shade", "amount" }.ToDictionary(f => f, f => Math.Clamp(Number(confidence?[f]), 0, 1)));
+    }
+
     /// <summary>The detection answer as the guard sees it — nothing is dropped here (ItemDetectionGuard decides).</summary>
     public static IReadOnlyList<DetectedItem> ParseDetection(string content) =>
         (ParseObject(content)["items"] as JsonArray ?? []).OfType<JsonObject>().Select(item =>
@@ -1007,6 +1035,18 @@ public static class OpenAiPrompts
         "suit-trousers, suit-jacket, overshirt, waistcoat, bomber, derbies, oxford-shoes, chelsea-boots, boat-shoes, briefcase, messenger-bag, tie, bow-tie, " +
         "pocket-square, cufflinks, suspenders, swim-shorts). A tailored jacket with matching trousers is two pieces: suit-jacket (outerwear) and suit-trousers (bottom). " +
         "An overshirt worn open over a t-shirt is outerwear.";
+
+    /// <summary>Registry key beauty.recognize.instructions (Güzellik çantası, request 2026-12-23 §4).</summary>
+    public const string BeautyRecognitionBase =
+        "You read the photo of one beauty product for a personal beauty-bag app. Use only the values allowed by the response schema. " +
+        "isBeauty is false when the photo shows no makeup, skincare, fragrance, haircare or bodycare product. " +
+        "brand: the brand as printed on the pack, else null. name: the product line or name as printed (max 80 characters), else a short neutral " +
+        "description in the requested language. type: makeup, skincare, fragrance, haircare or bodycare (nail polish is makeup). " +
+        "subtype, shadeName and shadeHex: makeup only, else null — shadeName as printed (e.g. a shade name or number), shadeHex the product's " +
+        "colour as #RRGGBB read from the product itself, not the pack. amount: the volume or weight as printed (\"50 ml\", \"3,5 g\"), else null. " +
+        "Never guess a brand or a shade that is not visible. confidence: 0..1 per field — be honest, a low value is useful.";
+
+    public const string BeautyRecognitionRequest = "Read this beauty product.";
 
     public const string ItemDetectionRequest = "List every wearable piece in this photo, jewellery and small accessories included, each with its box.";
 

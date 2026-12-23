@@ -63,6 +63,8 @@ public static class AiUsageOperations
     public const string AdminTrial = "admin_trial";
     /// <summary>AI flat-lay cover of a saved look (no credit, operation cost only).</summary>
     public const string LookCover = "look_cover";
+    /// <summary>Güzellik çantası: one recognition per beauty photo (Ai:FastTextModel).</summary>
+    public const string BeautyRecognition = "beauty_recognition";
     public const string Other = "other";
 
     /// <summary>ItemClean jobs queued by an outfit import commit carry this in their input (`usageSource`).</summary>
@@ -71,7 +73,7 @@ public static class AiUsageOperations
     public static readonly IReadOnlyList<string> All =
     [
         StylistOutfit, StylistWeek, StylistPack, ItemDetection, Cleanup, MultiItem, ImportDetect, ImportMatch, ImportCleanup,
-        Palette, PhotoCheck, TryOn, LookCover, AdminTrial, Other,
+        Palette, PhotoCheck, TryOn, LookCover, BeautyRecognition, AdminTrial, Other,
     ];
 
     /// <summary>The usage operation of one provider call (operation = the provider's call name, e.g. "image_cleanup").</summary>
@@ -89,6 +91,7 @@ public static class AiUsageOperations
             JobKind.OutfitImport => callOperation == "item_match" ? ImportMatch : image ? ImportCleanup : ImportDetect,
             JobKind.ItemClean => source == OutfitImportSource ? ImportCleanup : MultiItem,
             JobKind.ItemProcess or JobKind.ItemSplit => image ? Cleanup : ItemDetection,
+            JobKind.BeautyRecognize => BeautyRecognition,
             JobKind.Palette => Palette,
             JobKind.TryOn => TryOn,
             JobKind.LookCover => LookCover,
@@ -118,6 +121,7 @@ public static class AiUsageOperations
         JobKind.OutfitImport => ImportDetect,
         JobKind.ItemClean => source == OutfitImportSource ? ImportCleanup : MultiItem,
         JobKind.ItemProcess or JobKind.ItemSplit => ItemDetection,
+        JobKind.BeautyRecognize => BeautyRecognition,
         JobKind.Palette => Palette,
         JobKind.TryOn => TryOn,
         JobKind.LookCover => LookCover,

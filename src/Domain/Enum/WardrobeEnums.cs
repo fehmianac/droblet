@@ -59,3 +59,9 @@ public enum DislikeReason { NotMyStyle, WrongOccasion, WrongWeather, ColorMismat
 
 /// <summary>Why a look / packing list carries a placeholder for a piece the wardrobe lacks.</summary>
 public enum MissingPieceReason { EmptySlot, Rain, Cold, NoShoes, Suggested }
+
+/// <summary>Güzellik çantası (request 2026-12-23 §4): the five beauty groups of the catalog.</summary>
+public enum BeautyType { Makeup, Skincare, Fragrance, Haircare, Bodycare }
+
+/// <summary>Recognizing = the photo is with the worker; Ready = fields can be reviewed / saved; Failed = fill by hand.</summary>
+public enum BeautyItemStatus { Recognizing, Ready, Failed }

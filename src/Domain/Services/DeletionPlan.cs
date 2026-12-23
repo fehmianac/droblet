@@ -33,6 +33,7 @@ public static class DeletionPlan
         typeof(ItemUploadEntity),
         typeof(ItemDraftEntity),
         typeof(ItemRecognitionUsageEntity),
+        typeof(BeautyItemEntity),
         typeof(LookEntity),
         typeof(LookCoverEntity),
         typeof(PlanDayEntity),

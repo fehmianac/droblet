@@ -181,3 +181,25 @@ public interface IImageCropper
 
 /// <summary>Pixel rectangle to cut out of the photo, then scaled so the result is OutputWidth × OutputHeight.</summary>
 public readonly record struct CropPlan(int X, int Y, int Width, int Height, int OutputWidth, int OutputHeight);
+
+
+/// <summary>
+/// Güzellik çantası (request 2026-12-23 §4): what the photo of one beauty product shows. FlaggedFields = the fields the
+/// model was unsure of (brand, name, type, subtype, shade, amount). IsBeauty false = no beauty product in the photo.
+/// </summary>
+public sealed record BeautySuggestion(
+    bool IsBeauty,
+    string? Brand,
+    string? Name,
+    global::Domain.Enum.BeautyType? Type,
+    string? Subtype,
+    string? ShadeName,
+    string? ShadeHex,
+    string? Amount,
+    IReadOnlyList<string> FlaggedFields);
+
+/// <summary>One vision call per beauty photo, on Ai:FastTextModel (owner decision 2026-12-23).</summary>
+public interface IBeautyRecognizer
+{
+    Task<BeautySuggestion> RecognizeBeautyAsync(ImageInput photo, string language, CancellationToken ct);
+}

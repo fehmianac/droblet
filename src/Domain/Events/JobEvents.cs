@@ -14,9 +14,10 @@ public interface IJobRequestedEvent
 /// <param name="Clean">Background removal of one piece the user selected from a draft group (no recognition is used).</param>
 /// <param name="ItemId">Clean only: the piece is already a wardrobe item (created by an outfit import commit); the cleaned image
 /// is set on that item instead of a draft. DraftId is then the item id too (its crop sits in the upload slot of that id).</param>
-public sealed record ItemProcessRequestedEvent(string TenantId, string JobId, string DraftId, bool Split = false, bool Clean = false, string? ItemId = null) : IJobRequestedEvent
+/// <param name="Beauty">Güzellik çantası: DraftId is a BeautyItemEntity id, recognised by the beauty path of the worker.</param>
+public sealed record ItemProcessRequestedEvent(string TenantId, string JobId, string DraftId, bool Split = false, bool Clean = false, string? ItemId = null, bool Beauty = false) : IJobRequestedEvent
 {
-    public JobKind Kind => Clean ? JobKind.ItemClean : Split ? JobKind.ItemSplit : JobKind.ItemProcess;
+    public JobKind Kind => Beauty ? JobKind.BeautyRecognize : Clean ? JobKind.ItemClean : Split ? JobKind.ItemSplit : JobKind.ItemProcess;
 }
 
 /// <summary>

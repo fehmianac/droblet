@@ -59,7 +59,7 @@ public sealed class JobLifecycle(
         if (job.CreditIdempotencyKey is { } key)
             await credits.CommitAsync(job.TenantId, key, ct);
         // A recognised photo consumes one of a non-member's free recognitions (no-op for members).
-        if (job.Kind is JobKind.ItemProcess or JobKind.ItemSplit)
+        if (job.Kind is JobKind.ItemProcess or JobKind.ItemSplit or JobKind.BeautyRecognize)
             await itemRecognition.CommitAsync(job.TenantId, job.Id, ct);
         // A delivered stylist job uses its teen allowance slot (no-op for adults and members: no reservation).
         if (IsStylist(job.Kind))
@@ -84,7 +84,7 @@ public sealed class JobLifecycle(
         if (job.CreditIdempotencyKey is { } key)
             await credits.RefundAsync(job.TenantId, key, ct);
         // …nor one of a non-member's free garment recognitions, whatever the failure (provider, guard, deleted source).
-        if (job.Kind is JobKind.ItemProcess or JobKind.ItemSplit)
+        if (job.Kind is JobKind.ItemProcess or JobKind.ItemSplit or JobKind.BeautyRecognize)
             await itemRecognition.ReleaseAsync(job.TenantId, job.Id, ct);
         // …nor a teen's stylist suggestion (Teen:Stylist allowance).
         if (IsStylist(job.Kind))

@@ -223,6 +223,25 @@ public class OpenAiProviderTests
     }
 
     [Fact]
+    public async Task Beauty_RunsOnTheFastTextModel_AndTheGuardCleansTheAnswer()
+    {
+        var options = Options();
+        options.FastTextModel = "fast-model";
+        var (provider, handler) = Create(Chat("""
+            {"isBeauty":true,"brand":"MAC","name":"Matte Lipstick","type":"makeup","subtype":"lipstick","shadeName":"Velvet Teddy","shadeHex":"#a8625a","amount":"3 g",
+             "confidence":{"brand":0.95,"name":0.9,"type":0.95,"shade":0.4,"amount":0.8}}
+            """), options: options);
+
+        var beauty = await provider.RecognizeBeautyAsync(Photo, "tr", default);
+
+        var body = JsonNode.Parse(handler.Calls[0].Body)!;
+        Assert.Equal("fast-model", body["model"]!.GetValue<string>());
+        Assert.Contains("beauty_recognition", handler.Calls[0].Body, StringComparison.Ordinal);
+        Assert.Equal(("MAC", Domain.Enum.BeautyType.Makeup, "lipstick", "#A8625A"), (beauty.Brand, beauty.Type, beauty.Subtype, beauty.ShadeHex));
+        Assert.Equal(["shade"], beauty.FlaggedFields);
+    }
+
+    [Fact]
     public async Task DetectItems_SendsTheImageInHighDetail_AndParsesEveryPieceWithItsBox()
     {
         var (provider, handler) = Create(Chat("""
