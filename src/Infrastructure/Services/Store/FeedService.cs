@@ -279,7 +279,8 @@ public sealed class FeedService(
         var ownerIds = all.Select(r => r.OwnerTenantId).Distinct(StringComparer.Ordinal).ToList();
         var owners = (await repository.BatchGetAsync(ownerIds.Select(id => new TenantEntity { Id = id }).ToList(), ct))
             .Where(o => CanSee(viewer.Id, o, following.Contains(o.Id), blocked.Contains(o.Id))
-                        && FeedRules.ShowsUserPost(o.Segment, viewer.Segment, following.Contains(o.Id)))
+                        && FeedRules.ShowsUserPost(o.Segment, viewer.Segment, following.Contains(o.Id))
+                        && FeedRules.ShowsTestAccountPost(o.IsTest, viewer.IsTest))
             .ToDictionary(o => o.Id, StringComparer.Ordinal);
         var rows = all.Where(r => owners.ContainsKey(r.OwnerTenantId))
             .Take(Math.Max(1, options.CurrentValue.UserCandidateLimit))

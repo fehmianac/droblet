@@ -86,6 +86,9 @@ public static class FeedRules
     public static bool ShowsUserPost(Segment? ownerSegment, Segment? viewerSegment, bool viewerFollowsOwner) =>
         viewerFollowsOwner || SegmentPolicy.Of(ownerSegment) == SegmentPolicy.Of(viewerSegment);
 
+    /// <summary>A test account's shared look reaches only test accounts (request 2026-12-23); a real account's reaches everyone.</summary>
+    public static bool ShowsTestAccountPost(bool ownerIsTest, bool viewerIsTest) => !ownerIsTest || viewerIsTest;
+
     /// <summary>Feed order: publishAt desc, then sortOrder asc, then id (stable).</summary>
     public static IOrderedEnumerable<FeedPostEntity> Order(IEnumerable<FeedPostEntity> posts) =>
         posts.OrderByDescending(p => p.PublishAt).ThenBy(p => p.SortOrder).ThenBy(p => p.Id, StringComparer.Ordinal);

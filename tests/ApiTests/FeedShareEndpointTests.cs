@@ -191,6 +191,32 @@ public class FeedShareEndpointTests(StoreSocialApiFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task TestAccount_SharedLooks_ReachOnlyOtherTestAccounts_AndTheMarkIsSetFromThePanel()
+    {
+        await ClearAsync();
+        var admin = await factory.AdminAsync();
+        var tester = await SharerAsync();
+        var otherTester = await factory.UserAsync();
+        var real = await factory.UserAsync();
+        var marked = await (await admin.PutAsync($"v1/admin/user/{tester.UserId}/test-account", null)).JsonAsync();
+        Assert.True(marked.GetProperty("isTest").GetBoolean());
+        Assert.True((await admin.PutAsync($"v1/admin/user/{otherTester.UserId}/test-account", null)).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsync("v1/admin/user/nobody/test-account", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await real.Client.PutAsync($"v1/admin/user/{tester.UserId}/test-account", null)).StatusCode);
+
+        await EditorPostAsync(admin, Now.AddHours(-1));          // the feed places members' looks between editor posts
+        await EditorPostAsync(admin, Now.AddHours(-2));
+        var post = await SharedLookAsync(tester);
+
+        Assert.DoesNotContain(post, (await FeedAsync(real.Client)).Select(Id));
+        Assert.Contains(post, (await FeedAsync(otherTester.Client)).Select(Id));
+
+        var cleared = await (await admin.DeleteAsync($"v1/admin/user/{tester.UserId}/test-account")).JsonAsync();
+        Assert.False(cleared.GetProperty("isTest").GetBoolean());
+        Assert.Contains(post, (await FeedAsync(real.Client)).Select(Id));
+    }
+
+    [Fact]
     public async Task Share_DailyLimit_WhenConfigured_429()
     {
         await ClearAsync();

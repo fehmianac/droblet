@@ -26,6 +26,11 @@ public class TenantEntity : IVersionedEntity, IModeratedEntity
     [JsonPropertyName("moderationHiddenAt")] public DateTime? ModerationHiddenAt { get; set; }
     [JsonPropertyName("moderationReportId")] public string? ModerationReportId { get; set; }
     [JsonPropertyName("moderationReason")] public ReportReason? ModerationReason { get; set; }
+    /// <summary>
+    /// An account the team uses for testing (set in the admin panel). Its shared looks never reach real users in the feed
+    /// (request 2026-12-23); test accounts still see each other's, so the feed can be tried end to end.
+    /// </summary>
+    [JsonPropertyName("isTest")] public bool IsTest { get; set; }
     [JsonPropertyName("createdAt")] public DateTime CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
     [JsonPropertyName("version")] public long Version { get; set; }

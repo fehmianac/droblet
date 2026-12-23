@@ -143,6 +143,35 @@ public class DeleteTestPremium : IEndpoint
             .WithTags("Admin App Users");
 }
 
+public class PutTestAccount : IEndpoint
+{
+    private static async Task<IResult> Handler([FromRoute] string id, [FromServices] IAdminContext admin, [FromServices] IAdminAppUserService users, CancellationToken ct) =>
+        await users.SetTestAccountAsync(admin.Admin, id, true, admin.Ip, ct) is { } user ? Results.Ok(user) : StoreResults.NotFound();
+
+    public RouteHandlerBuilder MapEndpoint(IEndpointRouteBuilder endpoints) =>
+        endpoints.MapPut("v1/admin/user/{id}/test-account", Handler)
+            .Produces<AdminAppUserDetailDto>(StatusCodes.Status200OK)
+            .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+            .RequireAdmin(AdminPermissions.UsersGrant)
+            .WithSummary("Mark as a test account")
+            .WithDescription("Its shared looks are kept out of real users' feeds (test accounts still see each other's). Audited.")
+            .WithTags("Admin App Users");
+}
+
+public class DeleteTestAccount : IEndpoint
+{
+    private static async Task<IResult> Handler([FromRoute] string id, [FromServices] IAdminContext admin, [FromServices] IAdminAppUserService users, CancellationToken ct) =>
+        await users.SetTestAccountAsync(admin.Admin, id, false, admin.Ip, ct) is { } user ? Results.Ok(user) : StoreResults.NotFound();
+
+    public RouteHandlerBuilder MapEndpoint(IEndpointRouteBuilder endpoints) =>
+        endpoints.MapDelete("v1/admin/user/{id}/test-account", Handler)
+            .Produces<AdminAppUserDetailDto>(StatusCodes.Status200OK)
+            .Produces<ProblemDetails>(StatusCodes.Status404NotFound)
+            .RequireAdmin(AdminPermissions.UsersGrant)
+            .WithSummary("Clear the test-account mark")
+            .WithTags("Admin App Users");
+}
+
 public class PostCredits : IEndpoint
 {
     private static async Task<IResult> Handler(

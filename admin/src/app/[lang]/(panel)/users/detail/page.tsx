@@ -328,7 +328,23 @@ function UserDetailInner() {
                 </h2>
                 <p className="mt-1 text-xs text-amber-900/80">{t.userDetail.testHint}</p>
 
-                <div className="mt-4 space-y-3 rounded-lg bg-white p-4">
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-white p-4">
+                  <div>
+                    <p className="text-sm font-medium">{t.userDetail.testAccount}</p>
+                    <p className="text-xs text-muted">{u.isTest ? t.userDetail.testAccountOn : t.userDetail.testAccountOff}</p>
+                  </div>
+                  {u.isTest ? (
+                    <Button variant="ghost" size="sm" icon="x" loading={busy === 'testAccount'} onClick={() => void act('testAccount', () => api.del<AppUserDetail>(`${base}/test-account`), t.common.saved)}>
+                      {t.userDetail.testAccountClear}
+                    </Button>
+                  ) : (
+                    <Button size="sm" loading={busy === 'testAccount'} onClick={() => void act('testAccount', () => api.put<AppUserDetail>(`${base}/test-account`, {}), t.common.saved)}>
+                      {t.userDetail.testAccountSet}
+                    </Button>
+                  )}
+                </div>
+
+                <div className="mt-3 space-y-3 rounded-lg bg-white p-4">
                   <p className="text-sm font-medium">{t.userDetail.testPremium}</p>
                   <p className="text-xs text-muted">
                     {u.entitlement.testPremiumExpiresAt ? fmt(t.userDetail.testPremiumActive, { date: date(u.entitlement.testPremiumExpiresAt) }) : t.userDetail.testPremiumNone}

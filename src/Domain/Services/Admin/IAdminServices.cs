@@ -124,7 +124,9 @@ public sealed record AdminAppUserDetailDto(
     IReadOnlyList<AdminAppUserDevice> Devices,
     // Teen mode (docs/api/teen.md §10): the band, and the parental consent status with its history (null when there never was one).
     AgeBand? AgeBand = null,
-    AdminTeenDto? Teen = null);
+    AdminTeenDto? Teen = null,
+    // A test account: its shared looks are kept out of real users' feeds.
+    bool IsTest = false);
 
 public sealed record AdminAppUserPageDto(IReadOnlyList<AdminAppUserSummaryDto> Items, string? PageToken);
 
@@ -137,6 +139,8 @@ public interface IAdminAppUserService
     Task<bool> DeleteAsync(AdminUserEntity actor, string userId, string? ip, CancellationToken ct);
     Task<AdminAppUserDetailDto?> GrantTestPremiumAsync(AdminUserEntity actor, string userId, int days, string? note, string? ip, CancellationToken ct);
     Task<AdminAppUserDetailDto?> RevokeTestPremiumAsync(AdminUserEntity actor, string userId, string? ip, CancellationToken ct);
+    /// <summary>Marks the account as a test account or clears it (audited). null when the user or its tenant is missing.</summary>
+    Task<AdminAppUserDetailDto?> SetTestAccountAsync(AdminUserEntity actor, string userId, bool isTest, string? ip, CancellationToken ct);
     Task<AdminAppUserDetailDto?> AddCreditsAsync(AdminUserEntity actor, string userId, int credits, string? note, string? ip, CancellationToken ct);
     /// <summary>Suspends the owner of a tenant (moderation "block"). False when the tenant has no user.</summary>
     Task<bool> SuspendTenantOwnerAsync(AdminUserEntity actor, string tenantId, string reason, string? ip, CancellationToken ct);
