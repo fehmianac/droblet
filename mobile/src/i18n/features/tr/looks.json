@@ -373,5 +373,22 @@
       "shareFailed": "Paylaşılamadı. Tekrar dene.",
       "removeFailed": "Akıştan kaldırılamadı. Tekrar dene."
     }
+  },
+  "lookShare": {
+    "title": "Görsel olarak paylaş",
+    "story": "Story · 9:16",
+    "post": "Post · 4:5",
+    "formatA11y": "Görsel biçimi",
+    "share": "Paylaş",
+    "save": "Galeriye kaydet",
+    "copyLink": "Linki kopyala",
+    "productsLine": "Ürünleri gör · link açıklamada",
+    "productsLink": "Ürünleri gör: {{url}}",
+    "linkHint": "Instagram'da linki hikâyene ya da açıklamana yapıştırabilirsin.",
+    "linkCopied": "Ürün linki panoya kopyalandı",
+    "saved": "Galerine kaydedildi",
+    "permissionDenied": "Galeriye kaydetmek için fotoğraflara ekleme izni gerekiyor.",
+    "openSettings": "Ayarlar",
+    "failed": "Görsel hazırlanamadı. Tekrar dene."
   }
 }

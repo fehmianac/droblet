@@ -41,6 +41,16 @@ beforeEach(async () => {
   await AsyncStorage.setItem('droblet.onboarding.u1', 'done');
 });
 
+const mockCaptureRef = jest.fn(async () => 'file:///tmp/look-card.png');
+jest.mock('react-native-view-shot', () => ({ captureRef: (...args: unknown[]) => mockCaptureRef(...(args as [])) }));
+const mockCreateAsset = jest.fn(async (_uri: string) => ({}));
+const mockRequestMediaPermission = jest.fn(async () => ({ granted: true }));
+jest.mock('expo-media-library', () => ({
+  Asset: { create: (uri: string) => mockCreateAsset(uri) },
+  requestPermissionsAsync: (...args: unknown[]) => mockRequestMediaPermission(...(args as [])),
+}));
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined) }));
+
 describe('14 Looklar', () => {
   it('lists the lookbook with its count and filters favourites', async () => {
     await renderRouter('./src/app', { initialUrl: '/wardrobe/looks' });
@@ -250,16 +260,27 @@ describe('Look detail (derived from 17)', () => {
     await waitFor(() => expect(screen).toHavePathname('/shop/product/prod_rain_boots'), { timeout: 3000 });
   });
 
-  it('shares the look as readable text', async () => {
+  it('14d: shares the look as a picture (Story / Post) with its text, and saves it to the photos', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await renderRouter('./src/app', { initialUrl: '/look/look_lacivert_blazer' });
     await waitFor(() => expect(screen.getByTestId('look-share')).toBeTruthy(), { timeout: 3000 });
     await fireEvent.press(screen.getByTestId('look-share'));
-    expect(share).toHaveBeenCalledTimes(1);
-    const message = share.mock.calls[0]?.[0] as { message: string };
-    expect(message.message).toContain('Lacivert Blazer · Office');
-    expect(message.message).toContain('• Beyaz poplin gömlek');
-    expect(message.message).toContain('• Lacivert yün blazer');
+    await waitFor(() => expect(screen.getByTestId('look-share-sheet')).toBeTruthy(), { timeout: 3000 });
+    expect(screen.getByTestId('look-share-card-story')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('look-share-format.post'));
+    expect(screen.getByTestId('look-share-card-post')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('look-share-send'));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    expect(mockCaptureRef).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ format: 'png', width: 1080, height: 1350 }));
+    const sent = share.mock.calls[0]?.[0] as { url: string; message: string };
+    expect(sent.url).toBe('file:///tmp/look-card.png');
+    expect(sent.message).toContain('Lacivert Blazer · Office');
+    expect(sent.message).toContain('• Beyaz poplin gömlek');
+
+    await fireEvent.press(screen.getByTestId('look-share-save'));
+    await waitFor(() => expect(mockCreateAsset).toHaveBeenCalledWith('file:///tmp/look-card.png'), { timeout: 3000 });
+    expect(mockRequestMediaPermission).toHaveBeenCalledWith(true, ['photo']); // write-only
     share.mockRestore();
   });
 

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarCheck, ChevronRight, CircleAlert, Ellipsis, Heart, History, MirrorRound, Pencil, Share as ShareIcon, Star, Trash2 } from 'lucide-react-native';
 import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Look, LookSlot } from '@/api/contracts/looks';
@@ -27,6 +27,7 @@ import { useSpendConfirm } from '@/features/credits/spendConfirm';
 import { useLookWrites } from '@/features/looks/api';
 import { FeedShareCard } from '@/features/looks/FeedShareCard';
 import { indexItems, SlotThumb, type ItemsById } from '@/features/looks/LookCover';
+import { LookShareSheet } from '@/features/looks/share/LookShareSheet';
 import { LookHero, useLookTryOn, type LookTryOn } from '@/features/looks/LookHero';
 import { lookPieceNames, missingPieceCount } from '@/features/looks/logic';
 import { useLook } from '@/features/looks/queries';
@@ -304,6 +305,8 @@ export default function LookScreen() {
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  // 14d Görsel olarak paylaş.
+  const [sharing, setSharing] = useState(false);
   const look = query.data;
   // An Akış post saved as inspiration: a photograph without pieces. Nothing to share, edit in the builder or wear; it is
   // tried on as its photograph (a photo try-on — never offered to a teen), favourited and deleted.
@@ -354,12 +357,18 @@ export default function LookScreen() {
 
   const edit = () => router.push({ pathname: '/look/new', params: { id } });
 
+  const shareMessage = look
+    ? t('lookDetail.shareMessage', {
+        name: look.name,
+        occasion: t(`occasion.${look.occasion}`),
+        pieces: lookPieceNames(look)
+          .map((name) => t('lookDetail.shareLine', { name }))
+          .join('\n'),
+      })
+    : '';
+  // 14d: the look goes out as a picture (Story / Post) with this text; the sheet captures it on the device.
   const shareNow = () => {
-    if (!look) return;
-    const pieces = lookPieceNames(look)
-      .map((name) => t('lookDetail.shareLine', { name }))
-      .join('\n');
-    void Share.share({ message: t('lookDetail.shareMessage', { name: look.name, occasion: t(`occasion.${look.occasion}`), pieces }) }).catch(() => undefined);
+    if (look) setSharing(true);
   };
   // Sharing needs an @handle: without one the handle step comes first, then the share sheet opens.
   const share = () => withHandle(shareNow, look?.name ?? null);
@@ -523,6 +532,7 @@ export default function LookScreen() {
           <Button variant="secondary" size="lg" label={t('common.cancel')} onPress={() => setDeleting(false)} />
         </View>
       </BottomSheet>
+      <LookShareSheet look={look ?? null} visible={sharing} onClose={() => setSharing(false)} itemsById={indexItems(items.data)} message={shareMessage} />
     </Screen>
   );
 }

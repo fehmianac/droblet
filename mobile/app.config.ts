@@ -156,6 +156,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     [
+      // 14d Görsel olarak paylaş › "Galeriye kaydet": write-only access to the photo library (the card is only added; the
+      // library is never read through this module). Default (TR) string; per-language strings in ./locales/ios/*.json.
+      'expo-media-library',
+      {
+        photosPermission: false,
+        savePhotosPermission: 'Look kartını galerine kaydedebilmen için fotoğraflarına ekleme izni gerekiyor.',
+        isAccessMediaLocationEnabled: false,
+        granularPermissions: ['photo'],
+      },
+    ],
+    // 14d: the system share sheet for the look card image (Instagram, WhatsApp, …).
+    'expo-sharing',
+    [
       // Share › Droblet: images only (one, or the first of several). See IOS_SHARE_EXTENSION above.
       'expo-share-intent',
       {
