@@ -33,6 +33,22 @@ public static class SegmentPolicy
         _ => false,
     };
 
+    /// <summary>
+    /// The only bags a men's account is shown or suggested (request 2026-12-23): luggage, laptop bag, backpack. A handbag is
+    /// never shown to men, a unisex one included; a bag of unknown type is not either. Women see every bag.
+    /// </summary>
+    public static readonly IReadOnlySet<string> MenBagTypes = new HashSet<string>(StringComparer.Ordinal) { "backpack", "laptop-bag", "luggage" };
+
+    public static bool ShowsBag(string? bagType, Segment user) => user is not Segment.Men || (bagType is not null && MenBagTypes.Contains(bagType));
+
+    /// <summary>A catalog product for a user: its segment (unisex = everyone), and for men the bag rule.</summary>
+    public static bool Shows(global::Domain.Entity.CatalogProductEntity product, Segment user) =>
+        Shows(product.Segment, user) && (CatalogRules.ItemCategoryOf(product.Category) != ItemCategory.Bag || ShowsBag(product.BagType, user));
+
+    /// <summary>A ready-library piece for a user: its segment (unisex = everyone), and for men the bag rule.</summary>
+    public static bool Shows(global::Domain.Entity.LibraryItemEntity item, Segment user) =>
+        Shows(item.Segment, user) && (item.Category != ItemCategory.Bag || ShowsBag(item.BagType, user));
+
     /// <summary>The user's segment; women when it was never chosen (every account from before the men launch).</summary>
     public static Segment Of(Segment? stored) => stored ?? Segment.Women;
 }

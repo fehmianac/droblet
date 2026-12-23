@@ -63,6 +63,31 @@ public class SegmentPolicyTests
     [InlineData(CatalogSegment.Unisex, Segment.Women, true)]
     [InlineData(CatalogSegment.Unisex, Segment.Men, true)]
     public void Shows_SegmentAndUnisex(CatalogSegment item, Segment user, bool expected) => Assert.Equal(expected, SegmentPolicy.Shows(item, user));
+
+    [Theory]
+    [InlineData("backpack", true)]
+    [InlineData("laptop-bag", true)]
+    [InlineData("luggage", true)]
+    [InlineData("handbag", false)]
+    [InlineData("tote", false)]
+    [InlineData(null, false)]       // type not known yet: hidden from men
+    public void MenSeeOnlyMenBagTypes_EvenUnisexOnes_WomenSeeEveryBag(string? bagType, bool men)
+    {
+        var product = new CatalogProductEntity { Id = "b", Category = ProductCategory.Bag, Segment = CatalogSegment.Unisex, BagType = bagType };
+        var piece = new LibraryItemEntity { Id = "l", Category = ItemCategory.Bag, Segment = CatalogSegment.Unisex, BagType = bagType };
+        Assert.Equal(men, SegmentPolicy.Shows(product, Segment.Men));
+        Assert.Equal(men, SegmentPolicy.Shows(piece, Segment.Men));
+        Assert.True(SegmentPolicy.Shows(product, Segment.Women));
+        Assert.True(SegmentPolicy.Shows(piece, Segment.Women));
+    }
+
+    [Fact]
+    public void TheBagRule_LeavesOtherCategoriesAlone_AndTheSegmentStillApplies()
+    {
+        Assert.True(SegmentPolicy.Shows(new CatalogProductEntity { Id = "s", Category = ProductCategory.Shoes, Segment = CatalogSegment.Unisex }, Segment.Men));
+        Assert.False(SegmentPolicy.Shows(new CatalogProductEntity { Id = "b", Category = ProductCategory.Bag, Segment = CatalogSegment.Women, BagType = "backpack" }, Segment.Men));
+        Assert.All(SegmentPolicy.MenBagTypes, id => Assert.Equal(ItemCategory.Bag, SubcategoryCatalog.CategoryOf(id)));
+    }
 }
 
 public class StorageKeysTests

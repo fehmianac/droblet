@@ -95,7 +95,7 @@ public static class CatalogRules
         if (product.Retired)
             return false;
         // The user's segment: products of that segment and unisex ones (null = every product, e.g. the admin list).
-        if (query.Segment is { } segment && !SegmentPolicy.Shows(product.Segment, segment))
+        if (query.Segment is { } segment && !SegmentPolicy.Shows(product, segment))
             return false;
         if (query.Category is { } category && product.Category != category)
             return false;
@@ -182,7 +182,7 @@ public static class CatalogRules
 
     /// <summary>The products a user of <paramref name="segment"/> may be shown (their segment and unisex).</summary>
     public static IEnumerable<CatalogProductEntity> ForSegment(IEnumerable<CatalogProductEntity> products, Segment segment) =>
-        products.Where(p => SegmentPolicy.Shows(p.Segment, segment));
+        products.Where(p => SegmentPolicy.Shows(p, segment));
 
     /// <summary>
     /// The colour filter's choices: every known colour at least one live product of the segment comes in, most
