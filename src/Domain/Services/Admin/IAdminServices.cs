@@ -117,6 +117,9 @@ public sealed record AdminAppUserRecognition(int Used, int Limit, bool Unlimited
 
 public sealed record AdminAppUserDevice(string DeviceId, string? Platform, DateTime UpdatedAt, bool PushEnabled);
 
+/// <summary>A brand the user follows (request 2026-12-23 §1): Retired when the brand is off the catalog.</summary>
+public sealed record AdminAppUserFollowedBrand(string Id, string Name, DateTime FollowedAt, bool Retired);
+
 public sealed record AdminAppUserDetailDto(
     string Id, string TenantId, string? Email, string? DisplayName, string? Handle, DateTime CreatedAt, string? Language, ClosetVisibility? ClosetVisibility,
     IReadOnlyList<string> Providers, bool Suspended, DateTime? SuspendedAt, string? SuspendReason,
@@ -126,7 +129,9 @@ public sealed record AdminAppUserDetailDto(
     AgeBand? AgeBand = null,
     AdminTeenDto? Teen = null,
     // A test account: its shared looks are kept out of real users' feeds.
-    bool IsTest = false);
+    bool IsTest = false,
+    // The brands the user follows, newest first (request 2026-12-23 §1).
+    IReadOnlyList<AdminAppUserFollowedBrand>? FollowedBrands = null);
 
 public sealed record AdminAppUserPageDto(IReadOnlyList<AdminAppUserSummaryDto> Items, string? PageToken);
 

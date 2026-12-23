@@ -149,7 +149,8 @@ Actions: `auth.login`, `auth.login_failed`, `auth.logout`, `auth.logout_all`, `a
                    "testPremiumExpiresAt": "…"|null },
   "credits": { "allowanceTotal": 30, "allowanceRemaining": 28, "packBalance": 20 },
   "itemRecognition": { "used": 3, "limit": 10, "unlimited": false },
-  "devices": [ { "deviceId": "…", "platform": "ios", "updatedAt": "…", "pushEnabled": true } ] }
+  "devices": [ { "deviceId": "…", "platform": "ios", "updatedAt": "…", "pushEnabled": true } ],
+  "followedBrands": [ { "id": "mavi", "name": "Mavi", "followedAt": "…", "retired": false } ] }   // newest first; retired = off the catalog
 
 // AdminLibraryItemDto
 { "id": "lib-white-tshirt", "name": { "tr": "Beyaz tişört", "en": "White T-shirt" }, "category": "top",

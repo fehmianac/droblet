@@ -31,7 +31,7 @@ public class BrandFollowEndpointTests(StoreSocialApiFactory factory) : IClassFix
         var menOnly = await BrandAsync(admin, "men");
         var retired = await BrandAsync(admin, null);
         await admin.DeleteAsync($"v1/admin/brand/{retired}");
-        var (user, _) = await factory.RegisterAsync();       // women (never chose)
+        var (user, userAuth) = await factory.RegisterAsync();       // women (never chose)
         var (other, _) = await factory.RegisterAsync();
 
         var brands = (await (await user.GetAsync("v1/catalog/brand")).JsonAsync()).EnumerateArray().ToArray();
@@ -58,6 +58,13 @@ public class BrandFollowEndpointTests(StoreSocialApiFactory factory) : IClassFix
         async Task<int> Followers(string brand) =>
             (await (await admin.GetAsync("v1/admin/brand")).JsonAsync()).EnumerateArray().Single(b => b.GetProperty("id").GetString() == brand).GetProperty("followers").GetInt32();
         Assert.Equal((2, 1), (await Followers(everyone), await Followers(women)));
+
+        // Support sees what the user follows, newest first (request 2026-12-23 §1).
+        var detail = await (await admin.GetAsync($"v1/admin/user/{userAuth.UserId}")).JsonAsync();
+        var shown = detail.GetProperty("followedBrands").EnumerateArray().ToArray();
+        Assert.Equal(new[] { women, everyone }.Order(), shown.Select(b => b.GetProperty("id").GetString()!).Order());
+        Assert.All(shown, b => Assert.StartsWith("Marka ", b.GetProperty("name").GetString()));
+        Assert.All(shown, b => Assert.False(b.GetProperty("retired").GetBoolean()));
         Assert.Equal("men", (await (await admin.GetAsync("v1/admin/brand")).JsonAsync()).EnumerateArray().Single(b => b.GetProperty("id").GetString() == menOnly).GetProperty("segment").GetString());
 
         Assert.Equal(HttpStatusCode.NoContent, (await user.DeleteAsync($"v1/tenant/brand-follow/{women}")).StatusCode);
