@@ -232,7 +232,7 @@
     "bodyPhotoA11y": "Full-length photo {{index}}",
     "cameraOff": "Camera access is off. To take photos, allow camera access for Droblet in Settings, or choose from your library.",
     "weightOptional": "Optional",
-    "size": "Size",
+    "size": "Top size",
     "bodyPhoto": "Full-length photo",
     "bodyPhotoHint": "· plain background, full length",
     "bodyPhotoCount": "{{count}} / 3",
@@ -245,7 +245,14 @@
     "heightInvalid": "Enter a height between 120 and 220 cm.",
     "weightInvalid": "Enter a weight between 30 and 250 kg, or leave it empty.",
     "sizeRequired": "Choose your size.",
-    "photoFailed": "That photo couldn't be prepared. Try another one."
+    "photoFailed": "That photo couldn't be prepared. Try another one.",
+    "bottomSize": "Bottom size · optional",
+    "bottomSizePlaceholder": "e.g. 38",
+    "shoeSize": "Shoes · optional",
+    "shoeSizePlaceholder": "e.g. 38.5",
+    "sizesHint": "Pieces you add take these sizes: jackets, shirts, knits the top; trousers, skirts the bottom; shoes your shoe size.",
+    "bottomSizeInvalid": "The bottom size is a letter (S, M…) or a number from 24 to 60.",
+    "shoeSizeInvalid": "The shoe size is between 33 and 50 (halves allowed)."
   },
   "permission": {
     "cameraTitle": "Allow camera access?",
@@ -499,5 +506,15 @@
     "onbBodyCaption_other": "Plain background, full length. You can choose up to {{count}} photos from your library.",
     "onbFaceEyebrow": "FACE PHOTO",
     "onbFaceCaption": "In daylight, facing the camera. Unlocks your colour palette and a quick try-on."
+  },
+  "sizePrompt": {
+    "eyebrow": "YOUR FIRST PIECE",
+    "title": "Save your sizes",
+    "body": "Pieces you add to the wardrobe take these sizes; you can change them on each piece.",
+    "top": "Top size · jackets, shirts, knits, dresses",
+    "bottom": "Bottom size · trousers, skirts",
+    "shoe": "Shoe size",
+    "save": "Save and continue",
+    "later": "Not now"
   }
 }

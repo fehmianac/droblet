@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
 import { track } from '@/analytics/track';
 import { SIZES, type Size } from '@/api/contracts';
+import { isBottomSize, isShoeSize, normalizeSize } from '@/features/profile/sizes';
 import { CONSENTS_FOR } from '@/api/contracts/consents';
 import { recordOf, useConsents } from '@/features/consent/api';
 import { ensureConsents } from '@/features/consent/store';
@@ -86,10 +87,12 @@ export default function BodyScreen() {
   const [height, setHeight] = useState('');
   const [weight, setWeight] = useState('');
   const [size, setSize] = useState<Size | null>(null);
+  const [bottomSize, setBottomSize] = useState('');
+  const [shoeSize, setShoeSize] = useState('');
   const [sizeSheet, setSizeSheet] = useState(false);
   const [bodyPhotos, setBodyPhotos] = useState<PreparedPhoto[]>([]);
   const [facePhoto, setFacePhoto] = useState<PreparedPhoto | null>(null);
-  const [errors, setErrors] = useState<{ height?: string; weight?: string; size?: string; photo?: string }>({});
+  const [errors, setErrors] = useState<{ height?: string; weight?: string; size?: string; bottom?: string; shoe?: string; photo?: string }>({});
   const [prefilled, setPrefilled] = useState(false);
   const [cameraBlocked, setCameraBlocked] = useState(false);
   /** 04c Fotoğraf kaynağı: which slot's source sheet is open. */
@@ -101,6 +104,8 @@ export default function BodyScreen() {
     setHeight(String(existing.data.heightCm));
     setWeight(existing.data.weightKg != null ? String(existing.data.weightKg) : '');
     setSize(existing.data.size);
+    setBottomSize(existing.data.bottomSize ?? '');
+    setShoeSize(existing.data.shoeSize ?? '');
   }
 
   const refreshCameraPermission = useCallback(() => {
@@ -169,6 +174,8 @@ export default function BodyScreen() {
     if (h === null || h < 120 || h > 220) next.height = t('body.heightInvalid');
     if (weightAllowed && weight.trim() !== '' && (w === null || w < 30 || w > 250)) next.weight = t('body.weightInvalid');
     if (!size) next.size = t('body.sizeRequired');
+    if (bottomSize.trim() !== '' && !isBottomSize(bottomSize)) next.bottom = t('body.bottomSizeInvalid');
+    if (shoeSize.trim() !== '' && !isShoeSize(shoeSize)) next.shoe = t('body.shoeSizeInvalid');
     setErrors(next);
     if (Object.keys(next).length > 0 || h === null || !size) return;
 
@@ -177,6 +184,9 @@ export default function BodyScreen() {
       // Without the weight consent nothing is stored (the server refuses a weight then: 403 consent_required).
       weightKg: !weightAllowed || w === null ? null : Math.round(w),
       size,
+      // §3.1: the sizes a catalog piece takes; empty = cleared.
+      bottomSize: bottomSize.trim() === '' ? null : normalizeSize(bottomSize),
+      shoeSize: shoeSize.trim() === '' ? null : normalizeSize(shoeSize),
       baseVersion: existing.data?.baseVersion ?? 0,
     });
     bodyPhotos.forEach((p) => enqueueUpload({ uploadId: p.uploadId, kind: 'body', localUri: p.localUri }));
@@ -192,7 +202,7 @@ export default function BodyScreen() {
     router.push('/first-items');
   };
 
-  const fieldError = errors.height ?? errors.weight ?? errors.size;
+  const fieldError = errors.height ?? errors.weight ?? errors.size ?? errors.bottom ?? errors.shoe;
 
   return (
     <Screen>
@@ -256,6 +266,39 @@ export default function BodyScreen() {
                 </Pressable>
               </View>
             </View>
+            <View className="flex-row gap-2.5">
+              <View className="flex-1">
+                <TextField
+                  testID="body.bottomSize"
+                  label={t('body.bottomSize')}
+                  value={bottomSize}
+                  onChangeText={(v) => {
+                    setBottomSize(v);
+                    setErrors((e) => ({ ...e, bottom: undefined }));
+                  }}
+                  autoCapitalize="characters"
+                  maxLength={4}
+                  placeholder={t('body.bottomSizePlaceholder')}
+                />
+              </View>
+              <View className="flex-1">
+                <TextField
+                  testID="body.shoeSize"
+                  label={t('body.shoeSize')}
+                  value={shoeSize}
+                  onChangeText={(v) => {
+                    setShoeSize(v);
+                    setErrors((e) => ({ ...e, shoe: undefined }));
+                  }}
+                  keyboardType="decimal-pad"
+                  maxLength={4}
+                  placeholder={t('body.shoeSizePlaceholder')}
+                />
+              </View>
+            </View>
+            <Text variant="caption" tone="muted">
+              {t('body.sizesHint')}
+            </Text>
             {consents.data && !weightAllowed ? (
               <View className="flex-row flex-wrap items-center gap-x-2" testID="body.weightConsent">
                 <Text variant="caption" tone="muted" className="flex-shrink">

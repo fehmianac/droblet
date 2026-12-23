@@ -8,6 +8,7 @@ import { LanguageSyncHost } from '@/features/account/LanguageSyncHost';
 import { CreditSheetHost } from '@/features/credits/CreditPackSheet';
 import { InviteHost } from '@/features/social/InviteHost';
 import { SegmentHost } from '@/features/segment/SegmentHost';
+import { SizePromptHost } from '@/features/profile/SizePromptHost';
 import { PurchasePromptHost } from '@/features/store/PurchasePromptHost';
 import { PurchaseHost } from '@/purchases/PurchaseHost';
 import { TeenGateHost } from '@/features/teen/gate';
@@ -41,6 +42,8 @@ export function AppHosts({ userId }: { userId: string | null }) {
       {userId ? <LanguageSyncHost key={userId} /> : null}
       {/* Registers this installation (`PUT v1/tenant/user/me/device`) once per sign-in / app start. */}
       {userId ? <DeviceHost key={`device-${userId}`} userId={userId} /> : null}
+      {/* 12‴ Bedenini kaydet: once, after a piece is saved, while the bottom or shoe size is missing. */}
+      {userId ? <SizePromptHost key={`size-${userId}`} userId={userId} /> : null}
       {/* "Gardıroba ekleyelim mi?" after a purchase on a brand site, on the next app open. */}
       {userId && !teen ? <PurchasePromptHost key={`purchase-${userId}`} /> : null}
       {/* StoreKit / Play Billing listener: verifies late or unfinished purchases with the server. */}

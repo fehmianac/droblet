@@ -106,13 +106,20 @@ describe('cart', () => {
     expect(preferredSize(['XS', 'S', 'M'], 'S')).toBe('S');
     expect(preferredSize(['36', '37'], 'S')).toBeNull();
     expect(preferredSize(['ONE'], 'S')).toBe('ONE');
+    // §3.1: not sold in the user's size → the nearest one, a tie to the larger.
+    expect(preferredSize(['XS', 'L', 'XL'], 'M')).toBe('L');
+    expect(preferredSize(['36', '38', '40'], '39')).toBe('40');
+    expect(preferredSize(['38', '38.5'], '38,5')).toBe('38.5');
+    expect(preferredSize(['S', 'M'], null)).toBeNull();
   });
 });
 
+const PROFILE = { heightCm: 168, size: 'S' as const, shoeSize: '38', baseVersion: 1 };
+
 describe('outfit builder', () => {
   it('places products in their slot, counts store pieces and builds the look', () => {
-    let slots = withProduct(EMPTY_SLOTS, byId('prod_001'), 'S'); // shirt → top
-    slots = withProduct(slots, byId('prod_003'), 'S'); // shoes
+    let slots = withProduct(EMPTY_SLOTS, byId('prod_001'), PROFILE); // shirt → top
+    slots = withProduct(slots, byId('prod_003'), PROFILE); // shoes
     const blazer = fixtureDb.items.find((w) => slotOfItemCategory(w.category) === 'outerwear');
     if (!blazer) throw new Error('fixture');
     slots = { ...slots, outerwear: { source: 'wardrobe', piece: blazer } };
@@ -121,7 +128,7 @@ describe('outfit builder', () => {
     expect(firstEmptySlot(slots)).toBe('bottom');
     expect(storeItems(slots).map((i) => [i.product.id, i.size])).toEqual([
       ['prod_001', 'S'],
-      ['prod_003', '36'],
+      ['prod_003', '38'], // the profile's shoe size, not the first one sold
     ]);
     expect(storeTotal(slots)).toEqual(lira(6300));
     expect(toLookSlots(slots)).toEqual([

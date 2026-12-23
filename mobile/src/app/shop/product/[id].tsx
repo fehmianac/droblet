@@ -31,6 +31,7 @@ import { CreditConfirmSheet } from '@/features/credits/CreditConfirmSheet';
 import { useSpendConfirm } from '@/features/credits/spendConfirm';
 import { openCreditSheetIfExhausted } from '@/features/credits/creditSheetStore';
 import { aiCreditsKey } from '@/features/credits/useAiCredits';
+import { profileSizeFor } from '@/features/profile/sizes';
 import { preferredSize } from '@/features/store/cartMath';
 import { HangerGlyph, MirrorGlyph } from '@/features/store/icons';
 import { useAddItemFromProduct, useAddToCart, useSetFavorite, useSetWatch } from '@/features/store/mutations';
@@ -109,7 +110,7 @@ function ProductBody({ product }: { product: ProductDetail }) {
     if (settled) void client.invalidateQueries({ queryKey: aiCreditsKey });
   }, [client, settled]);
 
-  const profileSize = bodyProfile.data?.size ?? null;
+  const profileSize = profileSizeFor(bodyProfile.data, product.category);
   const defaultSize = preferredSize(product.sizes, profileSize);
   const size = pickedSize ?? defaultSize;
   const sizeIsFromProfile = pickedSize === null && defaultSize !== null && defaultSize === profileSize;

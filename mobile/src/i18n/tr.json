@@ -232,7 +232,7 @@
     "bodyPhotoA11y": "Boy fotoğrafı {{index}}",
     "cameraOff": "Kamera izni kapalı. Fotoğraf çekebilmek için Ayarlar'dan Droblet'e kamera izni ver ya da galeriden seç.",
     "weightOptional": "İsteğe bağlı",
-    "size": "Beden",
+    "size": "Üst beden",
     "bodyPhoto": "Boy fotoğrafı",
     "bodyPhotoHint": "· düz arka plan, tam boy",
     "bodyPhotoCount": "{{count}} / 3",
@@ -245,7 +245,14 @@
     "heightInvalid": "Boyunu 120–220 cm arasında yaz.",
     "weightInvalid": "Kilonu 30–250 kg arasında yaz ya da boş bırak.",
     "sizeRequired": "Bedenini seç.",
-    "photoFailed": "Fotoğraf hazırlanamadı. Başka bir fotoğraf dene."
+    "photoFailed": "Fotoğraf hazırlanamadı. Başka bir fotoğraf dene.",
+    "bottomSize": "Alt beden · isteğe bağlı",
+    "bottomSizePlaceholder": "ör. 38",
+    "shoeSize": "Ayakkabı · isteğe bağlı",
+    "shoeSizePlaceholder": "ör. 38,5",
+    "sizesHint": "Dolaba eklediğin parçanın bedeni bunlardan gelir: ceket, gömlek, triko üst; pantolon, etek alt; ayakkabı numaran.",
+    "bottomSizeInvalid": "Alt beden bir harf (S, M…) ya da 24–60 arası bir sayı olmalı.",
+    "shoeSizeInvalid": "Ayakkabı numarası 33–50 arası olmalı (buçuk olabilir)."
   },
   "permission": {
     "cameraTitle": "Kamerana erişelim mi?",
@@ -499,5 +506,15 @@
     "onbBodyCaption_other": "Düz arka plan, tam boy. Galeriden en fazla {{count}} fotoğraf seçebilirsin.",
     "onbFaceEyebrow": "YÜZ FOTOĞRAFI",
     "onbFaceCaption": "Gün ışığında, yüzün tam karşıdan. Renk paletini ve hızlı Üzerimde gör'ü açar."
+  },
+  "sizePrompt": {
+    "eyebrow": "İLK PARÇAN",
+    "title": "Bedenini kaydet",
+    "body": "Dolaba eklediğin parçaların bedeni buradan dolar; her parçada değiştirebilirsin.",
+    "top": "Üst beden · ceket, gömlek, triko, elbise",
+    "bottom": "Alt beden · pantolon, etek",
+    "shoe": "Ayakkabı numarası",
+    "save": "Kaydet ve devam et",
+    "later": "Şimdi değil"
   }
 }

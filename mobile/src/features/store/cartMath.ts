@@ -1,5 +1,6 @@
 import type { Cart, CartGroup, ProductSize, ProductSummary, StoreLookRef } from '@/api/contracts/store';
 import { sumMoney, type Money } from '@/lib/format';
+import { pickSize } from '@/features/profile/sizes';
 
 function totals(groups: CartGroup[]): Cart {
   const priced = groups
@@ -55,11 +56,9 @@ export function priceDropPercent(price: Money | null, previousPrice: Money | nul
 }
 
 /**
- * The size to preselect: the body-profile size when the product is sold in it, the only size of a
- * one-size product, otherwise nothing (the user picks).
+ * The size to preselect (request 2026-12-23 §3.1): the body-profile size of the product's category when it is sold
+ * in it, else the nearest one sold (a tie to the larger), the only size of a one-size product, otherwise nothing.
  */
 export function preferredSize(sizes: ProductSize[], profileSize: ProductSize | null | undefined): ProductSize | null {
-  if (profileSize && sizes.includes(profileSize)) return profileSize;
-  if (sizes.length === 1) return sizes[0] ?? null;
-  return null;
+  return pickSize(sizes, profileSize);
 }
