@@ -52,16 +52,19 @@ public sealed class CatalogProductLookup(
     {
         var settings = options.CurrentValue;
         if (!IsAllowedImageUrl(product.ImageKey, settings.ImageHosts, out var uri))
-            return null;
+            return Refused(product, null, string.IsNullOrWhiteSpace(product.ImageKey) ? "no_image" : "url_not_allowed");
 
         try
         {
-            using var response = await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct);
+            using var request = ImageRequest(uri);
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
             var contentType = response.Content.Headers.ContentType?.MediaType;
-            if (!response.IsSuccessStatusCode || contentType is null || !ImageTypes.Contains(contentType))
-                return null;
+            if (!response.IsSuccessStatusCode)
+                return Refused(product, uri, $"status_{(int)response.StatusCode}");
+            if (contentType is null || !ImageTypes.Contains(contentType))
+                return Refused(product, uri, $"content_type_{contentType ?? "none"}");
             if (response.Content.Headers.ContentLength is { } length && length > settings.MaxImageBytes)
-                return null;
+                return Refused(product, uri, $"too_large_{length}");
 
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
             using var buffer = new MemoryStream();
@@ -70,17 +73,34 @@ public sealed class CatalogProductLookup(
             while ((read = await stream.ReadAsync(chunk, ct)) > 0)
             {
                 if (buffer.Length + read > settings.MaxImageBytes)
-                    return null;
+                    return Refused(product, uri, "too_large");
                 buffer.Write(chunk, 0, read);
             }
-            return buffer.Length == 0 ? null : new ImageInput(buffer.ToArray(), contentType);
+            return buffer.Length == 0 ? Refused(product, uri, "empty") : new ImageInput(buffer.ToArray(), contentType);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            // The URL is catalog data, but it is still never logged with its query string.
-            logger.LogWarning("Product image download failed for product {ProductId}: {Error}", product.Id, ex.GetType().Name);
-            return null;
+            return Refused(product, uri, ex.GetType().Name);
         }
+    }
+
+    /// <summary>
+    /// The GET of a product image. Brand CDNs refuse a request without a User-Agent (403), and pick the format from Accept:
+    /// without one some answer AVIF, which neither the try-on model nor this reader takes. So both are always sent.
+    /// </summary>
+    public static HttpRequestMessage ImageRequest(Uri uri)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (compatible; DrobletImageFetcher/1.0)");
+        request.Headers.TryAddWithoutValidation("Accept", "image/webp,image/jpeg,image/png;q=0.9");
+        return request;
+    }
+
+    /// <summary>Why a product image is unusable, logged once: the host only (catalog data, but never the path or query string).</summary>
+    private ImageInput? Refused(ProductSnapshot product, Uri? uri, string reason)
+    {
+        logger.LogWarning("Product image unusable for product {ProductId} ({Host}): {Reason}", product.Id, uri?.Host ?? "-", reason);
+        return null;
     }
 
     /// <summary>https only, no credentials in the URL, and — when Catalog:ImageHosts is set — only those hosts (or their sub-domains).</summary>

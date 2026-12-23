@@ -74,6 +74,7 @@ public sealed class TryOnJobService(
             var bytes = source is null ? null : await storage.ReadAsync(source.S3Key, MaxImageBytes, ct);
             if (source is null || bytes is null)
             {
+                logger.LogWarning("Try-on job {JobId}: the {Kind} photo is gone ({Reason})", job.Id, kind, source is null ? "not_active" : "not_in_storage");
                 await Observe(garmentsRead);
                 await Observe(referenceCheck);
                 await jobs.FailAsync(job, JobFailure.SourceDeleted, ct);
@@ -228,8 +229,16 @@ public sealed class TryOnJobService(
         var pieces = StylingJson.TryDeserialize<TryOnJobInput>(job.Input)?.Pieces ?? [];
         // Every piece in parallel (DynamoDB + S3 / https downloads); the order of the pieces is kept.
         var images = await Task.WhenAll(pieces.Select(piece => garmentImages.LoadAsync(job.TenantId, piece, ct)));
+        if (images.Any(i => i is null))
+        {
+            // Not a deleted photo: a piece without a usable image (the catalog reader logs why for a product). Ids only.
+            var missing = pieces.Where((_, i) => images[i] is null)
+                .Select(p => p.ItemId is not null ? $"item:{p.ItemId}" : p.ProductId is not null ? $"product:{p.ProductId}" : $"library:{p.LibraryItemId}");
+            logger.LogWarning("Try-on job {JobId}: no usable image for {Missing} of {Count} pieces", job.Id, string.Join(",", missing), pieces.Count);
+            return null;
+        }
         // Inside-out wear order (stable): the prompt names every garment and its layer in this order (TryOnRules.WearOrder).
-        return images.Any(i => i is null) ? null : images.Select(i => i!).OrderBy(i => TryOnRules.WearOrder(i.Category)).ToList();
+        return images.Select(i => i!).OrderBy(i => TryOnRules.WearOrder(i.Category)).ToList();
     }
 
     private async Task<PhotoEntity?> ActivePhotoAsync(string tenantId, PhotoKind kind, string photoId, CancellationToken ct)
