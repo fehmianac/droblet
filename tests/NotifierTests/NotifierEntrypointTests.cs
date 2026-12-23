@@ -1,4 +1,3 @@
-using Amazon.Lambda.CloudWatchEvents.ScheduledEvents;
 using Amazon.Lambda.TestUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Notifier;
@@ -22,7 +21,7 @@ public class NotifierEntrypointTests
         var entrypoint = Create();
         var context = new TestLambdaContext { RemainingTime = TimeSpan.FromMinutes(5) };
         var at = new DateTime(2026, 11, 18, 7, 30, 0, DateTimeKind.Utc);
-        var scheduled = new ScheduledEvent { Time = at };
+        var scheduled = new ScheduleTick(at);
 
         var results = new[]
         {

@@ -1,4 +1,3 @@
-using Amazon.Lambda.CloudWatchEvents.ScheduledEvents;
 using Amazon.Lambda.Core;
 using Amazon.Lambda.Serialization.SystemTextJson;
 using Amazon.Lambda.SQSEvents;
@@ -44,13 +43,13 @@ public class Entrypoint
         return await _services.GetRequiredService<ITestPushSender>().SendAsync(request.TenantId, cts.Token);
     }
 
-    public Task<NotificationRunResult> Reminder(ScheduledEvent scheduledEvent, ILambdaContext context) => Run(NotificationJob.Reminder, scheduledEvent, context);
-    public Task<NotificationRunResult> WeeklyEdit(ScheduledEvent scheduledEvent, ILambdaContext context) => Run(NotificationJob.WeeklyEdit, scheduledEvent, context);
-    public Task<NotificationRunResult> FriendRatings(ScheduledEvent scheduledEvent, ILambdaContext context) => Run(NotificationJob.FriendRatings, scheduledEvent, context);
+    public Task<NotificationRunResult> Reminder(ScheduleTick tick, ILambdaContext context) => Run(NotificationJob.Reminder, tick, context);
+    public Task<NotificationRunResult> WeeklyEdit(ScheduleTick tick, ILambdaContext context) => Run(NotificationJob.WeeklyEdit, tick, context);
+    public Task<NotificationRunResult> FriendRatings(ScheduleTick tick, ILambdaContext context) => Run(NotificationJob.FriendRatings, tick, context);
     /// <summary>Daily: the lifecycle notifications, then the teen run (turning 18, photo retention, request expiry).</summary>
-    public async Task<NotificationRunResult> Lifecycle(ScheduledEvent scheduledEvent, ILambdaContext context)
+    public async Task<NotificationRunResult> Lifecycle(ScheduleTick tick, ILambdaContext context)
     {
-        var result = await Run(NotificationJob.Lifecycle, scheduledEvent, context);
+        var result = await Run(NotificationJob.Lifecycle, tick, context);
         using var cts = new CancellationTokenSource(WorkerHost.Budget(context.RemainingTime));
         await _services.GetRequiredService<ITeenMaintenance>().RunAsync(result.ScheduledAt, cts.Token);
         return result;
@@ -74,10 +73,17 @@ public class Entrypoint
         return new SQSBatchResponse(failures);
     }
 
-    private async Task<NotificationRunResult> Run(NotificationJob job, ScheduledEvent scheduledEvent, ILambdaContext context)
+    private async Task<NotificationRunResult> Run(NotificationJob job, ScheduleTick tick, ILambdaContext context)
     {
         using var cts = new CancellationTokenSource(WorkerHost.Budget(context.RemainingTime));
-        var scheduledAt = scheduledEvent.Time == default ? DateTime.UtcNow : DateTime.SpecifyKind(scheduledEvent.Time, DateTimeKind.Utc);
+        var scheduledAt = tick.Time is { } time ? time.ToUniversalTime() : DateTime.UtcNow;
         return await _services.GetRequiredService<INotificationJobs>().RunAsync(job, scheduledAt, cts.Token);
     }
 }
+
+/// <summary>
+/// The scheduled-run payload: only its time is read. Not Amazon.Lambda.CloudWatchEvents' ScheduledEvent: EventBridge
+/// Scheduler (ScheduleV2) sends "detail" as the string "{}", which that type cannot read, so every run failed before the
+/// handler started. Other fields of the event are ignored.
+/// </summary>
+public sealed record ScheduleTick(DateTime? Time);
