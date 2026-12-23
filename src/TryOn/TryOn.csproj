@@ -10,6 +10,8 @@
     <PackageReference Include="Amazon.Lambda.Core" Version="3.4.0" />
     <PackageReference Include="Amazon.Lambda.Serialization.SystemTextJson" Version="3.0.1" />
     <PackageReference Include="Amazon.Lambda.SQSEvents" Version="3.0.1" />
+    <!-- AVIF / HEIC product pictures → WebP for the try-on model (request 2026-12-23, P0: Lululemon's CDN sends only AVIF). -->
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
   </ItemGroup>
 
   <ItemGroup>

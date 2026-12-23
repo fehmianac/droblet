@@ -26,6 +26,13 @@ internal static class CatalogImageCheckCommand
         var repository = services.GetRequiredService<IRepository>();
         var lookup = services.GetRequiredService<ICatalogProductLookup>() as CatalogProductLookup
             ?? throw new InvalidOperationException("the catalog product lookup is not the HTTP reader");
+        // --transcode: read the way the TryOn worker does, AVIF / HEIC converted to WebP (MagickImageTranscoder).
+        if (args.Flag("transcode"))
+            lookup = new CatalogProductLookup(services.GetRequiredService<ICatalogService>(), services.GetRequiredService<IRequestLanguage>(),
+                CatalogProductLookup.CreateImageClient(), services.GetRequiredService<IOptionsMonitor<CatalogOptions>>(),
+                services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CatalogProductLookup>>(),
+                new TryOn.Services.MagickImageTranscoder(services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<TryOn.Services.MagickImageTranscoder>>()));
+        var converted = 0;
         var brand = args.Option("brand");
         var max = Math.Clamp(int.TryParse(args.Option("max"), out var m) ? m : DefaultMax, 1, MaxProducts);
 
@@ -45,6 +52,8 @@ internal static class CatalogImageCheckCommand
             if (snapshot is null)
                 continue;
             var (image, host, problem) = await lookup.TryReadImageAsync(snapshot, ct);
+            if (image is not null && image.ContentType == "image/webp" && args.Flag("transcode") && !snapshot.ImageKey!.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+                converted++;
             if (image is null)
             {
                 var reason = problem ?? "empty";
@@ -55,7 +64,8 @@ internal static class CatalogImageCheckCommand
             await Task.Delay(150, ct); // polite to the brand CDNs
         }
 
-        output.Line($"checked {products.Count} products{(brand is null ? "" : $" of {brand}")}: {rows.Count} without a usable image");
+        output.Line($"checked {products.Count} products{(brand is null ? "" : $" of {brand}")}: {rows.Count} without a usable image" +
+            (args.Flag("transcode") ? $"; {converted} read as WebP (converted or served so)" : ""));
         if (rows.Count > 0)
             output.Table(["brand", "product", "host", "reason"], rows);
         foreach (var (key, url) in samples)

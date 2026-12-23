@@ -296,6 +296,45 @@ public class IntegrationSeamTests
         Assert.Equal(expected, (await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default))?.ContentType);
     }
 
+    private sealed class FakeTranscoder : IImageTranscoder
+    {
+        public int Calls { get; private set; }
+        public ImageInput? ToWebp(byte[] data)
+        {
+            Calls++;
+            return new ImageInput([.. "RIFF"u8, 0, 0, 0, 0, .. "WEBP"u8], "image/webp");
+        }
+    }
+
+    [Fact]
+    public async Task ProductLookup_ReadImage_WithATranscoder_TurnsAvifIntoWebp_InOneRequest()
+    {
+        // Lululemon's CDN answers AVIF whatever is asked: the TryOn worker converts it instead of asking again.
+        var host = new WorkerTestHost();
+        await ProductAsync(host, "p1", ProductCategory.Shirt);
+        byte[] avif = [0, 0, 0, 0x1C, .. "ftypavif"u8, 0, 0, 0, 0];
+        var transcoder = new FakeTranscoder();
+        var handler = new StubHandler(_ => Image(avif, "image/avif"));
+        var lookup = new CatalogProductLookup(host.Get<ICatalogService>(), new FixedLanguage("en"), new HttpClient(handler),
+            Fixtures.Monitor(new CatalogOptions()), NullLogger<CatalogProductLookup>.Instance, transcoder);
+
+        var image = await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default);
+
+        Assert.Equal("image/webp", image!.ContentType);
+        Assert.Equal((1, 1), (transcoder.Calls, handler.Requests.Count));
+
+        // AVIF under a JPEG name is converted too; a real JPEG never goes through it.
+        handler = new StubHandler(_ => Image(avif, "image/jpeg"));
+        lookup = new CatalogProductLookup(host.Get<ICatalogService>(), new FixedLanguage("en"), new HttpClient(handler),
+            Fixtures.Monitor(new CatalogOptions()), NullLogger<CatalogProductLookup>.Instance, transcoder);
+        Assert.Equal("image/webp", (await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default))!.ContentType);
+        handler = new StubHandler(_ => Image([0xFF, 0xD8, 0xFF, 1], "image/jpeg"));
+        lookup = new CatalogProductLookup(host.Get<ICatalogService>(), new FixedLanguage("en"), new HttpClient(handler),
+            Fixtures.Monitor(new CatalogOptions()), NullLogger<CatalogProductLookup>.Instance, transcoder);
+        Assert.Equal("image/jpeg", (await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default))!.ContentType);
+        Assert.Equal(2, transcoder.Calls);
+    }
+
     [Theory]
     [InlineData("https://cdn.example.com/a.webp", true)]
     [InlineData("http://cdn.example.com/a.webp", false)]
