@@ -168,11 +168,12 @@ export function acceptFixtureSuggestion(jobId: string, index: number, request: A
   if (request.date) {
     const existing = fixtureDb.planDays.find((d) => d.date === request.date);
     if (existing) {
+      existing.lookIds = [lookId, ...existing.lookIds.filter((id) => id !== lookId)];
       existing.lookId = lookId;
       existing.occasion = job.result.request.occasion ?? existing.occasion;
       existing.baseVersion += 1;
     } else {
-      fixtureDb.planDays.push({ date: request.date, occasion: job.result.request.occasion, lookId, baseVersion: 1 });
+      fixtureDb.planDays.push({ date: request.date, occasion: job.result.request.occasion, lookId, lookIds: [lookId], baseVersion: 1 });
     }
     suggestion.plannedDate = request.date;
   }

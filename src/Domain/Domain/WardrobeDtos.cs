@@ -148,7 +148,10 @@ public record ProfileStatsDto(int ItemCount, int LookCount, int TripCount, int F
 
 public record WeatherDto(string Date, int MinTempC, int MaxTempC, WeatherCondition Condition, int? PrecipitationChance);
 
-public record PlanDayDto(string Date, Occasion? Occasion, string? LookId, LookDto? Look, bool Worn, long Version, DateTime? UpdatedAt);
+/// <param name="LookIds">Request 2026-12-23 §8.1: every look of the day, the first (= LookId) first.</param>
+/// <param name="Looks">Those of LookIds that still exist, in the same order.</param>
+public record PlanDayDto(string Date, Occasion? Occasion, string? LookId, LookDto? Look, bool Worn, long Version, DateTime? UpdatedAt,
+    IReadOnlyList<string>? LookIds = null, IReadOnlyList<LookDto>? Looks = null);
 
 public record WearLogDto(string Id, string Date, string? LookId, IReadOnlyList<string> ItemIds, DateTime OccurredAt);
 

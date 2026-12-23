@@ -332,6 +332,13 @@ Slot rules (server-enforced, also in `reference.slots`): a slot may hold layers 
 | PUT | `v1/tenant/plan-day/{date}` | `{ "occasion": "office", "lookId": "01J…", "baseVersion": 0 }` (both nullable) | `PlanDayDto` · 404 · 409 (current) · 422 `look_not_found` |
 | DELETE | `v1/tenant/plan-day/{date}` | — | 204 · 404 |
 
+**Several looks on a day (request 2026-12-23 §8.1).** `PUT` also takes `"lookIds": ["01J…", …]`: the day's looks in order, at most 6
+(400 `look_ids_invalid` above that), duplicates dropped, 422 `look_not_found` for one that is not the user's. When it is given, `lookId`
+is ignored. Without it — an older client — `lookId` replaces only the first look and the others stay; `"lookId": null` removes the first
+one and the next moves up. `PlanDayDto` gains `lookIds` (all of them, the first = `lookId`) and `looks` (those that still exist, same
+order). Accepting a stylist suggestion for a day makes it the day's first look and keeps the others. "Giydim" per look is the wear log
+(`POST v1/tenant/wear-log` with that `lookId`); removing a worn look from the day deletes that day's log too (client side).
+
 ### Wear log — "Bunu giyiyorum"
 **POST `v1/tenant/wear-log`** — exactly one of `lookId` / `itemIds` (≤ 10)
 ```json

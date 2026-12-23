@@ -168,7 +168,9 @@ public interface ILookCoverService
 
 // ── E4 ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-public sealed record PutPlanDayCommand(Occasion? Occasion, string? LookId, long BaseVersion);
+/// <param name="LookIds">Request 2026-12-23 §8.1: the day's looks in order (at most 6); when given, LookId is ignored. Without it
+/// (older clients) LookId sets the first look and the others stay; a null LookId removes the first one.</param>
+public sealed record PutPlanDayCommand(Occasion? Occasion, string? LookId, long BaseVersion, IReadOnlyList<string>? LookIds = null);
 
 /// <summary>Either LookId or ItemIds. Date = the user's calendar day; OccurredAt = device instant (UTC).</summary>
 public sealed record WearLogCommand(string ClientMutationId, string Date, DateTime OccurredAt, string? LookId = null, IReadOnlyList<string>? ItemIds = null);

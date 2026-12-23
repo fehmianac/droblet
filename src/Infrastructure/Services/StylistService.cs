@@ -267,7 +267,8 @@ public sealed class StylistService(
     {
         var day = await repository.GetAsync<PlanDayEntity>(PlanDayEntity.GetPk(tenantId), PlanDayEntity.GetSk(date), ct)
                   ?? new PlanDayEntity { TenantId = tenantId, Date = date };
-        day.LookId = lookId;
+        // The accepted look becomes the day's first look; the day's other looks stay (request 2026-12-23 §8.1).
+        day.SetLooks([lookId, .. day.LookIds.Where(id => id != day.LookId)]);
         day.Occasion = occasion ?? day.Occasion;
         day.UpdatedAt = now;
         return day;
@@ -293,8 +294,12 @@ public sealed class StylistService(
             var day = await repository.GetAsync<PlanDayEntity>(PlanDayEntity.GetPk(tenantId), PlanDayEntity.GetSk(date), ct);
             if (day is null)
                 continue;
-            var look = day.LookId is null ? null : await looks.GetAsync(tenantId, day.LookId, ct);
-            result.Add(new PlanDayDto(day.Date, day.Occasion, day.LookId, look, false, day.Version, day.UpdatedAt));
+            var dayLooks = new List<LookDto>();
+            foreach (var id in day.LookIds)
+                if (await looks.GetAsync(tenantId, id, ct) is { } found)
+                    dayLooks.Add(found);
+            var look = dayLooks.FirstOrDefault(l => l.Id == day.LookId);
+            result.Add(new PlanDayDto(day.Date, day.Occasion, day.LookId, look, false, day.Version, day.UpdatedAt, day.LookIds, dayLooks));
         }
         return result;
     }

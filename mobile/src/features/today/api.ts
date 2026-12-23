@@ -33,6 +33,7 @@ import { lookKeys } from '@/features/looks/queries';
 import { startFixtureJob } from '@/fixtures/jobs';
 import {
   fixtureCalendarMonth,
+  fixtureDeleteWearLog,
   fixtureListPlanDays,
   fixturePlanWeek,
   fixturePutPlanDay,
@@ -71,7 +72,7 @@ export function usePutPlanDay() {
   const m = useMutation<PlanDay | null, unknown, PutPlanDayVariables>({ mutationKey: todayMutationKeys.putPlanDay });
   return {
     ...m,
-    put: (current: PlanDay | null, date: string, next: { occasion: Occasion | null; lookId: string | null }) =>
+    put: (current: PlanDay | null, date: string, next: { occasion: Occasion | null; lookId: string | null; lookIds?: string[] }) =>
       m.mutate({ date, ...next, baseVersion: current?.baseVersion ?? 0, ...newClientMutation() }),
   };
 }
@@ -101,13 +102,18 @@ export function useCalendarMonth(month: string) {
 export function useUndoWearLog() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (log: { date: string; id: string }) => {
-      try {
-        await apiRequest<void>(`v1/tenant/wear-log/${log.date}/${log.id}`, { method: 'DELETE' });
-      } catch (e) {
-        if (!(e instanceof ApiError && e.status === 404)) throw e;
-      }
-    },
+    mutationFn: (log: { date: string; id: string }) =>
+      fromSource<void>(
+        'today',
+        () => fixtureDeleteWearLog(log.date, log.id),
+        async () => {
+          try {
+            await apiRequest<void>(`v1/tenant/wear-log/${log.date}/${log.id}`, { method: 'DELETE' });
+          } catch (e) {
+            if (!(e instanceof ApiError && e.status === 404)) throw e;
+          }
+        },
+      ),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: planKeys.planDays });
       void client.invalidateQueries({ queryKey: queryKeys.today });
@@ -305,7 +311,7 @@ export function useAcceptPlanWeek() {
         'today',
         () =>
           proposal.days
-            .map((d) => fixturePutPlanDay(d.date, d.occasion, d.lookId))
+            .map((d) => fixturePutPlanDay(d.date, d.occasion, d.lookId ? [d.lookId] : []))
             .filter((d): d is PlanDay => d !== null),
         async () => {
           const res = await apiRequest<{ days: PlanDayWire[] }>(`v1/tenant/stylist/week/${proposal.jobId ?? ''}/accept`, {

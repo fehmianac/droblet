@@ -155,7 +155,15 @@
     "tryOnInvite": "Bu look'u kendi üzerinde gör",
     "tryOnCost": "Üzerimde gör · 1 kredi",
     "wore": "Bunu giydim",
-    "remove": "Takvimden çıkar"
+    "remove": "Takvimden çıkar",
+    "addLook": "Look ekle",
+    "wearChip": "Giydim",
+    "wornChip": "Giyildi",
+    "wearA11y": "{{name}}: giydim olarak işaretle",
+    "wornA11y": "{{name}} giyildi; geri almak için dokun",
+    "removeShort": "Kaldır",
+    "removeA11y": "{{name}} bu günden kaldır",
+    "dayFull": "Bir güne en fazla {{count}} look eklenebilir."
   },
   "planPick": {
     "eyebrow": "{{day}} · {{occasion}}",

@@ -367,6 +367,35 @@ describe('09 Takvim', () => {
     expect(screen.getByTestId('plan-view.week').props.accessibilityState).toMatchObject({ selected: true });
   });
 
+  it('09c: "Look ekle" puts a second look on the day; the list marks one worn, undoes it and removes the other', async () => {
+    await renderRouter('./src/app', { initialUrl: '/calendar' });
+    await waitFor(() => expect(screen.getByText(/days? logged|Nothing logged this month yet/)).toBeTruthy(), WAIT);
+    const planned = fixtureDb.planDays.find((p) => p.date === today)!;
+    const second = fixtureDb.looks.find((l) => l.id !== planned.lookId)!;
+
+    await fireEvent.press(screen.getByLabelText(/, planned, today$/));
+    await waitFor(() => expect(screen.getByTestId('calendar-add-look')).toBeTruthy(), WAIT);
+    await fireEvent.press(screen.getByTestId('calendar-add-look'));
+    await waitFor(() => expect(screen.getByTestId(`planPick.look.${second.id}`)).toBeTruthy(), WAIT);
+    await fireEvent.press(screen.getByTestId(`planPick.look.${second.id}`));
+    await waitFor(() => expect(fixtureDb.planDays.find((p) => p.date === today)?.lookIds).toEqual([planned.lookId, second.id]), WAIT);
+
+    // The cell counts the second look; the day lists both.
+    await waitFor(() => expect(screen.getByTestId(`calendar-day-${today}`)).toHaveTextContent(/\+1$/), WAIT);
+    await fireEvent.press(screen.getByLabelText(/, planned, today$/));
+    await waitFor(() => expect(screen.getByTestId('calendar-day-looks')).toBeTruthy(), WAIT);
+    expect(screen.getByTestId(`calendar-day-look-${planned.lookId}`)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId(`calendar-wear-${second.id}`));
+    await waitFor(() => expect(screen.getByTestId(`calendar-wear-${second.id}`)).toHaveTextContent('Worn'), WAIT);
+    await fireEvent.press(screen.getByTestId(`calendar-wear-${second.id}`));
+    await waitFor(() => expect(screen.getByTestId(`calendar-wear-${second.id}`)).toHaveTextContent('Wore it'), WAIT);
+
+    await fireEvent.press(screen.getByTestId(`calendar-remove-${planned.lookId}`));
+    await waitFor(() => expect(fixtureDb.planDays.find((p) => p.date === today)?.lookIds).toEqual([second.id]), WAIT);
+    expect(fixtureDb.looks.some((l) => l.id === planned.lookId)).toBe(true); // the look stays in the Lookbook
+  });
+
   it('opens the month report from "Rapor"', async () => {
     await renderRouter('./src/app', { initialUrl: '/calendar' });
     await waitFor(() => expect(screen.getByText('Report')).toBeTruthy(), WAIT);

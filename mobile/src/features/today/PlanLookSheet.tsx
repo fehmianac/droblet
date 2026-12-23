@@ -7,7 +7,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import type { Occasion } from '@/api/contracts';
 import type { Look } from '@/api/contracts/looks';
-import type { PlanDay } from '@/api/contracts/today';
+import { MAX_DAY_LOOKS, type PlanDay } from '@/api/contracts/today';
 import { lookCoverSource } from '@/api/imageSources';
 import { Badge } from '@/components/ui/Bits';
 import { BottomSheet } from '@/components/ui/BottomSheet';
@@ -43,17 +43,24 @@ export function usePlanLook() {
   const client = useQueryClient();
   const putPlanDay = usePutPlanDay();
 
-  const plan = (look: Look, date: string, current: PlanDay | null) => {
+  /** `add` (09c "Look ekle"): the look joins the day's looks at the end; otherwise it replaces the day's first look. */
+  const plan = (look: Look, date: string, current: PlanDay | null, add = false) => {
     const existing = current ?? cachedPlanDay(client, date);
-    if (existing?.lookId === look.id) return;
-    const replaced = Boolean(existing?.lookId);
+    const others = existing?.lookIds ?? [];
+    if (add ? others.includes(look.id) : existing?.lookId === look.id) return;
+    if (add && others.length >= MAX_DAY_LOOKS) {
+      toast.error(t('calendarScreen.dayFull', { count: MAX_DAY_LOOKS }));
+      return;
+    }
+    const lookIds = add ? [...others, look.id] : [look.id, ...others.slice(1).filter((id) => id !== look.id)];
+    const replaced = !add && Boolean(existing?.lookId);
     putPlanDay.mutate(
       // The day keeps its occasion; the row falls back to the look's own when the day has none.
-      { date, occasion: existing?.occasion ?? null, lookId: look.id, baseVersion: existing?.baseVersion ?? 0, ...newClientMutation() },
+      { date, occasion: existing?.occasion ?? null, lookId: lookIds[0] ?? null, lookIds, baseVersion: existing?.baseVersion ?? 0, ...newClientMutation() },
       {
         onError: () =>
           toast.error(t('feedback.calendar.failed'), {
-            action: { label: t('common.retry'), onPress: () => plan(look, date, null) },
+            action: { label: t('common.retry'), onPress: () => plan(look, date, null, add) },
             testID: 'toast-plan-look-failed',
           }),
       },
@@ -75,6 +82,8 @@ type Props = {
   onClose: () => void;
   /** "Stilistten öner": the screen's current stylist path (it keeps its membership gate). */
   onSuggest: () => void;
+  /** 09c "Look ekle": the picked look is added to the day's looks instead of replacing the first one. */
+  add?: boolean;
 };
 
 /**
@@ -82,15 +91,15 @@ type Props = {
  * (flat-lay cover, name, occasion, pieces), "Tüm looklarım (N)", and the stylist as the outlined way out. Tapping a
  * look plans it at once (the sheet closes, the toast speaks).
  */
-export function PlanLookSheet({ date, occasion = null, onClose, onSuggest }: Props) {
+export function PlanLookSheet({ date, occasion = null, onClose, onSuggest, add = false }: Props) {
   return (
     <BottomSheet visible={date !== null} onClose={onClose}>
-      {date ? <PlanLookBody date={date} occasion={occasion} onClose={onClose} onSuggest={onSuggest} /> : null}
+      {date ? <PlanLookBody date={date} occasion={occasion} onClose={onClose} onSuggest={onSuggest} add={add} /> : null}
     </BottomSheet>
   );
 }
 
-function PlanLookBody({ date, occasion, onClose, onSuggest }: Required<Props> & { date: string }) {
+function PlanLookBody({ date, occasion, onClose, onSuggest, add }: Required<Props> & { date: string }) {
   const language = useAppLanguage();
   const { t } = useTranslation();
   const looks = useLooks();
@@ -146,10 +155,10 @@ function PlanLookBody({ date, occasion, onClose, onSuggest }: Required<Props> & 
                 key={look.id}
                 look={look}
                 itemsById={itemsById}
-                planned={current?.lookId === look.id}
+                planned={add ? (current?.lookIds.includes(look.id) ?? false) : current?.lookId === look.id}
                 onPress={() => {
                   onClose();
-                  plan(look, date, current);
+                  plan(look, date, current, add);
                 }}
               />
             ))}

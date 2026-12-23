@@ -12,16 +12,33 @@ import type { ItemCategory } from './wardrobe';
 export type PlanDay = {
   date: string;
   occasion: Occasion | null;
-  /** The look planned for the day (an entry of GET v1/tenant/look). */
+  /** The day's first look (an entry of GET v1/tenant/look): the one the month cell shows. */
   lookId: string | null;
+  /** Request 2026-12-23 §8.1: every look of the day in order, the first = `lookId` (at most `MAX_DAY_LOOKS`). */
+  lookIds: string[];
   baseVersion: number;
 };
+
+/** A day holds at most this many looks (`PlanDayEntity.MaxLooks`). */
+export const MAX_DAY_LOOKS = 6;
 
 /**
  * PUT v1/tenant/plan-day/{date} `{ occasion, lookId, baseVersion }` — versioned (409 + the current record);
  * `lookId: null` + `occasion: null` clears the day, sent as DELETE v1/tenant/plan-day/{date}.
  */
-export type PutPlanDayRequest = { occasion: Occasion | null; lookId: string | null; baseVersion: number; clientMutationId: string };
+export type PutPlanDayRequest = {
+  occasion: Occasion | null;
+  lookId: string | null;
+  /** The day's looks in order; when set, `lookId` is its first entry. Empty with no occasion clears the day. */
+  lookIds?: string[];
+  baseVersion: number;
+  clientMutationId: string;
+};
+
+/** The looks a plan-day write leaves on the day. */
+export function plannedLookIds(request: Pick<PutPlanDayRequest, 'lookId' | 'lookIds'>): string[] {
+  return request.lookIds ?? (request.lookId ? [request.lookId] : []);
+}
 
 /** A "Bunu giyiyorum" record. GET v1/tenant/wear-log?month=yyyy-MM → `WearLog[]`. */
 export type WearLog = {

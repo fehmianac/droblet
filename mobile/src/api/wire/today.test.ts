@@ -61,7 +61,13 @@ describe('today wire mappers', () => {
   it('maps a plan day (version → baseVersion)', () => {
     expect(
       toPlanDay({ date: '2026-11-18', occasion: 'office', lookId: '01LOOK', look, worn: false, version: 2, updatedAt: '2026-11-18T08:00:00Z' }),
-    ).toEqual({ date: '2026-11-18', occasion: 'office', lookId: '01LOOK', baseVersion: 2 });
+    ).toEqual({ date: '2026-11-18', occasion: 'office', lookId: '01LOOK', lookIds: ['01LOOK'], baseVersion: 2 });
+  });
+
+  it('maps the day\'s looks in order; the first is lookId', () => {
+    expect(
+      toPlanDay({ date: '2026-11-01', occasion: null, lookId: '01A', look, lookIds: ['01A', '01B'], worn: false, version: 3, updatedAt: null }),
+    ).toEqual({ date: '2026-11-01', occasion: null, lookId: '01A', lookIds: ['01A', '01B'], baseVersion: 3 });
   });
 
   it('maps GET v1/tenant/today to the Bugün card', () => {
