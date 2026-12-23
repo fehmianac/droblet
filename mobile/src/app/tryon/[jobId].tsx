@@ -173,7 +173,14 @@ export default function TryOnScreen() {
         </View>
         <View className="flex-1 gap-3.5 px-6 pt-[22px]">
           <Text variant="eyebrow">{t('ai.tryOnEyebrow')}</Text>
-          <AiFailure layout="inline" creditRefunded={job.creditRefunded} onRetry={retry} retrying={start.isStarting} />
+          <AiFailure
+            layout="inline"
+            creditRefunded={job.creditRefunded}
+            onRetry={retry}
+            retrying={start.isStarting}
+            // P0 2026-12-23: a store piece's image could not be read — say so instead of "couldn't create it".
+            message={job.job?.error?.garmentUnavailable?.length ? t('ai.garmentUnavailable', { count: job.job.error.garmentUnavailable.length }) : undefined}
+          />
         </View>
       </Screen>
     );

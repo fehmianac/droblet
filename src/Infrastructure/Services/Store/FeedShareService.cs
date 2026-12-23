@@ -58,6 +58,13 @@ public sealed class FeedShareService(
             return FeedShareOutcome.HandleRequired;
         if (!FeedRules.IsShareable(look))
             return FeedShareOutcome.NotShareable;
+        if (await LookSegmentCheck.MismatchesAsync(repository, look, tenant.Segment, ct) is { Count: > 0 } mismatched)
+        {
+            // Older apps read look_not_shareable; the log names the pieces (catalog / library ids only).
+            logger.LogInformation("Look {LookId} of tenant {TenantId} not shared: pieces outside the {Segment} segment ({Pieces})",
+                lookId, tenantId, SegmentPolicy.Of(tenant.Segment), string.Join(",", mismatched));
+            return FeedShareOutcome.NotShareable;
+        }
         var limit = options.CurrentValue.MaxSharesPerDay;
         if (limit > 0 && !await rateLimiter.TryAcquireAsync("feed-share", tenantId, limit, TimeSpan.FromDays(1), ct))
             return FeedShareOutcome.RateLimited;
@@ -364,4 +371,22 @@ public static class FeedLikeCounter
     private static async Task<FeedPostStatsEntity> StatsAsync(IRepository repository, string postId, CancellationToken ct) =>
         await repository.GetAsync<FeedPostStatsEntity>(FeedPostStatsEntity.GetPk(), FeedPostStatsEntity.GetSk(postId), ct)
         ?? new FeedPostStatsEntity { PostId = postId };
+}
+
+/// <summary>
+/// The look's catalog products and ready-library pieces that do not suit the owner's segment (FeedRules.ShareSegmentMismatches):
+/// the share guard and the segment-check operator tool read it the same way.
+/// </summary>
+public static class LookSegmentCheck
+{
+    public static async Task<IReadOnlyList<string>> MismatchesAsync(IRepository repository, LookEntity look, Segment? ownerSegment, CancellationToken ct)
+    {
+        var productIds = look.Slots.Select(s => s.ProductId).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        var itemIds = look.Slots.Select(s => s.ItemId).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        var products = productIds.Count == 0 ? [] : await repository.BatchGetAsync(productIds.Select(id => new CatalogProductEntity { Id = id }).ToList(), ct);
+        var items = itemIds.Count == 0 ? [] : await repository.BatchGetAsync(itemIds.Select(id => new ItemEntity { Id = id, TenantId = look.TenantId }).ToList(), ct);
+        var libraryIds = items.Where(i => i.Source == ItemSource.Library).Select(i => i.LibraryItemId).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        var library = libraryIds.Count == 0 ? [] : await repository.BatchGetAsync(libraryIds.Select(id => new LibraryItemEntity { Id = id }).ToList(), ct);
+        return FeedRules.ShareSegmentMismatches(ownerSegment, products, library);
+    }
 }

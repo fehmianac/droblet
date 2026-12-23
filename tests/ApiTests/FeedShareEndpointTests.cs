@@ -643,6 +643,57 @@ public class FeedShareEndpointTests(StoreSocialApiFactory factory) : IClassFixtu
         Assert.Contains(postId, (await FeedAsync(bystander.Client)).Select(Id));
     }
 
+    /// <summary>A shareable look of the owner that also carries the given catalog product (its cover made for these pieces).</summary>
+    private async Task<string> LookWithProductAsync(string tenantId, string productId, OutfitSlot slot)
+    {
+        var id = await LookAsync(tenantId);
+        var look = (await factory.Repository.GetAsync<LookEntity>(LookEntity.GetPk(tenantId), LookEntity.GetSk(id)))!;
+        look.Slots.Add(new LookSlotValue { Slot = slot, ProductId = productId });
+        await factory.Repository.SaveAsync(look);
+        var cover = (await factory.Repository.GetAsync<LookCoverEntity>(LookCoverEntity.GetPk(tenantId), LookCoverEntity.GetSk(id)))!;
+        var hash = LookCoverRules.SlotsHash(look.Slots);
+        cover.SlotsHash = hash;
+        cover.ImageHash = hash;
+        cover.ImageKey = StorageKeys.LookCover(tenantId, id, hash);
+        await factory.Repository.SaveAsync(cover);
+        return id;
+    }
+
+    [Fact]
+    public async Task Share_RefusesALookWithPiecesOutsideTheOwnersSegment()
+    {
+        // Request 2026-12-23 (P0): a man's shared look never shows heels from the women's catalog, nor a handbag.
+        await ClearAsync();
+        async Task Product(string id, CatalogSegment segment, ProductCategory category, string? bagType = null) =>
+            await factory.Repository.SaveAsync(new CatalogProductEntity
+            {
+                Id = id, BrandId = "brand", Name = new() { ["tr"] = id }, Category = category, Colors = ["black"], Sizes = ["M"],
+                PriceMinor = 100000, PriceBand = PriceBand.HighStreet, Segment = segment, BagType = bagType, CreatedAt = DateTime.UtcNow,
+            });
+        await Product("seg-heels-w", CatalogSegment.Women, ProductCategory.Shoes);
+        await Product("seg-sneaker-u", CatalogSegment.Unisex, ProductCategory.Shoes);
+        await Product("seg-handbag-u", CatalogSegment.Unisex, ProductCategory.Bag, bagType: "handbag");
+        await Product("seg-bag-untyped", CatalogSegment.Unisex, ProductCategory.Bag);
+
+        var man = await SharerAsync();
+        var tenant = (await factory.Repository.GetAsync<TenantEntity>(TenantEntity.GetPk(), TenantEntity.GetSk(man.TenantId)))!;
+        tenant.Segment = Segment.Men;
+        await factory.Repository.SaveAsync(tenant);
+        var woman = await SharerAsync();
+
+        async Task<HttpResponseMessage> Share(TestUser user, string productId, OutfitSlot slot) =>
+            await user.Client.PutAsync($"v1/tenant/look/{await LookWithProductAsync(user.TenantId, productId, slot)}/feed-share", null);
+
+        var heels = await Share(man, "seg-heels-w", OutfitSlot.Shoes);
+        var handbag = await Share(man, "seg-handbag-u", OutfitSlot.BagAccessory);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "look_not_shareable"), (heels.StatusCode, await heels.CodeAsync()));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "look_not_shareable"), (handbag.StatusCode, await handbag.CodeAsync()));
+        Assert.Equal(HttpStatusCode.NoContent, (await Share(man, "seg-sneaker-u", OutfitSlot.Shoes)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Share(man, "seg-bag-untyped", OutfitSlot.BagAccessory)).StatusCode); // type not known yet
+        Assert.Equal(HttpStatusCode.NoContent, (await Share(woman, "seg-heels-w", OutfitSlot.Shoes)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Share(woman, "seg-handbag-u", OutfitSlot.BagAccessory)).StatusCode);
+    }
+
     /// <summary>A second look of the owner, flagged like a removed one: sharing it is refused (look_not_shareable).</summary>
     private async Task<string> RemovedCopyAsync(TestUser owner, string removedLookId)
     {
