@@ -158,7 +158,7 @@ function fillPiece(fill: SlotFill): Piece {
 export default function BuilderScreen() {
   const { t } = useTranslation();
   const params = useLocalSearchParams<{ productId?: string; lookId?: string }>();
-  const profileSize = useBodyProfile().data?.size ?? null;
+  const profile = useBodyProfile().data ?? null;
   const stats = useProfileStats();
   const seedProduct = useProduct(params.productId ?? '', Boolean(params.productId));
   const addToCart = useAddToCart();
@@ -173,7 +173,7 @@ export default function BuilderScreen() {
   const [seededWith, setSeededWith] = useState<string | null>(null);
   if (params.productId && seedProduct.data && seededWith !== seedProduct.data.id) {
     setSeededWith(seedProduct.data.id);
-    const next = withProduct(slots, seedProduct.data, profileSize);
+    const next = withProduct(slots, seedProduct.data, profile);
     setSlots(next);
     setSelected(firstEmptySlot(next) ?? 'top');
   }
@@ -266,7 +266,7 @@ export default function BuilderScreen() {
                   {list.map((product) => (
                     <Pressable
                       key={product.id}
-                      onPress={() => fillSlot(storeFill(product, profileSize))}
+                      onPress={() => fillSlot(storeFill(product, profile))}
                       accessibilityRole="button"
                       accessibilityLabel={[product.brandName, product.name, product.price !== null ? formatMoney(product.price) : null]
                         .filter(Boolean)

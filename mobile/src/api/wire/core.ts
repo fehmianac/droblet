@@ -105,8 +105,26 @@ export function fromStyleProfile(profile: StyleProfile): PutStyleProfileWire {
 
 /** `size` is the ClothingSize enum in lower case on the wire (`xs`, `xxl`); input is case-insensitive. */
 export type BodyTypeWire = 'hourglass' | 'pear' | 'apple' | 'rectangle' | 'invertedTriangle' | 'triangle' | 'oval' | 'trapezoid' | 'unsure';
-export type BodyProfileWire = { heightCm: number; weightKg: number | null; size: string; bodyType?: BodyTypeWire | null; version: number; updatedAt: string };
-export type PutBodyProfileWire = { heightCm: number; weightKg: number | null; size: string; bodyType?: BodyTypeWire; baseVersion: number };
+export type BodyProfileWire = {
+  heightCm: number;
+  weightKg: number | null;
+  size: string;
+  bodyType?: BodyTypeWire | null;
+  bottomSize?: string | null;
+  shoeSize?: string | null;
+  version: number;
+  updatedAt: string;
+};
+export type PutBodyProfileWire = {
+  heightCm: number;
+  weightKg: number | null;
+  size: string;
+  bodyType?: BodyTypeWire;
+  /** Omitted = unchanged, "" = cleared. */
+  bottomSize?: string;
+  shoeSize?: string;
+  baseVersion: number;
+};
 
 export function toBodyProfile(wire: BodyProfileWire): BodyProfile {
   return {
@@ -114,6 +132,8 @@ export function toBodyProfile(wire: BodyProfileWire): BodyProfile {
     weightKg: wire.weightKg,
     size: wire.size.toUpperCase() as Size,
     bodyType: wire.bodyType ? toSnake<BodyType>(wire.bodyType) : null,
+    bottomSize: wire.bottomSize ?? null,
+    shoeSize: wire.shoeSize ?? null,
     baseVersion: wire.version,
   };
 }
@@ -125,6 +145,8 @@ export function fromBodyProfile(profile: BodyProfile): PutBodyProfileWire {
     weightKg: profile.weightKg ?? null,
     size: profile.size,
     ...(profile.bodyType ? { bodyType: toCamel<BodyTypeWire>(profile.bodyType) } : {}),
+    ...(profile.bottomSize !== undefined ? { bottomSize: profile.bottomSize ?? '' } : {}),
+    ...(profile.shoeSize !== undefined ? { shoeSize: profile.shoeSize ?? '' } : {}),
     baseVersion: profile.baseVersion,
   };
 }

@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { StateMessage } from '@/components/ui/StateMessage';
 import { Text } from '@/components/ui/Text';
 import { toast } from '@/components/ui/toast';
+import { sizePrompt } from '@/features/profile/SizePromptHost';
 import { detectedEdits } from '@/features/wardrobe/detect';
 import { detectedLine, pieceTypeLabel } from '@/features/wardrobe/detectedLine';
 import { EMPTY_FORM, formFromDraft, formFromItem } from '@/features/wardrobe/form';
@@ -28,6 +29,8 @@ import { useItemDetail, useItemDrafts } from '@/features/wardrobe/queries';
  * for the next one with "Gömlek kaydedildi · Gör" (12′, canvas n_ux1 A3); otherwise to the wardrobe grid.
  */
 function leave(t: TFunction, from: string | undefined, saved?: { id: string; fields: ItemFields }) {
+  // 12‴: a piece came from Parça ekle — the sizes sheet may open once (SizePromptHost decides).
+  if (saved && from !== 'bulk') sizePrompt.request();
   if (from === 'bulk' && router.canGoBack()) router.back();
   else if (from === 'camera' && saved) {
     router.dismissTo('/item/add');

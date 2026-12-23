@@ -147,6 +147,9 @@ export type BodyProfile = {
   size: Size;
   /** Wire `bodyType` (camelCase enum); null = not chosen yet. On PUT, null/absent keeps the stored value. */
   bodyType?: BodyType | null;
+  /** Request 2026-12-23 §3.1: bottom size (letter or 24–60) and EU shoe size ("38.5"); null = not given. On PUT, undefined keeps the stored one, null clears it. */
+  bottomSize?: string | null;
+  shoeSize?: string | null;
   baseVersion: number;
 };
 export type PutBodyProfileRequest = BodyProfile & { clientMutationId: string };

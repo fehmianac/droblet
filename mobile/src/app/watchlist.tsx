@@ -17,6 +17,8 @@ import { Screen } from '@/components/ui/Screen';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenState } from '@/components/ui/ScreenState';
 import { Text } from '@/components/ui/Text';
+import type { BodyProfile } from '@/api/contracts';
+import { profileSizeFor } from '@/features/profile/sizes';
 import { preferredSize, priceDropPercent } from '@/features/store/cartMath';
 import { toast } from '@/components/ui/toast';
 import { useAddToCart, useSetWatch } from '@/features/store/mutations';
@@ -39,7 +41,7 @@ function toProduct(entry: WatchlistEntry): ProductSummary {
   };
 }
 
-function WatchCard({ entry, profileSize }: { entry: WatchlistEntry; profileSize: string | null }) {
+function WatchCard({ entry, profile }: { entry: WatchlistEntry; profile: BodyProfile | null }) {
   const { t } = useTranslation();
   const setWatch = useSetWatch();
   const addToCart = useAddToCart();
@@ -55,7 +57,7 @@ function WatchCard({ entry, profileSize }: { entry: WatchlistEntry; profileSize:
           : null;
 
   const add = () => {
-    const size = preferredSize(entry.sizes, profileSize);
+    const size = preferredSize(entry.sizes, profileSizeFor(profile, entry.category));
     // Without a clear size the user picks it on the product page.
     if (!size) {
       openProduct();
@@ -152,7 +154,7 @@ export default function WatchlistScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const watchlist = useWatchlist();
-  const profileSize = useBodyProfile().data?.size ?? null;
+  const profile = useBodyProfile().data ?? null;
 
   return (
     <Screen>
@@ -181,7 +183,7 @@ export default function WatchlistScreen() {
                 </Text>
               </View>
             }
-            renderItem={({ item }) => <WatchCard entry={item} profileSize={profileSize} />}
+            renderItem={({ item }) => <WatchCard entry={item} profile={profile} />}
           />
         )}
       </ScreenState>

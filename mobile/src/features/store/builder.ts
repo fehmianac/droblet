@@ -9,6 +9,9 @@ import type { Item } from '@/api/contracts/wardrobe';
 
 import { sumMoney, type Money } from '@/lib/format';
 
+import type { BodyProfile } from '@/api/contracts';
+import { profileSizeFor } from '@/features/profile/sizes';
+
 import { preferredSize } from './cartMath';
 import { slotOfCategory } from './slots';
 
@@ -24,14 +27,14 @@ export const EMPTY_SLOTS: BuilderSlots = { top: null, bottom: null, outerwear: n
 /** A look needs at least two pieces before it can be saved (same rule as 15 Look oluştur). */
 export const MIN_LOOK_PIECES = 2;
 
-export function storeFill(product: ProductSummary, profileSize: ProductSize | null): SlotFill {
-  return { source: 'store', product, size: preferredSize(product.sizes, profileSize) ?? product.sizes[0] ?? '' };
+export function storeFill(product: ProductSummary, profile: BodyProfile | null): SlotFill {
+  return { source: 'store', product, size: preferredSize(product.sizes, profileSizeFor(profile, product.category)) ?? product.sizes[0] ?? '' };
 }
 
 /** Places a store product into the slot its category belongs to; unchanged when it fits none. */
-export function withProduct(slots: BuilderSlots, product: ProductSummary, profileSize: ProductSize | null): BuilderSlots {
+export function withProduct(slots: BuilderSlots, product: ProductSummary, profile: BodyProfile | null): BuilderSlots {
   const slot = slotOfCategory(product.category);
-  return slot ? { ...slots, [slot]: storeFill(product, profileSize) } : slots;
+  return slot ? { ...slots, [slot]: storeFill(product, profile) } : slots;
 }
 
 export function filledCount(slots: BuilderSlots): number {
