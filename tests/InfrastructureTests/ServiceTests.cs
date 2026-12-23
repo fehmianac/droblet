@@ -28,6 +28,9 @@ public class AccountDeletionServiceTests
         await repository.SaveAsync(new BodyProfileEntity { TenantId = tenant });
         await repository.SaveAsync(new CreditAccountEntity { TenantId = tenant });
         await repository.SaveAsync(new HandleEntity { Handle = "someone", TenantId = "t2" });
+        // Markalarım: my follow row and its twin in the brand's partition both go.
+        await repository.SaveAsync(new BrandFollowEntity { TenantId = tenant, BrandId = "kigili" });
+        await repository.SaveAsync(new BrandFollowerEntity { BrandId = "kigili", TenantId = tenant });
         var analytics = new AnalyticsService(repository, Fixtures.Clock(), NullLogger<AnalyticsService>.Instance);
         await analytics.RecordBatchAsync(tenant, [new AnalyticsEventInput("paywall_viewed", null, null), new AnalyticsEventInput("signup_completed", Fixtures.Now.AddDays(-2), null)], "ios", "1.0", default);
         await analytics.RecordServerEventAsync(AnalyticsRules.Share, tenant, null, default);

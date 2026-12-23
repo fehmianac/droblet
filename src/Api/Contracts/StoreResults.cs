@@ -16,6 +16,14 @@ public static class StoreResults
 
     public static IResult NotFound(string code = ErrorCodes.NotFound) => ApiResults.Problem(StatusCodes.Status404NotFound, code);
 
+    /// <summary>Markalarım outcomes: 422 brand_not_found (unknown, retired or not listed to the user's segment), 422 too_many_brands.</summary>
+    public static IResult? BrandFollowError(BrandFollowOutcome outcome) => outcome switch
+    {
+        BrandFollowOutcome.Ok => null,
+        BrandFollowOutcome.TooMany => ApiResults.Problem(StatusCodes.Status422UnprocessableEntity, StoreSocialErrorCodes.TooManyBrands),
+        _ => ApiResults.Problem(StatusCodes.Status422UnprocessableEntity, StoreSocialErrorCodes.BrandNotFound),
+    };
+
     public static IResult Checkout(CheckoutResult result) => result.Outcome switch
     {
         CheckoutOutcome.Ok => Results.Ok(result.Checkout),

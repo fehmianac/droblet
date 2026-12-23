@@ -331,4 +331,49 @@ public class FeedRulesTests
     [InlineData(null, Segment.Men, false, false)]
     public void ShowsUserPost_SameSegmentOrFollowed(Segment? owner, Segment? viewer, bool follows, bool expected) =>
         Assert.Equal(expected, FeedRules.ShowsUserPost(owner, viewer, follows));
+
+    [Fact]
+    public void FollowedBrands_EditorPostsRegrouped_CursorWalksTheRegroupedListWithoutRepeats()
+    {
+        var editors = Enumerable.Range(0, 6).Select(i => Post($"e{i}", Now.AddMinutes(-i))).ToList();
+        editors[4].ProductIds = ["p-liked"];
+        editors[5].ProductIds = ["p-other", "p-liked"];
+        var brandOf = new Dictionary<string, string> { ["p-liked"] = "liked", ["p-other"] = "other" };
+        var followed = new HashSet<string> { "liked" };
+
+        var ranked = BrandFollowRules.FollowedFirst(editors, p => BrandFollowRules.BrandsOf(p, brandOf), followed);
+        var first = FeedRules.MixPage(ranked, [], null, 3, 3);
+        var second = FeedRules.MixPage(ranked, [], first.Next, 3, 3);
+
+        Assert.Equal(["e4", "e5", "e0", "e1", "e2", "e3"], ranked.Select(p => p.Id));
+        Assert.Equal(["e4", "e5", "e0", "e1", "e2", "e3"], first.Page.Concat(second.Page).Select(i => i.Editor!.Id));
+        Assert.Equal(editors.Select(p => p.Id), BrandFollowRules.FollowedFirst(editors, p => BrandFollowRules.BrandsOf(p, brandOf), new HashSet<string>()).Select(p => p.Id));
+    }
+
+    [Fact]
+    public void Stories_OneCirclePerBrand_FollowedFirst_ThenPinned_ThenNewest_PlayingOldestFirst()
+    {
+        FeedStoryEntity Story(string id, string? brand, string name, int hoursAgo, int sortOrder = 0) => new()
+        {
+            Id = id, Author = new FeedStoryAuthor { BrandId = brand, Name = new() { ["tr"] = name } }, PublishAt = Now.AddHours(-hoursAgo), SortOrder = sortOrder,
+        };
+        var stories = new[]
+        {
+            Story("a1", "a", "A", 1), Story("b1", "b", "B", 5), Story("b2", "b", "B", 2), Story("edit1", null, "Droblet  Edit", 3),
+            Story("edit2", null, "droblet edit", 4), Story("pinned", "c", "C", 9, sortOrder: -1),
+        };
+
+        Assert.Equal(["pinned", "a1", "b1", "b2", "edit2", "edit1"], FeedRules.GroupStories(stories, new HashSet<string>(), 10).Select(s => s.Id));
+        Assert.Equal(["b1", "b2", "pinned", "a1", "edit2", "edit1"], FeedRules.GroupStories(stories, new HashSet<string> { "b" }, 10).Select(s => s.Id));
+        Assert.Equal(["b1", "b2", "pinned"], FeedRules.GroupStories(stories, new HashSet<string> { "b" }, 2).Select(s => s.Id));   // the cap counts circles
+        Assert.Equal("name:droblet edit", FeedRules.StoryGroup(stories[3]));
+    }
+
+    [Theory]
+    [InlineData(null, Segment.Men, true)]
+    [InlineData(CatalogSegment.Men, Segment.Women, false)]
+    [InlineData(CatalogSegment.Unisex, Segment.Women, true)]
+    [InlineData(CatalogSegment.Women, Segment.Women, true)]
+    public void BrandListedTo_NoSegmentMeansEveryone(CatalogSegment? brand, Segment user, bool expected) =>
+        Assert.Equal(expected, SegmentPolicy.ShowsBrand(brand, user));
 }

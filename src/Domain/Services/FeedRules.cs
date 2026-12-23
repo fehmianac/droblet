@@ -93,6 +93,30 @@ public static class FeedRules
     public static IOrderedEnumerable<FeedPostEntity> Order(IEnumerable<FeedPostEntity> posts) =>
         posts.OrderByDescending(p => p.PublishAt).ThenBy(p => p.SortOrder).ThenBy(p => p.Id, StringComparer.Ordinal);
 
+    /// <summary>The circle a story belongs to: its brand, else its author's name (case and spacing ignored).</summary>
+    public static string StoryGroup(FeedStoryEntity story) =>
+        story.Author.BrandId is { Length: > 0 } brand ? brand
+            : "name:" + string.Join(' ', (story.Author.Name.GetValueOrDefault("tr") ?? story.Author.Name.Values.FirstOrDefault() ?? "")
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant();
+
+    /// <summary>
+    /// The story strip grouped by brand (request 2026-12-23 §2.4): one group per circle, at most <paramref name="maxGroups"/>.
+    /// Circles: a followed brand's first (§2.2), then by the group's best sortOrder (editors pin), then its newest story.
+    /// Inside a circle: sortOrder, then publish time (oldest first: the order they play in), then id.
+    /// </summary>
+    public static IReadOnlyList<FeedStoryEntity> GroupStories(IEnumerable<FeedStoryEntity> active, IReadOnlySet<string> followedBrands, int maxGroups) =>
+        active.GroupBy(StoryGroup, StringComparer.Ordinal)
+            .Select(g => (
+                Followed: g.First().Author.BrandId is { } b && followedBrands.Contains(b),
+                Pin: g.Min(s => s.SortOrder),
+                Newest: g.Max(s => s.PublishAt),
+                Key: g.Key,
+                Stories: g.OrderBy(s => s.SortOrder).ThenBy(s => s.PublishAt).ThenBy(s => s.Id, StringComparer.Ordinal).ToList()))
+            .OrderByDescending(g => g.Followed).ThenBy(g => g.Pin).ThenByDescending(g => g.Newest).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .Take(Math.Max(1, maxGroups))
+            .SelectMany(g => g.Stories)
+            .ToList();
+
     /// <summary>Story strip order: sortOrder asc (editors pin), then publishAt desc, then id.</summary>
     public static IOrderedEnumerable<FeedStoryEntity> Order(IEnumerable<FeedStoryEntity> stories) =>
         stories.OrderBy(s => s.SortOrder).ThenByDescending(s => s.PublishAt).ThenBy(s => s.Id, StringComparer.Ordinal);
@@ -275,7 +299,9 @@ public static class FeedRules
     {
         var gap = Math.Max(2, userEvery) - 1;
         var cursor = MixCursor.Parse(CatalogRules.DecodeToken(pageToken));
-        var e = cursor.Editor is { } ec ? IndexAfter(editors, p => IsAfter(p, ec.Ticks, ec.SortOrder, ec.Id)) : 0;
+        // The editor list may be regrouped (followed brands first), so the cursor's post is found by id first; a post gone
+        // since the last page falls back to its position in time.
+        var e = cursor.Editor is { } ec ? IndexAfterId(editors, ec.Id) ?? IndexAfter(editors, p => IsAfter(p, ec.Ticks, ec.SortOrder, ec.Id)) : 0;
         var u = cursor.User is { } uc ? IndexAfter(users, c => IsAfter(c, uc)) : 0;
         var phase = Math.Clamp(cursor.Phase, 0, gap);
 
@@ -305,6 +331,16 @@ public static class FeedRules
 
         var more = e < editors.Count || (phase >= gap && u < users.Count);
         return (page, page.Count > 0 && more ? CatalogRules.EncodeToken((cursor with { Phase = phase }).Format()) : null);
+    }
+
+    private static int? IndexAfterId(IReadOnlyList<FeedPostEntity> ordered, string id)
+    {
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            if (string.Equals(ordered[i].Id, id, StringComparison.Ordinal))
+                return i + 1;
+        }
+        return null;
     }
 
     private static int IndexAfter<T>(IReadOnlyList<T> ordered, Func<T, bool> isAfter)

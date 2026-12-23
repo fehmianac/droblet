@@ -27,12 +27,13 @@ import { fromLocalInput, toLocalInput } from '@/lib/dates';
 import { storyStatus } from '@/lib/feed';
 import { useI18n } from '@/lib/i18n';
 import { resolveText } from '@/lib/text';
-import { EDIT_SEGMENTS, type AdminFeedStory, type EditSegment, type Localized } from '@/lib/types';
+import { EDIT_SEGMENTS, type AdminBrand, type AdminFeedStory, type EditSegment, type Localized } from '@/lib/types';
 import { newUlid } from '@/lib/ulid';
 
 interface Form {
   id: string;
   segment: EditSegment | '';
+  authorBrandId: string;
   authorName: Localized;
   authorImageUrl: string | null;
   imageUrl: string | null;
@@ -49,6 +50,7 @@ function StoriesInner() {
   const { t, lang, dateTime, errorText, fieldError } = useI18n();
   const toast = useToast();
   const list = useAsync(() => api.get<AdminFeedStory[]>('v1/admin/feed-story'), []);
+  const brands = useAsync(() => api.get<AdminBrand[]>('v1/admin/brand'), []);
   const [form, setForm] = useState<Form | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -65,6 +67,7 @@ function StoriesInner() {
         ? {
             id: s.id,
             segment: s.segment ?? '',
+            authorBrandId: s.author.brandId ?? '',
             authorName: s.author.name,
             authorImageUrl: s.author.imageUrl,
             imageUrl: s.imageUrl,
@@ -79,6 +82,7 @@ function StoriesInner() {
         : {
             id: newUlid(),
             segment: '',
+            authorBrandId: '',
             authorName: { tr: 'Droblet Edit', en: 'Droblet Edit' },
             authorImageUrl: null,
             imageUrl: null,
@@ -100,7 +104,9 @@ function StoriesInner() {
     try {
       await api.put(`v1/admin/feed-story/${encodeURIComponent(form.id)}`, {
         segment: form.segment || null,
-        author: { name: emptyToNull(form.authorName), imageUrl: form.authorImageUrl },
+        author: form.authorBrandId
+          ? { name: null, imageUrl: form.authorImageUrl, brandId: form.authorBrandId }
+          : { name: emptyToNull(form.authorName), imageUrl: form.authorImageUrl },
         imageUrl: form.imageUrl,
         headline: emptyToNull(form.headline),
         productId: form.productId.trim() || null,
@@ -243,7 +249,22 @@ function StoriesInner() {
                 ))}
               </Select>
             </Field>
-            <LocalizedField id="fs-aname" label={t.feedPosts.authorName} required value={form.authorName} onChange={(v) => set('authorName', v)} maxLength={60} error={errors['author.name'] ?? errors.author} />
+            <Field label={t.feedStories.brand} htmlFor="fs-brand" hint={t.feedStories.brandHint} error={errors['author.brandId']}>
+              <Select id="fs-brand" value={form.authorBrandId} onChange={(e) => set('authorBrandId', e.target.value)}>
+                <option value="">{t.feedStories.noBrand}</option>
+                {(brands.data ?? [])
+                  .filter((b) => !b.retired || b.id === form.authorBrandId)
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+              </Select>
+            </Field>
+            {!form.authorBrandId && (
+              <LocalizedField id="fs-aname" label={t.feedPosts.authorName} required value={form.authorName} onChange={(v) => set('authorName', v)} maxLength={60} error={errors['author.name'] ?? errors.author} />
+            )}
             <ImageField id="fs-aimg" label={t.feedPosts.authorImage} value={form.authorImageUrl} onChange={(v) => set('authorImageUrl', v)} purpose="feed" error={errors['author.imageUrl']} />
             <ImageField id="fs-img" label={t.feedStories.image} value={form.imageUrl} onChange={(v) => set('imageUrl', v)} purpose="feed" error={errors.imageUrl} />
             <LocalizedField id="fs-headline" label={t.feedStories.headline} required value={form.headline} onChange={(v) => set('headline', v)} maxLength={120} error={errors.headline} />

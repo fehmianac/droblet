@@ -57,6 +57,7 @@ public static class StoreSocialDependencyInjection
         services.TryAddSingleton<ICatalogService, CatalogService>();
         services.TryAddSingleton<IContentService, ContentService>();
         services.TryAddSingleton<IFeedShareService, FeedShareService>();
+        services.TryAddSingleton<IBrandFollowService, BrandFollowService>();
         services.TryAddSingleton<IFeedService, FeedService>();
         services.TryAddSingleton<IWatchListAutoAdd, WatchListAutoAdd>();
         services.TryAddSingleton<INotificationInbox, NotificationInboxService>();

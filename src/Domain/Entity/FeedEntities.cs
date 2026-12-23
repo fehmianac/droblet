@@ -82,6 +82,8 @@ public class FeedStoryAuthor
 {
     [JsonPropertyName("name")] public Dictionary<string, string> Name { get; set; } = [];
     [JsonPropertyName("imageUrl")] public string? ImageUrl { get; set; }
+    /// <summary>The brand of the story (request 2026-12-23 §2.4): one circle per brand. Null on stories written before it (grouped by name).</summary>
+    [JsonPropertyName("brandId")] public string? BrandId { get; set; }
 }
 
 /// <summary>An Akış editor story: one image, a headline, optionally one catalog product; visible between publishAt and expiresAt.</summary>

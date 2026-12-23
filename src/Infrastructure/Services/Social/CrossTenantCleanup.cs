@@ -102,6 +102,10 @@ public sealed class CrossTenantCleanup(IRepository repository, IFeedShareService
         foreach (var w in await repository.GetAllAsync<WatchItemEntity>(WatchItemEntity.GetPk(tenantId), ct))
             keys.Add((ProductWatcherEntity.GetPk(w.ProductId), ProductWatcherEntity.GetSk(tenantId)));
 
+        // Followed brands' reverse index.
+        foreach (var f in await repository.GetAllAsync<BrandFollowEntity>(BrandFollowEntity.GetPk(tenantId), ct))
+            keys.Add((BrandFollowerEntity.GetPk(f.BrandId), BrandFollowerEntity.GetSk(tenantId)));
+
         // Discovery index and notification send lists.
         foreach (var segment in Enum.GetValues<Segment>())
             keys.Add((PublicProfileIndexEntity.GetPk(segment), PublicProfileIndexEntity.GetSk(tenantId)));

@@ -6,6 +6,8 @@ public static class StoreSocialErrorCodes
     // Admin
     public const string BrandNotFound = "brand_not_found";
     public const string ProductNotFound = "product_not_found";
+    /// <summary>Markalarım: more brands than BrandFollowRules.MaxFollowed.</summary>
+    public const string TooManyBrands = "too_many_brands";
     /// <summary>A published editor post / story names a product outside its segment (unisex only when it has none).</summary>
     public const string ProductSegmentMismatch = "product_segment_mismatch";
 

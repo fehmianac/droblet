@@ -301,7 +301,7 @@ post id, so the kinds never collide.
 
 | Method | Path | Result |
 |---|---|---|
-| GET | `v1/catalog/brand` | `[{ "id", "name", "logoUrl", "websiteUrl" }]` — active brands, by name. |
+| GET | `v1/catalog/brand` | `[{ "id", "name", "logoUrl", "websiteUrl", "followed" }]` — active brands listed to the caller's segment (a brand's `segment`: null = everyone), by name; `followed` = in the caller's Markalarım. |
 | GET | `v1/catalog/color` | `[{ "id", "name", "hex", "count" }]` — the colours live products of the user's segment come in, most products first; `name` in the request language. The colour filter is built from this list (`other` is never in it). |
 | GET | `v1/catalog/product` | `{ "items": [ProductDto], "pageToken": "…"|null, "count": 42 }` (`count` = total matches). |
 | GET | `v1/catalog/product/{id}` | `ProductDto`. `404 product_not_found`. Retired products resolve with `available: false`. |
@@ -334,6 +334,24 @@ wardrobe category (`top`, `bottom`, …), `itemIds` are wardrobe item ids, and `
 | GET | `v1/tenant/favorite/product` | — | `{ "productIds": ["hs-white-shirt"] }` — the hearts on product cards, newest first |
 | PUT | `v1/tenant/favorite/product/{productId}` | — | `204`. `404 product_not_found`, `422 product_retired`, `422 favorite_list_full` (500). |
 | DELETE | `v1/tenant/favorite/product/{productId}` | — | `204` (idempotent — also when it was not a favourite). |
+
+### Markalarım (followed brands, request 2026-12-23 §2)
+
+One list behind the onboarding brand step, Profil › Markalarım and the product card's "Markayı takip et". Nothing is hidden by it: the
+followed brands' content comes **first** — editor posts with a followed brand's product (each group newest first, the feed cursor keeps
+its place), the story circles of followed brands, and the stylist's catalog picks. Nobody followed = every brand alike.
+
+| Method | Path | Body | Result |
+| --- | --- | --- | --- |
+| GET | `v1/tenant/brand-follow` | — | `{ "brandIds": [] }` — live brands listed to the user, earliest followed first. |
+| PUT | `v1/tenant/brand-follow` | `{ "brandIds": [] }` | `200` the list. Replaces it; `[]` clears. `422 brand_not_found` (unknown, retired or not listed to the user's segment), `422 too_many_brands` (200). |
+| PUT | `v1/tenant/brand-follow/{brandId}` | — | `204` (idempotent). `422 brand_not_found`, `422 too_many_brands`. |
+| DELETE | `v1/tenant/brand-follow/{brandId}` | — | `204` (idempotent). |
+
+The admin brand list carries `segment` (who sees the brand in Markalarım; its products keep their own segment) and `followers`. A
+story's `author.brandId` (chosen from the brand list) groups it into the brand's circle and takes the brand's name and, without an
+image, its logo; the story read returns `author.brandId` and `author.group` (the brand id, or `name:{author}` for a story without a brand).
+Stories of one circle come one after another, oldest first; `MaxStories` caps the circles. Account deletion removes the follows.
 | GET | `v1/tenant/purchase-prompt` | — | `PurchasePromptDto[]` — pending "Gardıroba ekleyelim mi?" |
 | PUT | `v1/tenant/purchase-prompt/{id}` | `{ "accepted": true|false }` | `200 { "status": "accepted", "items": [{ "refId": productId, "outcome": "created", "code", "errors", "item": ItemDto }] }` — `status` is `accepted` or `dismissed`, `outcome` is `created` or `alreadyApplied` (`items` empty when dismissed). `404 not_found`. `403 premium_required` when the wardrobe refuses the add — the prompt stays pending. |
 

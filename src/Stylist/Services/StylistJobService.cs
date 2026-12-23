@@ -430,7 +430,8 @@ public sealed class StylistJobService(
         var libraryRead = library.GetAllAsync(ct);
         var catalogRead = catalog.GetProductsAsync(ct);
         var teenRead = repository.IsTeenTenantAsync(tenantId, ct);
-        await Task.WhenAll(paletteRead, styleRead, libraryRead, catalogRead, teenRead);
+        var followsRead = repository.GetAllAsync<BrandFollowEntity>(BrandFollowEntity.GetPk(tenantId), ct);
+        await Task.WhenAll(paletteRead, styleRead, libraryRead, catalogRead, teenRead, followsRead);
         // Teen (docs/api/teen.md §4): no store products (commerce off) and no revealing library pieces.
         var teen = teenRead.Result;
         var (palette, style) = (paletteRead.Result, styleRead.Result);
@@ -448,7 +449,8 @@ public sealed class StylistJobService(
             (palette?.AvoidColorIds ?? []).ToHashSet(StringComparer.Ordinal),
             band,
             Segment: style?.Segment ?? Segment.Women,
-            Teen: teen);
+            Teen: teen,
+            FollowedBrands: followsRead.Result.Select(f => f.BrandId).ToHashSet(StringComparer.Ordinal));
     }
 
     private async Task<object?> PaletteAsync(string tenantId, CancellationToken ct)

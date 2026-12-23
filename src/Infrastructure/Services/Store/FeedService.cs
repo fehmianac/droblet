@@ -37,6 +37,7 @@ public sealed class FeedService(
     IOptionsMonitor<SocialOptions> socialOptions,
     IOptionsMonitor<PhotoOptions> photoOptions,
     IOptionsMonitor<SegmentOptions> segmentOptions,
+    IBrandFollowService brandFollows,
     TimeProvider timeProvider,
     ILogger<FeedService> logger) : IFeedService
 {
@@ -75,6 +76,13 @@ public sealed class FeedService(
             editors = edit is null ? [] : FeedRules.Order(FeedRules.FallbackPosts(edit)).ToList();
         }
         editors = editors.Where(p => !hidden.Contains(p.Id)).ToList();
+        // Markalarım: posts with a followed brand's product first, each group newest first (request 2026-12-23 §2.2, §10).
+        var followed = await brandFollows.FollowedIdsAsync(tenantId, ct);
+        if (followed.Count > 0 && editors.Count > 1)
+        {
+            var brandOf = (await catalog.GetProductsAsync(ct)).ToDictionary(p => p.Id, p => p.BrandId, StringComparer.Ordinal);
+            editors = BrandFollowRules.FollowedFirst(editors, p => BrandFollowRules.BrandsOf(p, brandOf), followed);
+        }
 
         // Teens get editor content only (decision 17).
         var users = viewer is null || viewer.IsTeen ? [] : await CandidatesAsync(viewer, occasions, hidden, ct);
@@ -90,16 +98,17 @@ public sealed class FeedService(
     {
         var now = Now;
         var segment = (await TenantAsync(tenantId, ct))?.Segment ?? Segment.Women;
-        var stories = FeedRules.Order((await repository.GetAllAsync<FeedStoryEntity>(FeedStoryEntity.GetPk(), ct))
-                .Where(s => FeedRules.IsActive(s, now) && FeedRules.Shows(s.Segment, segment)))
-            .Take(Math.Max(1, options.CurrentValue.MaxStories))
-            .ToList();
+        // One circle per brand; MaxStories caps the circles (a brand's every active story plays in its circle).
+        var stories = FeedRules.GroupStories(
+            (await repository.GetAllAsync<FeedStoryEntity>(FeedStoryEntity.GetPk(), ct)).Where(s => FeedRules.IsActive(s, now) && FeedRules.Shows(s.Segment, segment)),
+            await brandFollows.FollowedIdsAsync(tenantId, ct),
+            options.CurrentValue.MaxStories);
 
         var language = await requestLanguage.GetAsync(ct);
         var products = (await catalog.ToDtosAsync(stories.Select(s => s.ProductId).OfType<string>().Distinct(), ct)).ToDictionary(p => p.Id);
         return stories.Select(s => new FeedStoryDto(
             s.Id,
-            new FeedStoryAuthorDto(Text(s.Author.Name, language) ?? "", s.Author.ImageUrl),
+            new FeedStoryAuthorDto(Text(s.Author.Name, language) ?? "", s.Author.ImageUrl, s.Author.BrandId, FeedRules.StoryGroup(s)),
             s.ImageUrl,
             Text(s.Headline, language) ?? "",
             s.ProductId is not null && products.TryGetValue(s.ProductId, out var product) ? product : null,
@@ -628,6 +637,14 @@ public sealed class FeedService(
     public async Task<(CatalogWriteOutcome Outcome, AdminFeedStoryDto? Story, IReadOnlyList<string> MissingProductIds)> UpsertStoryAsync(FeedStoryInput input, CancellationToken ct)
     {
         var productId = NullIfEmpty(input.ProductId);
+        // A brand story takes the brand's name (and logo when no image is given): one spelling per brand, one circle.
+        BrandEntity? brand = null;
+        if (input.Author!.BrandId is { } brandId)
+        {
+            brand = (await catalog.GetBrandsAsync(ct)).FirstOrDefault(b => b.Id == brandId && !b.Retired);
+            if (brand is null)
+                return (CatalogWriteOutcome.BrandNotFound, null, [brandId]);
+        }
         var missing = await MissingProductsAsync(productId is null ? [] : [productId], ct);
         if (missing.Count > 0)
             return (CatalogWriteOutcome.ProductNotFound, null, missing);
@@ -640,7 +657,9 @@ public sealed class FeedService(
         {
             Id = input.Id,
             Segment = input.Segment,
-            Author = new FeedStoryAuthor { Name = LocalizedText.Normalize(input.Author!.Name), ImageUrl = NullIfEmpty(input.Author.ImageUrl) },
+            Author = brand is null
+                ? new FeedStoryAuthor { Name = LocalizedText.Normalize(input.Author!.Name), ImageUrl = NullIfEmpty(input.Author.ImageUrl) }
+                : new FeedStoryAuthor { Name = new() { ["tr"] = brand.Name }, ImageUrl = NullIfEmpty(input.Author.ImageUrl) ?? brand.LogoUrl, BrandId = brand.Id },
             ImageUrl = input.ImageUrl!.Trim(),
             Headline = LocalizedText.Normalize(input.Headline),
             ProductId = productId,

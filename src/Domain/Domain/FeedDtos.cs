@@ -74,7 +74,10 @@ public record FeedPostDto(
 /// <summary>LookDto.feedStats of a shared look (owner only).</summary>
 public record FeedStatsDto(long LikeCount, long SaveCount);
 
-public record FeedStoryAuthorDto(string Name, string? ImageUrl);
+/// <param name="BrandId">The story's brand, when it has one.</param>
+/// <param name="Group">One circle per group (request 2026-12-23 §2.4): the brand id, or "name:{author name}" for a story without a brand.
+/// Stories of a group come one after another, in playing order.</param>
+public record FeedStoryAuthorDto(string Name, string? ImageUrl, string? BrandId = null, string Group = "");
 
 public record FeedStoryDto(string Id, FeedStoryAuthorDto Author, string ImageUrl, string Headline, ProductDto? Product, DateTime PublishedAt);
 
@@ -101,7 +104,7 @@ public static class FeedDtoMapper
         p.ImageUrls, p.ProductIds, p.PublishAt, p.SortOrder, p.Published, p.Retired, likeCount, p.CreatedAt, p.UpdatedAt, p.Pieces.Count);
 
     public static AdminFeedStoryDto ToAdminDto(this FeedStoryEntity s) => new(
-        s.Id, s.Segment, new FeedStoryAuthorInput(s.Author.Name, s.Author.ImageUrl), s.ImageUrl, s.Headline, s.ProductId, s.PublishAt, s.ExpiresAt,
+        s.Id, s.Segment, new FeedStoryAuthorInput(s.Author.Name, s.Author.ImageUrl, s.Author.BrandId), s.ImageUrl, s.Headline, s.ProductId, s.PublishAt, s.ExpiresAt,
         s.SortOrder, s.Published, s.Retired, s.CreatedAt, s.UpdatedAt);
 }
 

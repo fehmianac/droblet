@@ -21,7 +21,9 @@ public record BrandInput(
     string? CheckoutUrl,
     string? ClickIdParameter,
     int? CommissionRateBps,
-    bool Retired = false);
+    bool Retired = false,
+    // Markalarım: who the brand is listed to (null = everyone).
+    CatalogSegment? Segment = null);
 
 public record ProductInput(
     string Id,
@@ -121,6 +123,7 @@ public class BrandInputValidator : AbstractValidator<BrandInput>
         RuleFor(x => x.Network).MaximumLength(40).WithErrorCode("network_invalid");
         RuleFor(x => x.ClickIdParameter).Must(p => p is null || StoreInputRules.IsParameterName(p)).WithErrorCode("click_id_parameter_invalid");
         RuleFor(x => x.CommissionRateBps).Must(r => r is null or (>= 0 and <= 5000)).WithErrorCode("commission_rate_invalid");
+        RuleFor(x => x.Segment).Must(s => s is null || System.Enum.IsDefined(s.Value)).WithErrorCode("segment_invalid");
     }
 }
 

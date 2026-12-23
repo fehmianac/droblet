@@ -5,6 +5,25 @@ using Domain.Validation;
 
 namespace Domain.Services;
 
+public enum BrandFollowOutcome { Ok, BrandNotFound, TooMany }
+
+/// <summary>Markalarım (request 2026-12-23 §2): the brands a user follows. One list behind the screen and the product card.</summary>
+public interface IBrandFollowService
+{
+    /// <summary>The followed brands that are live and listed to the user's segment, earliest followed first.</summary>
+    Task<IReadOnlyList<string>> GetAsync(string tenantId, CancellationToken ct);
+    /// <summary>The ids for ranking (every stored row: a hidden brand's content does not reach the user anyway).</summary>
+    Task<IReadOnlySet<string>> FollowedIdsAsync(string tenantId, CancellationToken ct);
+    /// <summary>Replaces the list (onboarding, Markalarım). Every id must be a live brand listed to the user.</summary>
+    Task<BrandFollowOutcome> SetAsync(string tenantId, IReadOnlyList<string> brandIds, CancellationToken ct);
+    /// <summary>"Markayı takip et" (idempotent).</summary>
+    Task<BrandFollowOutcome> FollowAsync(string tenantId, string brandId, CancellationToken ct);
+    /// <summary>"Takibi bırak" (idempotent).</summary>
+    Task UnfollowAsync(string tenantId, string brandId, CancellationToken ct);
+    /// <summary>Followers per brand (admin brand list, reports).</summary>
+    Task<IReadOnlyDictionary<string, int>> FollowerCountsAsync(IEnumerable<string> brandIds, CancellationToken ct);
+}
+
 public enum CatalogWriteOutcome { Created, Updated, BrandNotFound, NotFound, ProductNotFound, ProductSegmentMismatch }
 
 public sealed record ProductWriteResult(CatalogWriteOutcome Outcome, CatalogProductEntity? Product = null, bool PriceDropped = false, int WatchersFlagged = 0);

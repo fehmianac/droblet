@@ -120,6 +120,7 @@ public class PutStory : IEndpoint
         {
             CatalogWriteOutcome.ProductNotFound => StoreResults.MissingProducts(missing),
             CatalogWriteOutcome.ProductSegmentMismatch => StoreResults.SegmentMismatch(missing),
+            CatalogWriteOutcome.BrandNotFound => ApiResults.Problem(StatusCodes.Status422UnprocessableEntity, Domain.Constant.StoreSocialErrorCodes.BrandNotFound),
             _ => Results.Ok(story),
         };
     }

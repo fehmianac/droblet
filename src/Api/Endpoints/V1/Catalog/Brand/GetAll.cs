@@ -21,11 +21,20 @@ public class GetAll : IEndpoint
 {
     private static async Task<IResult> Handler(
         [FromServices] ICatalogService catalog,
+        [FromServices] IApiContext apiContext,
+        [FromServices] IRepository repository,
+        [FromServices] IBrandFollowService follows,
         CancellationToken cancellationToken)
     {
-
+        // Markalarım: listed to the user's segment (a men-only brand is not offered to women), with the user's follow mark.
+        var segment = await repository.UserSegmentAsync(apiContext.TenantId, cancellationToken);
+        var followed = await follows.FollowedIdsAsync(apiContext.TenantId, cancellationToken);
         var brands = await catalog.GetBrandsAsync(cancellationToken);
-        return Results.Ok(brands.Where(b => !b.Retired).OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase).Select(b => b.ToDto()).ToList());
+        return Results.Ok(brands
+            .Where(b => !b.Retired && SegmentPolicy.ShowsBrand(b.Segment, segment))
+            .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(b => b.ToDto() with { Followed = followed.Contains(b.Id) })
+            .ToList());
     }
 
     public RouteHandlerBuilder MapEndpoint(IEndpointRouteBuilder endpoints)
@@ -35,7 +44,7 @@ public class GetAll : IEndpoint
             .ProducesProblem(StatusCodes.Status500InternalServerError)
             .RequireAuthorization(ClaimNames.TenantUserPolicy)
             .WithSummary("Brands")
-            .WithDescription("Active brands for the brand filter.")
+            .WithDescription("Active brands listed to the user's segment (the brand filter, Markalarım), each with followed.")
             .WithTags("Catalog");
     }
 }
