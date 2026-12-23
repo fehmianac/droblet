@@ -64,6 +64,18 @@ public static class FeedRules
     public static bool IsActive(FeedStoryEntity story, DateTime nowUtc) =>
         story is { Published: true, Retired: false } && story.PublishAt <= nowUtc && (story.ExpiresAt is null || story.ExpiresAt > nowUtc);
 
+    /// <summary>
+    /// The products an editor post / story may not be published with (request 2026-12-23): with a segment, every product
+    /// of it must be shown to that segment (its own or unisex, and for men the bag rule); without one the content goes to
+    /// every open segment (Segments:Available), so every product must be shown to each of them: while only women are open
+    /// nothing changes, once men open a segment-less post needs unisex products. A draft is not checked.
+    /// </summary>
+    public static IReadOnlyList<string> SegmentMismatches(Segment? contentSegment, IEnumerable<CatalogProductEntity> products, IReadOnlyList<Segment> openSegments)
+    {
+        IReadOnlyList<Segment> audience = contentSegment is { } only ? [only] : openSegments;
+        return products.Where(p => !audience.All(s => SegmentPolicy.Shows(p, s))).Select(p => p.Id).Distinct().ToList();
+    }
+
     /// <summary>A post / story without a segment goes to everyone; otherwise only to users of that segment.</summary>
     public static bool Shows(Segment? contentSegment, Segment userSegment) => contentSegment is null || contentSegment == userSegment;
 

@@ -280,6 +280,23 @@ public class FeedEndpointTests(StoreSocialApiFactory factory) : IClassFixture<St
         Assert.Equal("author_name_invalid", (await badAuthor.JsonAsync()).GetProperty("errors").GetProperty("author.name")[0].GetString());
         Assert.Equal(HttpStatusCode.UnprocessableEntity, missing.StatusCode);
         Assert.Equal("product_not_found", await missing.CodeAsync());
+
+        // A published post / story may not carry a product outside its segment (seeded products are women's); a draft may.
+        var brand = await factory.SeedBrandAsync(admin);
+        var womens = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Shoes);
+        var menPost = await admin.PutJsonAsync($"v1/admin/feed-post/{Ulid.New()}", Post(Now, segment: "men", productIds: [womens]));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, menPost.StatusCode);
+        Assert.Equal("product_segment_mismatch", await menPost.CodeAsync());
+        Assert.Equal([womens], (await menPost.JsonAsync()).GetProperty("productIds").EnumerateArray().Select(e => e.GetString()));
+        await PutPostAsync(admin, Post(Now, segment: "men", productIds: [womens], published: false));
+        await PutPostAsync(admin, Post(Now, segment: "women", productIds: [womens]));
+        await PutPostAsync(admin, Post(Now, productIds: [womens]));                       // no segment: only women are open here
+        var menStory = await admin.PutJsonAsync($"v1/admin/feed-story/{Ulid.New()}", new
+        {
+            segment = "men", author = new { name = StoreSocialApiFactory.Text("Marka") }, imageUrl = "https://img.example/s.jpg",
+            headline = StoreSocialApiFactory.Text("Başlık"), productId = womens, publishAt = Now, published = true,
+        });
+        Assert.Equal("product_segment_mismatch", await menStory.CodeAsync());
         var storyErrors = (await badStory.JsonAsync()).GetProperty("errors");
         Assert.Equal("image_url_invalid", storyErrors.GetProperty("imageUrl")[0].GetString());
         Assert.Equal("expires_at_invalid", storyErrors.GetProperty("expiresAt")[0].GetString());

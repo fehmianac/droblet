@@ -36,6 +36,7 @@ public sealed class FeedService(
     IOptionsMonitor<ContentFeedOptions> options,
     IOptionsMonitor<SocialOptions> socialOptions,
     IOptionsMonitor<PhotoOptions> photoOptions,
+    IOptionsMonitor<SegmentOptions> segmentOptions,
     TimeProvider timeProvider,
     ILogger<FeedService> logger) : IFeedService
 {
@@ -539,6 +540,8 @@ public sealed class FeedService(
         var missing = await MissingProductsAsync(productIds, ct);
         if (missing.Count > 0)
             return (CatalogWriteOutcome.ProductNotFound, null, missing);
+        if (input.Published && !input.Retired && await SegmentMismatchesAsync(input.Segment, productIds, ct) is { Count: > 0 } mismatched)
+            return (CatalogWriteOutcome.ProductSegmentMismatch, null, mismatched);
 
         var now = Now;
         var existing = await repository.GetAsync<FeedPostEntity>(FeedPostEntity.GetPk(), FeedPostEntity.GetSk(input.Id), ct);
@@ -627,6 +630,8 @@ public sealed class FeedService(
         var missing = await MissingProductsAsync(productId is null ? [] : [productId], ct);
         if (missing.Count > 0)
             return (CatalogWriteOutcome.ProductNotFound, null, missing);
+        if (input.Published && !input.Retired && productId is not null && await SegmentMismatchesAsync(input.Segment, [productId], ct) is { Count: > 0 } mismatched)
+            return (CatalogWriteOutcome.ProductSegmentMismatch, null, mismatched);
 
         var now = Now;
         var existing = await repository.GetAsync<FeedStoryEntity>(FeedStoryEntity.GetPk(), FeedStoryEntity.GetSk(input.Id), ct);
@@ -664,6 +669,15 @@ public sealed class FeedService(
 
     private async Task<long> LikeCountAsync(string postId, CancellationToken ct) =>
         Math.Max(0, (await repository.GetAsync<FeedPostStatsEntity>(FeedPostStatsEntity.GetPk(), FeedPostStatsEntity.GetSk(postId), ct))?.LikeCount ?? 0);
+
+    private async Task<IReadOnlyList<string>> SegmentMismatchesAsync(Segment? segment, IEnumerable<string> productIds, CancellationToken ct)
+    {
+        var products = new List<CatalogProductEntity>();
+        foreach (var id in productIds.Distinct())
+            if (await catalog.GetProductAsync(id, ct) is { } product)
+                products.Add(product);
+        return FeedRules.SegmentMismatches(segment, products, SegmentPolicy.Available(segmentOptions.CurrentValue));
+    }
 
     private async Task<List<string>> MissingProductsAsync(IEnumerable<string> productIds, CancellationToken ct)
     {

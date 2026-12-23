@@ -94,6 +94,7 @@ export const tr: Dict = {
       not_found: 'Bulunamadı.',
       brand_not_found: 'Marka bulunamadı.',
       product_not_found: 'Bir ya da daha fazla ürün kimliği yok.',
+      product_segment_mismatch: 'Bazı ürünler bu içeriğin segmentine uygun değil. Segmentsiz içerikte yalnızca unisex ürün olabilir; erkekte yalnızca valiz, laptop çantası ya da sırt çantası.',
       settings_unavailable: 'Parameter Store şu an erişilemiyor.',
       account_suspended: 'Hesap askıya alınmış.',
       forbidden: 'Rolün bu işleme izin vermiyor.',

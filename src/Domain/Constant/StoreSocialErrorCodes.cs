@@ -6,6 +6,8 @@ public static class StoreSocialErrorCodes
     // Admin
     public const string BrandNotFound = "brand_not_found";
     public const string ProductNotFound = "product_not_found";
+    /// <summary>A published editor post / story names a product outside its segment (unisex only when it has none).</summary>
+    public const string ProductSegmentMismatch = "product_segment_mismatch";
 
     // Store
     public const string ProductRetired = "product_retired";

@@ -82,6 +82,25 @@ public class SegmentPolicyTests
     }
 
     [Fact]
+    public void EditorContent_MayCarryOnlyProductsItsAudienceIsShown()
+    {
+        CatalogProductEntity P(string id, CatalogSegment segment, ProductCategory category = ProductCategory.Shoes, string? bagType = null) =>
+            new() { Id = id, Segment = segment, Category = category, BagType = bagType };
+        var heels = P("heels", CatalogSegment.Women);
+        var derbies = P("derbies", CatalogSegment.Men);
+        var sneakers = P("sneakers", CatalogSegment.Unisex);
+        var tote = P("tote", CatalogSegment.Unisex, ProductCategory.Bag, "tote");
+        var backpack = P("backpack", CatalogSegment.Unisex, ProductCategory.Bag, "backpack");
+        Segment[] both = [Segment.Women, Segment.Men];
+
+        Assert.Equal(["heels", "tote"], FeedRules.SegmentMismatches(Segment.Men, [heels, derbies, sneakers, tote, backpack], both));
+        Assert.Equal(["derbies"], FeedRules.SegmentMismatches(Segment.Women, [heels, derbies, sneakers, tote, backpack], both));
+        // No segment: every open segment sees it.
+        Assert.Equal(["heels", "derbies", "tote"], FeedRules.SegmentMismatches(null, [heels, derbies, sneakers, tote, backpack], both));
+        Assert.Empty(FeedRules.SegmentMismatches(null, [heels, tote], [Segment.Women]));
+    }
+
+    [Fact]
     public void TheBagRule_LeavesOtherCategoriesAlone_AndTheSegmentStillApplies()
     {
         Assert.True(SegmentPolicy.Shows(new CatalogProductEntity { Id = "s", Category = ProductCategory.Shoes, Segment = CatalogSegment.Unisex }, Segment.Men));

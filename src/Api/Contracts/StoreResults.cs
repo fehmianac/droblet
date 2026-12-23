@@ -56,4 +56,13 @@ public static class StoreResults
         Type = $"https://droblet.alatech.co/errors/{StoreSocialErrorCodes.ProductNotFound}",
         Extensions = { ["code"] = StoreSocialErrorCodes.ProductNotFound, ["productIds"] = productIds },
     });
+
+    /// <summary>422 product_segment_mismatch: the products a published post / story may not carry for its segment.</summary>
+    public static IResult SegmentMismatch(IReadOnlyList<string> productIds) => TypedResults.Problem(new ProblemDetails
+    {
+        Status = StatusCodes.Status422UnprocessableEntity,
+        Title = StoreSocialErrorCodes.ProductSegmentMismatch,
+        Type = $"https://droblet.alatech.co/errors/{StoreSocialErrorCodes.ProductSegmentMismatch}",
+        Extensions = { ["code"] = StoreSocialErrorCodes.ProductSegmentMismatch, ["productIds"] = productIds },
+    });
 }

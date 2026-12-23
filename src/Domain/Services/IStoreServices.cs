@@ -5,7 +5,7 @@ using Domain.Validation;
 
 namespace Domain.Services;
 
-public enum CatalogWriteOutcome { Created, Updated, BrandNotFound, NotFound, ProductNotFound }
+public enum CatalogWriteOutcome { Created, Updated, BrandNotFound, NotFound, ProductNotFound, ProductSegmentMismatch }
 
 public sealed record ProductWriteResult(CatalogWriteOutcome Outcome, CatalogProductEntity? Product = null, bool PriceDropped = false, int WatchersFlagged = 0);
 
