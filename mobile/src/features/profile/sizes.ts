@@ -101,3 +101,8 @@ export function normalizeSize(value: string): string {
   const n = numberOf(v);
   return n !== null && !/^[A-Z]/i.test(v) ? String(n) : v.toUpperCase();
 }
+
+/** "S · 38 · 38,5" for the Profil row (Turkish decimal comma is the app's spelling of a half size). */
+export function sizesLine(profile: BodyProfile): string {
+  return [profile.size, profile.bottomSize, profile.shoeSize?.replace('.', ',')].filter(Boolean).join(' · ');
+}

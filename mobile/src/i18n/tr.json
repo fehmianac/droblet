@@ -587,5 +587,10 @@
     "removeTitle": "Bu ürün çantandan çıkarılsın mı?",
     "removeConfirm": "Çıkar",
     "removed": "Çantandan çıkarıldı"
+  },
+  "sizes": {
+    "body": "Dolaba eklediğin parçaların ve mağazadaki ürünlerin bedeni buradan seçilir; sende yoksa satılan en yakın beden.",
+    "note": "Boyun ve kilon burada değişmez.",
+    "saved": "Bedenlerin kaydedildi"
   }
 }
