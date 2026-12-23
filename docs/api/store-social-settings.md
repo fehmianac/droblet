@@ -56,7 +56,7 @@ Not in this document: wardrobe items, looks, today/plan/calendar, stylist/trips,
 { "id": "hs-white-shirt", "brandId": "gap", "brandName": "Gap",
   "name": "Beyaz Poplin Gömlek", "description": "…",          // resolved language
   "category": "shirt", "slot": "top",
-  "colors": ["white"], "sizes": ["XS","S","M","L"],            // sizes may be [] (bags, accessories)
+  "colors": ["white"], "sizes": ["XS","S","M","L"],            // colours: palette ids (multicolor, other included), the first = main; sizes may be [] (bags, accessories)
   "priceMinor": 100000, "currency": "TRY",
   "previousPriceMinor": 120000,                                // only when the last price change was a drop, else null
   "priceBand": "highStreet", "images": ["https://…"],

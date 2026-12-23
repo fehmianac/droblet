@@ -84,9 +84,6 @@ public static partial class StoreInputRules
     [GeneratedRegex("^[a-z0-9][a-z0-9-]{1,62}$")]
     private static partial Regex IdPattern();
 
-    [GeneratedRegex("^[a-z][a-z0-9-]{1,23}$")]
-    private static partial Regex ColorPattern();
-
     [GeneratedRegex(@"^[A-Za-z0-9./\- ]{1,12}$")]
     private static partial Regex SizePattern();
 
@@ -94,7 +91,8 @@ public static partial class StoreInputRules
     private static partial Regex ParameterPattern();
 
     public static bool IsId(string? value) => value is not null && IdPattern().IsMatch(value);
-    public static bool IsColor(string? value) => value is not null && ColorPattern().IsMatch(value.Trim().ToLowerInvariant());
+    /// <summary>A catalog colour is one of the app palette's ids (request 2026-12-23 §3.2: the wardrobe takes it over as it is).</summary>
+    public static bool IsColor(string? value) => value is not null && ColorCatalog.IsKnown(value.Trim().ToLowerInvariant());
     public static bool IsSize(string? value) => value is not null && SizePattern().IsMatch(value.Trim());
     public static bool IsParameterName(string? value) => value is not null && ParameterPattern().IsMatch(value);
     public static bool IsOptionalHttps(string? url) => string.IsNullOrEmpty(url) || (url.Length <= 2000 && AffiliateLinkBuilder.IsHttpsUrl(url));

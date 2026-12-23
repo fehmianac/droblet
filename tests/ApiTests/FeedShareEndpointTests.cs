@@ -403,7 +403,7 @@ public class FeedShareEndpointTests(StoreSocialApiFactory factory) : IClassFixtu
         var admin = await factory.AdminAsync();
         var brand = await factory.SeedBrandAsync(admin);
         var bag = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Bag, colors: ["black"]);
-        var whiteShirt = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Shirt, colors: ["white", "blue"]);
+        var whiteShirt = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Shirt, colors: ["white", "cobalt"]);
         var whiteTee = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Tshirt, colors: ["white"]);
         var redShirt = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Shirt, colors: ["red"]);
         var whiteSkirt = await factory.SeedProductAsync(admin, brand, category: ProductCategory.Skirt, colors: ["white"]);

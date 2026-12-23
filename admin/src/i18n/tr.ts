@@ -349,7 +349,7 @@ export const tr: Dict = {
     nameLabel: 'Ad',
     descriptionLabel: 'Açıklama',
     colors: 'Renkler',
-    colorsHint: 'Virgülle ayrılmış renk kimlikleri, ör. white, navy',
+    colorsHint: 'Uygulama paletinden, virgülle: ilk renk ana renk (ör. navy, ivory, cobalt, forest-green, plum, multicolor, other)',
     sizes: 'Bedenler',
     sizesHint: 'Virgülle ayrılmış, ör. S, M, L',
     priceLabel: 'Fiyat (TL)',

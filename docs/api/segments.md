@@ -48,7 +48,7 @@ The app should read `segments.available` for the Profil › Stil / onboarding ch
   (e.g. `hourglass` after switching to men) is **cleared** (`bodyType: null`): the app asks for it again before the
   next face try-on. Shared types (`rectangle`, `invertedTriangle`, `unsure`) are kept.
 
-**PUT `v1/tenant/body-profile`** — `bodyType` per segment (the segment is the style profile's):
+**PUT `v1/tenant/body-profile`** — `size` is the top size; `bottomSize` (a letter or 24–60) and `shoeSize` (EU 33–50, halves; `39,5` is stored `39.5`) are optional (omitted = unchanged, `""` clears; `400 bottom_size_invalid` / `shoe_size_invalid`). They fill the size of a piece added from the catalog (request 2026-12-23 §3.1). `bodyType` per segment (the segment is the style profile's):
 
 | Segment | `bodyType` values |
 |---|---|

@@ -55,11 +55,15 @@ public static class ColorCatalog
         new("olive", "green", "#6B6B3A", Localized.Of("Zeytin yeşili", "Olive")),
         new("emerald", "green", "#0F7B5F", Localized.Of("Zümrüt", "Emerald")),
         new("forest-green", "green", "#24452F", Localized.Of("Orman yeşili", "Forest green")),
+        // "Çok renkli" (request 2026-12-23 §5.1): a print or a piece of several colours with none leading. Never a
+        // pixel's colour (DominantColor skips it); it goes with anything like a neutral does not — it only matches itself.
+        new(MulticolorId, "multi", "#9C8F80", Localized.Of("Çok renkli", "Multicolour")),
         // "Diğer": a colour outside the list; the item may carry its own #RRGGBB (ItemEntity.ColorHex).
         new(OtherId, OtherId, "#B4ADA3", Localized.Of("Diğer", "Other")),
     ];
 
     public const string OtherId = "other";
+    public const string MulticolorId = "multicolor";
 
     private static readonly FrozenDictionary<string, ColorDefinition> ById = All.ToFrozenDictionary(c => c.Id, StringComparer.Ordinal);
 

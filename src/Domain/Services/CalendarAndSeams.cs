@@ -177,7 +177,12 @@ public sealed record ProductSnapshot(
     string? Fabric,
     IReadOnlyList<Season> Seasons,
     string? ImageKey,
-    bool Retired);
+    bool Retired,
+    // The sizes it is sold in (§3.1 picks the user's or the nearest); empty = one size or chosen on the brand's site.
+    IReadOnlyList<string>? Sizes = null)
+{
+    public IReadOnlyList<string> Sizes { get; init; } = Sizes ?? [];
+}
 
 public interface ICatalogProductLookup
 {

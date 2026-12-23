@@ -348,7 +348,7 @@ export const en = {
     nameLabel: 'Name',
     descriptionLabel: 'Description',
     colors: 'Colours',
-    colorsHint: 'Comma separated colour ids, e.g. white, navy',
+    colorsHint: 'App palette ids, comma separated; the first is the main colour (e.g. navy, ivory, cobalt, forest-green, plum, multicolor, other)',
     sizes: 'Sizes',
     sizesHint: 'Comma separated, e.g. S, M, L',
     priceLabel: 'Price (TRY)',
