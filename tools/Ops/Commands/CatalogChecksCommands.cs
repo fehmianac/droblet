@@ -37,6 +37,8 @@ internal static class CatalogImageCheckCommand
 
         var rows = new List<IReadOnlyList<string>>();
         var byReason = new Dictionary<string, int>(StringComparer.Ordinal);
+        // One public product image URL per host + reason, to try the CDN by hand (catalog data, not user data).
+        var samples = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var product in products)
         {
             var snapshot = await lookup.GetAsync(product.Id, ct);
@@ -47,6 +49,7 @@ internal static class CatalogImageCheckCommand
             {
                 var reason = problem ?? "empty";
                 byReason[reason] = byReason.GetValueOrDefault(reason) + 1;
+                samples.TryAdd($"{host ?? "-"} · {reason}", snapshot.ImageKey ?? "-");
                 rows.Add([product.BrandId, product.Id, host ?? "-", reason]);
             }
             await Task.Delay(150, ct); // polite to the brand CDNs
@@ -55,6 +58,8 @@ internal static class CatalogImageCheckCommand
         output.Line($"checked {products.Count} products{(brand is null ? "" : $" of {brand}")}: {rows.Count} without a usable image");
         if (rows.Count > 0)
             output.Table(["brand", "product", "host", "reason"], rows);
+        foreach (var (key, url) in samples)
+            output.Line($"sample {key}: {url}");
         output.Summary($"**catalog-image-check:** {products.Count} checked, {rows.Count} unusable" +
             (byReason.Count == 0 ? "" : " — " + string.Join(", ", byReason.OrderByDescending(r => r.Value).Select(r => $"{r.Key} × {r.Value}"))));
         return 0;
