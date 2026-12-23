@@ -41,7 +41,12 @@ public class PutPost : IEndpoint
             return Results.BadRequest(validation.Errors.ToProblemDetails());
 
         var (outcome, post, missing) = await feed.UpsertPostAsync(request, ct);
-        return outcome == CatalogWriteOutcome.ProductNotFound ? StoreResults.MissingProducts(missing) : Results.Ok(post);
+        return outcome switch
+        {
+            CatalogWriteOutcome.ProductNotFound => StoreResults.MissingProducts(missing),
+            CatalogWriteOutcome.ProductSegmentMismatch => StoreResults.SegmentMismatch(missing),
+            _ => Results.Ok(post),
+        };
     }
 
     private static async Task<object?> Before(HttpContext http, string id) =>
@@ -111,7 +116,12 @@ public class PutStory : IEndpoint
             return Results.BadRequest(validation.Errors.ToProblemDetails());
 
         var (outcome, story, missing) = await feed.UpsertStoryAsync(request, ct);
-        return outcome == CatalogWriteOutcome.ProductNotFound ? StoreResults.MissingProducts(missing) : Results.Ok(story);
+        return outcome switch
+        {
+            CatalogWriteOutcome.ProductNotFound => StoreResults.MissingProducts(missing),
+            CatalogWriteOutcome.ProductSegmentMismatch => StoreResults.SegmentMismatch(missing),
+            _ => Results.Ok(story),
+        };
     }
 
     private static async Task<object?> Before(HttpContext http, string id) =>

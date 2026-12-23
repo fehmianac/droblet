@@ -93,6 +93,7 @@ export const en = {
       not_found: 'Not found.',
       brand_not_found: 'The brand does not exist.',
       product_not_found: 'One or more product ids do not exist.',
+      product_segment_mismatch: 'Some products do not fit this content\'s segment. Content without a segment may carry unisex products only; for men only luggage, laptop bags or backpacks.',
       settings_unavailable: 'Parameter Store is not reachable right now.',
       account_suspended: 'The account is suspended.',
       forbidden: 'Your role does not allow this.',
