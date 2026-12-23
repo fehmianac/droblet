@@ -299,6 +299,11 @@ Uygulama **çok dilli**; ilk diller **Türkçe ve İngilizce**, sonrası veriyle
 | 20 | iOS paylaş menüsü (Share Extension) | Apple: App Group `group.com.alatech.droplet`, App ID'lerde App Groups, `com.alatech.droplet.share` App ID, ana profili yenile (secret `IOS_PROVISIONING_PROFILE`), uzantı profili (secret `IOS_SHARE_PROVISIONING_PROFILE`), repo değişkeni `PROFILE_NAME_SHARE` |
 | 21 | Logolu Akış gönderileri | (23 Kasım 2026 kararı) Marka logosu açıkça görünen iki gönderi (Chanel kolajı, Polo) dev'de kalır, prod'a geçmez: prod'dan önce kaldırılır ya da markadan izin alınır |
 | 22 | Marka kataloğu izinleri | Dev'deki içe aktarılan ürünler (Vakko, Beymen, Sarar, Gap) deneme amaçlıdır; gerçek kullanıcılara açılmadan önce markalardan izin / resmi ürün akışı gerekir. Bluemint ve Kiğılı'nın katalog ucu "ajan kimliği" (yayımlanmış profil + imzalı istek) istiyor; Sephora kendini tanıtan otomatik istekleri reddediyor (403) — üçü için de resmi ürün akışı (ör. Awin) istenmeli |
+| 23 | AI yedek model | (23 Aralık 2026 kararı: şimdilik yok) Sağlayıcı hata verince ikinci modelle yeniden deneme yok; prod hazırlığında hata oranlarına bakılıp yeniden konuşulur. GPT-6 Luna denemesi de bu konuşmaya bağlı (yeni model = ürün sahibi onayı) |
+| 24 | Yük testi bütçesi | İstek PDF'i (23 Aralık 2026) yük testi istiyor; AI çağrıları da gerçek maliyet doğurur → bütçe ve kapsam ürün sahibinden |
+| 25 | Çocuk kapsamı (Faz 5) | Çocuk gardırobu / çocuk profili: KVKK + mağaza çocuk politikaları, hukukçu görüşü gerekir; kapsam ürün sahibinden |
+| 26 | Admin paneli deploy'u | Admin tek ortam ve yalnız main push'unda deploy olur: "Takip edilen markalar" kartı ve AI → Modeller'de iş başına model (23 Aralık 2026) prod deploy'uyla birlikte çıkar |
+| 27 | Yeni mobil native build | Look'u görsel olarak paylaş (react-native-view-shot, expo-sharing, expo-media-library; iOS galeriye ekleme izni) yeni native build ister |
 | 14 | Prod kurulumu | Altyapı + SSM + mağaza başvurusu; ürün sahibini bekler |
 
 Benim tarafımda (bekleme listesi dışı, sıradaki işler): paywall'a abonelik koşulları linki; moderasyonda "içerik kaldırıldı"nın gerçekten kaldırması; palette ai-perf zaman aşımı incelemesi.
