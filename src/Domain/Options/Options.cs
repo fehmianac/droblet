@@ -312,6 +312,20 @@ public sealed class AiOptions
     public string FastTextOperations { get; set; } = "photo_check,reference_check";
 
     /// <summary>
+    /// Model per job (Ai:Models:{operation}, request 2026-12-23 §9 "AI → Modeller'de her iş için model"): a text operation
+    /// (schema name, e.g. outfit) or an image one (image_tryon, image_cleanup, image_look_cover, image_generation). It wins
+    /// over <see cref="FastTextModel"/> and the code's own fast choice; unset = the job runs exactly as before.
+    /// </summary>
+    public Dictionary<string, string> Models { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The job's own model (Ai:Models:{operation}), or null when it has none.</summary>
+    public string? ModelOverride(string operation) =>
+        Models.TryGetValue(operation, out var model) && !string.IsNullOrWhiteSpace(model) ? model.Trim() : null;
+
+    /// <summary>The image model of one image job: its own (Ai:Models:{operation}) or <see cref="ImageModel"/>.</summary>
+    public string? ImageModelFor(string operation) => ModelOverride(operation) ?? ImageModel;
+
+    /// <summary>
     /// reasoning_effort per operation (Ai:ReasoningEffort:{operation}, e.g. outfit, week_plan, packing, item_detection,
     /// garment_draft, palette_season, photo_check) with Ai:ReasoningEffort:Default as the fallback. Not sent when unset.
     /// </summary>
@@ -386,7 +400,8 @@ public sealed class AiOptions
         : null;
 
     public string ModelFor(string operation) =>
-        !string.IsNullOrWhiteSpace(FastTextModel)
+        ModelOverride(operation) is { } own ? own
+        : !string.IsNullOrWhiteSpace(FastTextModel)
         && FastTextOperations.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(operation, StringComparer.OrdinalIgnoreCase)
             ? FastTextModel!
             : TextModel ?? "";

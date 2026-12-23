@@ -50,6 +50,36 @@ function ChoiceCell({ field, value, inherit, label, error, onChange }: {
     </>
   );
 }
+/** A job's own model (Ai:Models:{op}); empty = the general model it inherits (shown in the empty option). */
+function ModelCell({ value, inherit, models, label, error, onChange }: {
+  value: string | null;
+  inherit: string | null;
+  models: string[];
+  label: string;
+  error: string | null;
+  onChange: (v: string | null) => void;
+}) {
+  const { t, fmt } = useI18n();
+  const options = [...new Set([...(value ? [value] : []), ...models])];
+  return (
+    <>
+      <Select aria-label={label} className="w-52 font-mono text-xs" value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}>
+        <option value="">{inherit ? fmt(t.ai.inherit, { value: inherit }) : t.ai.notSet}</option>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+            {models.length > 0 && !models.includes(o) ? ` (${t.ai.notInList})` : ''}
+          </option>
+        ))}
+      </Select>
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+    </>
+  );
+}
+
+/** Image jobs that can have a model of their own (SettingsCatalog.AiImageOperations). */
+const IMAGE_OPERATIONS = ['image_tryon', 'image_cleanup', 'image_look_cover', 'image_generation'];
+
 const IMAGE_FIELDS = [
   'ImageModel',
   'ImageSize',
@@ -375,7 +405,9 @@ function ModelsInner() {
               {operations.map((op) => {
                 const key = `ReasoningEffort.${op}`;
                 const f = fields.get(key);
-                const model = fastOps.has(op) && text('FastTextModel') ? text('FastTextModel') : text('TextModel');
+                // The general model the job inherits: FastTextModel for the fast operations (beauty always), else TextModel.
+                const inherited = (fastOps.has(op) || op === 'beauty_recognition') && text('FastTextModel') ? text('FastTextModel') : text('TextModel');
+                const model = text(`Models.${op}`) ?? inherited;
                 const effort = text(key) ?? defaultEffort;
                 const error = errorOf(key);
                 return (
@@ -384,7 +416,14 @@ function ModelsInner() {
                       <p className="text-[13px]">{(t.ai.operations as Record<string, string>)[op] ?? op}</p>
                       <p className="font-mono text-xs text-muted">{op}</p>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs">{model ?? '—'}</td>
+                    <td className="px-4 py-3">
+                      {fields.get(`Models.${op}`) ? (
+                        <ModelCell value={text(`Models.${op}`)} inherit={inherited} models={models} label={`${t.ai.usesModel} ${op}`}
+                          error={errorOf(`Models.${op}`)} onChange={(v) => set(`Models.${op}`, v)} />
+                      ) : (
+                        <span className="font-mono text-xs">{model ?? '—'}</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <Select aria-label={`${t.ai.effort} ${op}`} className="w-44" value={text(key) ?? ''} onChange={(e) => set(key, e.target.value === '' ? null : e.target.value)}>
                         <option value="">{fmt(t.ai.inherit, { value: defaultEffort ?? t.ai.notSet })}</option>
@@ -427,6 +466,25 @@ function ModelsInner() {
 
       <Card title={t.ai.imageModels} subtitle={t.ai.testImageHint}>
         <div className="grid gap-5 md:grid-cols-2">{IMAGE_FIELDS.map(control)}</div>
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="text-[13px] font-medium">{t.ai.imageJobModels}</p>
+          <p className="mb-3 text-xs text-muted">{t.ai.imageJobModelsHint}</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            {IMAGE_OPERATIONS.filter((op) => fields.get(`Models.${op}`)).map((op) => (
+              <div key={op} className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[13px]">{(t.ai.operations as Record<string, string>)[op] ?? op}</p>
+                  <p className="font-mono text-xs text-muted">{op}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <ModelCell value={text(`Models.${op}`)} inherit={text('ImageModel')} models={models} label={`${t.ai.usesModel} ${op}`}
+                    error={errorOf(`Models.${op}`)} onChange={(v) => set(`Models.${op}`, v)} />
+                  <TestButton model={text(`Models.${op}`) ?? text('ImageModel')} kind="image" effort={null} tier={null} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </Card>
 
       <Card title={t.ai.safety} subtitle={t.ai.safetyHint}>

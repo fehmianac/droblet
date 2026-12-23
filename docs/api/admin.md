@@ -331,7 +331,8 @@ The group is not on `v1/admin/setting` (that page keeps `ai.Enabled`, the kill s
 | Field | Values |
 |---|---|
 | `TextModel`, `ImageModel` | model |
-| `FastTextModel` (optional), `FastTextOperations` | model; subset of `outfit, week_plan, packing, garment_draft, item_detection, item_match, palette_season, photo_check, reference_check` (default `photo_check,reference_check`) |
+| `FastTextModel` (optional), `FastTextOperations` | model; subset of `outfit, week_plan, packing, garment_draft, item_detection, item_match, palette_season, photo_check, reference_check, beauty_recognition` (default `photo_check,reference_check`) |
+| `Models.{operation}` (optional) | the job's own model, from the allow-list: one per text operation above and per image job `image_tryon, image_cleanup, image_look_cover, image_generation`. It wins over `FastTextModel` and the code's own fast choice (outfit import, beauty bag); unset = `TextModel` / `FastTextModel` / `ImageModel` as before. Shown as the "Model used" column of the operation table and "Model per image job" under the image models |
 | `ReasoningEffort.Default`, `ReasoningEffort.{operation}` (each of the 8 operations) | `none, minimal, low, medium, high, xhigh` (optional) |
 | `ServiceTier`; `ServiceTiers.{operation}`, `ServiceTiers.outfit_import` (the background import flow) | `auto, default, flex, priority` (optional) |
 | `VisionDetail.{operation}` (operations that send images) | `low, high, auto` (optional) |

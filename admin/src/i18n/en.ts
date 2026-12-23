@@ -1021,6 +1021,8 @@ export const en = {
     notInList: 'not in the list',
     range: '{min}–{max}',
     fastModelUnset: 'No fast model: every operation uses the text model.',
+    imageJobModels: 'Model per image job',
+    imageJobModelsHint: 'Empty = the image model above. Set only for a job that needs a different one.',
     limits: 'Daily AI limits per account',
     limitsHint: 'AI work that costs no credit, counted per account per UTC day; 0 = no limit. Over the limit the app answers ai_limit_reached.',
     limitFields: {
@@ -1071,6 +1073,11 @@ export const en = {
       palette_season: 'Colour analysis',
       photo_check: 'Photo check',
       reference_check: 'Outfit photo check',
+      beauty_recognition: 'Beauty bag recognition',
+      image_tryon: 'Try-on image',
+      image_cleanup: 'Garment cleanup',
+      image_look_cover: 'Look cover',
+      image_generation: 'Image generation (tests)',
     },
   },
   enums: {

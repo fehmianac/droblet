@@ -225,6 +225,48 @@ public class AiLatencyTests
         Assert.DoesNotContain("name=input_fidelity", handler.Bodies[3]);
     }
 
+    [Fact]
+    public void AiOptions_AJobsOwnModel_WinsOverTheFastAndGeneralModels()
+    {
+        var o = Options();
+        o.FastTextModel = "fast-model";
+        Assert.Equal("fast-model", o.ModelFor("photo_check"));
+        Assert.Equal("image-model", o.ImageModelFor("image_tryon"));
+
+        o.Models["photo_check"] = "own-photo";
+        o.Models["Outfit"] = " own-outfit ";
+        o.Models["image_tryon"] = "own-image";
+        o.Models["week_plan"] = "  "; // blank = unset
+        Assert.Equal("own-photo", o.ModelFor("photo_check"));
+        Assert.Equal("own-outfit", o.ModelFor("outfit"));
+        Assert.Equal("text-model", o.ModelFor("week_plan"));
+        Assert.Equal("own-image", o.ImageModelFor("image_tryon"));
+        Assert.Equal("image-model", o.ImageModelFor("image_cleanup"));
+    }
+
+    [Fact]
+    public async Task AJobsOwnModel_IsSent_ForChatAndImageCalls()
+    {
+        var chat = new FakeHandler(ChatAnswer);
+        var options = Options();
+        options.FastTextModel = "fast-model";
+        options.Models["photo_check"] = "own-photo";
+        var provider = new OpenAiProvider(new HttpClient(chat), Fixtures.Monitor(options), NullLogger<OpenAiProvider>.Instance);
+        await provider.InspectAsync(new ImageInput([1, 2, 3], "image/jpeg"), PhotoKind.Body, default);
+        Assert.Equal("own-photo", JsonNode.Parse(chat.Bodies[0])!["model"]!.GetValue<string>());
+
+        var webp = Convert.ToBase64String([.. "RIFF"u8, 0, 0, 0, 0, .. "WEBP"u8, 1]);
+        var image = new FakeHandler($$$"""{"data":[{"b64_json":"{{{webp}}}"}],"usage":{"input_tokens":700,"output_tokens":1500}}""");
+        options.Models["image_tryon"] = "own-image";
+        var imaging = new OpenAiProvider(new HttpClient(image), Fixtures.Monitor(options), NullLogger<OpenAiProvider>.Instance);
+        var photo = new ImageInput([0xFF, 0xD8, 0xFF], "image/jpeg");
+        await imaging.RenderAsync(photo, [photo], default);
+        await imaging.CleanupItemAsync(photo, ItemCategoryHint.Top, null, default);
+        Assert.Contains("own-image", image.Bodies[0]);
+        Assert.Contains("image-model", image.Bodies[1]);
+        Assert.DoesNotContain("own-image", image.Bodies[1]);
+    }
+
     /// <summary>Answers 400 invalid_input_fidelity_model to a request carrying input_fidelity (gpt-image-2.5-flare), else the image.</summary>
     private sealed class NoFidelityHandler(string body) : HttpMessageHandler
     {

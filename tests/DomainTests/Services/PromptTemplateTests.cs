@@ -69,6 +69,14 @@ public class AiModelSettingsCatalogTests
             Assert.Contains(SettingsCatalog.AiModels.Fields, f => f.Key == $"ReasoningEffort.{operation}" && f.Nullable);
     }
 
+    [Fact]
+    public void EveryJob_CanHaveAModelOfItsOwn_Unset_ByDefault()
+    {
+        foreach (var operation in SettingsCatalog.AiTextOperations.Concat(SettingsCatalog.AiImageOperations))
+            Assert.Contains(SettingsCatalog.AiModels.Fields, f => f.Key == $"Models.{operation}" && f.Nullable && f.Type == SettingFieldType.Model);
+        Assert.Contains("beauty_recognition", SettingsCatalog.AiTextOperations);
+    }
+
     [Theory]
     [InlineData("TextModel", "\"gpt-6.1-sol\"", null)]
     [InlineData("TextModel", "\"ft:gpt-5-mini:org::abc\"", null)]
