@@ -88,6 +88,10 @@ internal static class SegmentCheckCommand
 
         var products = (await repository.GetAllAsync<CatalogProductEntity>(CatalogProductEntity.GetPk(), ct)).ToDictionary(p => p.Id, StringComparer.Ordinal);
         IEnumerable<CatalogProductEntity> Known(IEnumerable<string> ids) => ids.Where(products.ContainsKey).Select(id => products[id]);
+        // "id (segment · category · bag type)": what made the product a mismatch.
+        string Describe(IEnumerable<string> ids) => string.Join(", ", ids.Select(id => products.TryGetValue(id, out var p)
+            ? $"{id} ({p.Segment.ToString().ToLowerInvariant()} · {p.Category.ToString().ToLowerInvariant()}{(p.Category == ProductCategory.Bag ? $" · {p.BagType ?? "untyped"}" : "")})"
+            : id));
 
         var rows = new List<IReadOnlyList<string>>();
         var fixedCount = 0;
@@ -104,7 +108,7 @@ internal static class SegmentCheckCommand
                 state = (await repository.TransactWriteAsync([TransactWriteOperation.PutExisting(post)], ct)).Applied ? "products removed" : "not written";
                 fixedCount += state == "products removed" ? 1 : 0;
             }
-            rows.Add(["post", post.Id, post.Title.GetValueOrDefault("tr") ?? post.Title.Values.FirstOrDefault() ?? "", post.Segment?.ToString() ?? "all", string.Join(",", mismatched), state]);
+            rows.Add(["post", post.Id, post.Title.GetValueOrDefault("tr") ?? post.Title.Values.FirstOrDefault() ?? "", post.Segment?.ToString() ?? "all", Describe(mismatched), state]);
         }
 
         foreach (var story in (await repository.GetAllAsync<FeedStoryEntity>(FeedStoryEntity.GetPk(), ct)).Where(s => s.Published && !s.Retired && s.ProductId is not null))
@@ -120,7 +124,7 @@ internal static class SegmentCheckCommand
                 state = (await repository.TransactWriteAsync([TransactWriteOperation.PutExisting(story)], ct)).Applied ? "product removed" : "not written";
                 fixedCount += state == "product removed" ? 1 : 0;
             }
-            rows.Add(["story", story.Id, story.Headline.GetValueOrDefault("tr") ?? "", story.Segment?.ToString() ?? "all", string.Join(",", mismatched), state]);
+            rows.Add(["story", story.Id, story.Headline.GetValueOrDefault("tr") ?? "", story.Segment?.ToString() ?? "all", Describe(mismatched), state]);
         }
 
         foreach (var shared in (await repository.GetAllAsync<FeedUserPostEntity>(FeedUserPostEntity.GetPk(), ct)).Where(p => p.RemovedAt is null))
@@ -131,7 +135,7 @@ internal static class SegmentCheckCommand
                 continue;
             var mismatched = await LookSegmentCheck.MismatchesAsync(repository, look, owner.Segment, ct);
             if (mismatched.Count > 0)
-                rows.Add(["shared look", shared.Id, look.Name ?? "", SegmentPolicy.Of(owner.Segment).ToString(), string.Join(",", mismatched), "listed (the user's own)"]);
+                rows.Add(["shared look", shared.Id, look.Name ?? "", SegmentPolicy.Of(owner.Segment).ToString(), Describe(mismatched), "listed (the user's own)"]);
         }
 
         output.Line($"{rows.Count} item(s) show a product outside their segment{(fix ? $"; fixed {fixedCount}" : "")}");
