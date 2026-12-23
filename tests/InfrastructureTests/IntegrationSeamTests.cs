@@ -214,6 +214,22 @@ public class IntegrationSeamTests
         Assert.NotNull(await Read(_ => Image([1]), new CatalogOptions { ImageHosts = ["example.com"] })); // sub-domain of an allowed host
     }
 
+    [Fact]
+    public async Task ProductLookup_ReadImage_SendsAUserAgentAndAsksForFormatsTheModelTakes()
+    {
+        // Brand CDNs answer 403 without a User-Agent and may send AVIF without an Accept: try-on then failed as "source deleted".
+        var host = new WorkerTestHost();
+        await ProductAsync(host, "p1", ProductCategory.Shirt);
+        HttpRequestMessage? sent = null;
+        var (lookup, _) = Lookup(host, r => { sent = r; return Image([1]); });
+
+        Assert.NotNull(await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default));
+        Assert.NotEmpty(sent!.Headers.UserAgent);
+        var accept = sent.Headers.Accept.Select(a => a.MediaType).ToList();
+        Assert.Contains("image/jpeg", accept);
+        Assert.DoesNotContain("image/avif", accept);
+    }
+
     [Theory]
     [InlineData("https://cdn.example.com/a.webp", true)]
     [InlineData("http://cdn.example.com/a.webp", false)]
