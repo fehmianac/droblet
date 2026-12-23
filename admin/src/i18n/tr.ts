@@ -1022,6 +1022,8 @@ export const tr: Dict = {
     notInList: 'listede yok',
     range: '{min}–{max}',
     fastModelUnset: 'Hızlı model yok: her işlem metin modelini kullanır.',
+    imageJobModels: 'Görsel işlerine göre model',
+    imageJobModelsHint: 'Boş = yukarıdaki görsel modeli. Yalnızca farklı model isteyen iş için seç.',
     limits: 'Hesap başına günlük AI sınırları',
     limitsHint: 'Kredi harcamayan AI işleri, hesap başına UTC günü sayılır; 0 = sınır yok. Sınır aşılınca uygulama ai_limit_reached yanıtı alır.',
     limitFields: {
@@ -1072,6 +1074,11 @@ export const tr: Dict = {
       palette_season: 'Renk analizi',
       photo_check: 'Fotoğraf kontrolü',
       reference_check: 'Kombin fotoğrafı kontrolü',
+      beauty_recognition: 'Güzellik çantası tanıma',
+      image_tryon: 'Üzerimde gör görseli',
+      image_cleanup: 'Parça temizleme',
+      image_look_cover: 'Look kapağı',
+      image_generation: 'Görsel üretimi (testler)',
     },
   },
   enums: {

@@ -56,7 +56,7 @@ public static partial class SettingsCatalog
     public static readonly IReadOnlyList<string> AiTextOperations =
     [
         AiSchemas.Outfit, AiSchemas.WeekPlan, AiSchemas.Packing, AiSchemas.GarmentDraft, AiSchemas.ItemDetection, AiSchemas.ItemMatch,
-        AiSchemas.PaletteSeason, AiSchemas.PhotoCheck, AiSchemas.ReferenceCheck,
+        AiSchemas.PaletteSeason, AiSchemas.PhotoCheck, AiSchemas.ReferenceCheck, AiSchemas.BeautyRecognition,
     ];
 
     public static readonly IReadOnlyList<string> ReasoningEfforts = ["none", "minimal", "low", "medium", "high", "xhigh"];
@@ -65,8 +65,10 @@ public static partial class SettingsCatalog
     public static readonly IReadOnlyList<string> VisionDetails = ["low", "high", "auto"];
     /// <summary>The operations that send images (VisionDetail applies to them only).</summary>
     public static readonly IReadOnlyList<string> VisionOperations =
-        [AiSchemas.GarmentDraft, AiSchemas.ItemDetection, AiSchemas.ItemMatch, AiSchemas.PaletteSeason, AiSchemas.PhotoCheck];
+        [AiSchemas.GarmentDraft, AiSchemas.ItemDetection, AiSchemas.ItemMatch, AiSchemas.PaletteSeason, AiSchemas.PhotoCheck, AiSchemas.BeautyRecognition];
     public static readonly IReadOnlyList<string> ImageSizes = ["1024x1024", "1024x1536", "1536x1024", "auto"];
+    /// <summary>The image jobs a model of their own can be set for (Ai:Models:{operation}).</summary>
+    public static readonly IReadOnlyList<string> AiImageOperations = ["image_tryon", "image_cleanup", "image_look_cover", "image_generation"];
 
     /// <summary>One field per text operation: {prefix}.{operation} (e.g. ReasoningEffort.outfit).</summary>
     public static IEnumerable<SettingField> PerOperation(string prefix, Func<string, SettingField> field) =>
@@ -83,6 +85,9 @@ public static partial class SettingsCatalog
             new("FastTextModel", SettingFieldType.Model, Nullable: true),
             new("FastTextOperations", SettingFieldType.OperationList, Options: AiTextOperations),
             new("ImageModel", SettingFieldType.Model),
+            // A model per job (request 2026-12-23 §9); unset = TextModel / FastTextModel / ImageModel as before.
+            .. PerOperation("Models", key => new SettingField(key, SettingFieldType.Model, Nullable: true)),
+            .. AiImageOperations.Select(op => new SettingField($"Models.{op}", SettingFieldType.Model, Nullable: true)),
             new("ReasoningEffort.Default", SettingFieldType.Choice, Options: ReasoningEfforts, Nullable: true),
             .. PerOperation("ReasoningEffort", key => new SettingField(key, SettingFieldType.Choice, Options: ReasoningEfforts, Nullable: true)),
             new("ServiceTier", SettingFieldType.Choice, Options: ServiceTiers, Nullable: true),

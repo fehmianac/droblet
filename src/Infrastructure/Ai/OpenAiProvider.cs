@@ -364,12 +364,13 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
     public async Task<ImageInput> GenerateImageAsync(ImageGenerationRequest request, CancellationToken ct)
     {
         var settings = Require(o => o.ImageModel);
-        var body = OpenAiPayloads.ImageGenerationRequest(settings.ImageModel!, request);
+        var model = settings.ImageModelFor("image_generation")!;
+        var body = OpenAiPayloads.ImageGenerationRequest(model, request);
         using var message = new HttpRequestMessage(HttpMethod.Post, Url(settings, ImageGenerationPath))
         {
             Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
         };
-        var response = await SendAsync(message, settings, "image_generation", new CallInfo(settings.ImageModel, null, request.Size, request.Quality), ct);
+        var response = await SendAsync(message, settings, "image_generation", new CallInfo(model, null, request.Size, request.Quality), ct);
         return OpenAiPayloads.ParseImage(response);
     }
 
@@ -382,7 +383,9 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
     private async Task<string> ChatAsync(string system, string userText, IReadOnlyList<ImageInput> images, string schemaName, JsonObject schema,
         List<PromptOverride> used, CancellationToken ct, bool highDetail = false, bool fast = false)
     {
-        string ModelOf(AiOptions o) => fast && !string.IsNullOrWhiteSpace(o.FastTextModel) ? o.FastTextModel! : o.ModelFor(schemaName);
+        // A job's own model (Ai:Models:{op}) wins; then the code's fast choice; then Ai:FastTextOperations / TextModel.
+        string ModelOf(AiOptions o) =>
+            o.ModelOverride(schemaName) ?? (fast && !string.IsNullOrWhiteSpace(o.FastTextModel) ? o.FastTextModel! : o.ModelFor(schemaName));
         var settings = Require(ModelOf);
         var model = ModelOf(settings);
         var tuning = new ChatTuning(settings.EffortFor(schemaName), settings.TierFor(schemaName, AiCallContext.Current), settings.PromptCacheKey ? schemaName : null,
@@ -423,6 +426,7 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
     private async Task<ImageInput> EditImageAsync(string prompt, IReadOnlyList<ImageInput> images, ImageUse use, string? qualityOverride, string operation, CancellationToken ct)
     {
         var settings = Require(o => o.ImageModel);
+        var model = settings.ImageModelFor(operation)!; // Ai:Models:{operation} or Ai:ImageModel
         var (size, quality) = settings.ImageFor(use, qualityOverride);
         var fidelity = use == ImageUse.TryOn ? settings.Image.TryOnInputFidelity : null;
         try
@@ -434,7 +438,7 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
             // Some image models (gpt-image-2.5-flare) refuse input_fidelity outright (400, not billed): every try-on failed
             // while the setting was on. Send it once more without the field; the setting should be cleared for that model.
             logger.LogWarning("OpenAI {Operation}: model {Model} does not take input_fidelity; sent again without it (clear Ai:Image:TryOnInputFidelity)",
-                operation, settings.ImageModel);
+                operation, model);
             return await SendEditAsync(null);
         }
 
@@ -442,9 +446,9 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, Url(settings, ImageEditPath))
             {
-                Content = OpenAiPayloads.ImageEditRequest(settings.ImageModel!, prompt, size, images, quality, inputFidelity),
+                Content = OpenAiPayloads.ImageEditRequest(model, prompt, size, images, quality, inputFidelity),
             };
-            var response = await SendAsync(request, settings, operation, new CallInfo(settings.ImageModel, null, size, quality ?? "default", images.Sum(i => (long)i.Data.Length)), ct);
+            var response = await SendAsync(request, settings, operation, new CallInfo(model, null, size, quality ?? "default", images.Sum(i => (long)i.Data.Length)), ct);
             return OpenAiPayloads.ParseImage(response);
         }
     }
