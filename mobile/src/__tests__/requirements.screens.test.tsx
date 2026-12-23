@@ -49,12 +49,12 @@ beforeEach(async () => {
   await i18n.changeLanguage('en');
 });
 
-describe('Onboarding 2 / 4 — every consent on one screen (owner decision 1)', () => {
+describe('Onboarding 3 / 5 — every consent on one screen (owner decision 1)', () => {
   it('shows all seven consents unticked with a summary each; "Accept all" records every one and continues to 04', async () => {
     resetConsentFixtures({ granted: [], undecided: [...CONSENT_TYPES] });
     await open('/consents', 'pending');
     await waitFor(() => expect(screen.getByTestId('onboarding.consents')).toBeTruthy(), WAIT);
-    expect(screen.getByText('2 / 4')).toBeTruthy();
+    expect(screen.getByText('3 / 5')).toBeTruthy();
     for (const type of CONSENT_TYPES) expect(screen.getByTestId(`consent.check.${type}`)).not.toBeChecked();
     expect(screen.getByText('Face photo and “See it on me”')).toBeTruthy();
     expect(screen.getByText('To create images of you from your face and the body type you choose, when you have no full-length photo.')).toBeTruthy();

@@ -83,7 +83,7 @@ export type FeedPostPageWire = { items: FeedPostWire[]; pageToken: string | null
 /** `FeedStoryDto` — GET v1/content/feed/story. */
 export type FeedStoryWire = {
   id: string;
-  author: { name: string; imageUrl: string | null };
+  author: { name: string; imageUrl: string | null; brandId?: string | null; group?: string };
   imageUrl: string | null;
   headline: string;
   product: ProductWire | null;
@@ -141,7 +141,13 @@ export function toFeedPostPage(wire: FeedPostPageWire): FeedPostPage {
 export function toEditorStory(wire: FeedStoryWire): EditorStory {
   return {
     id: wire.id,
-    author: { name: wire.author.name, imageUrl: wire.author.imageUrl ?? null },
+    author: {
+      name: wire.author.name,
+      imageUrl: wire.author.imageUrl ?? null,
+      brandId: wire.author.brandId ?? null,
+      // A backend from before the brand circles: every story is its own circle, as it was.
+      group: wire.author.group || wire.author.brandId || `story:${wire.id}`,
+    },
     imageUrl: wire.imageUrl ?? null,
     headline: wire.headline,
     product: wire.product ? toProductSummary(wire.product) : null,

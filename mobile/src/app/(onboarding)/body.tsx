@@ -197,7 +197,7 @@ export default function BodyScreen() {
   return (
     <Screen>
       <KeyboardAvoider>
-        <StepHeader step={3} total={4} onSkip={skip} skipTestID="body.skip" />
+        <StepHeader step={4} total={5} onSkip={skip} skipTestID="body.skip" />
         <ScrollView className="flex-1" contentContainerClassName="gap-3.5 px-6 pb-6 pt-[18px]" keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
           <View className="gap-2">
             <Text variant="display" className="text-[32px] leading-[34px]">

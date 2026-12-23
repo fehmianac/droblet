@@ -167,6 +167,7 @@
       "loading": "Gönderi yükleniyor",
       "backToFeed": "Akışa dön",
       "pieceZoomA11y": "{{name}}, parça fotoğrafı"
-    }
+    },
+    "storyGroupA11y": "{{name}}, {{count}} hikâye"
   }
 }

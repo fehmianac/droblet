@@ -368,4 +368,24 @@ describe('Keşfet and the style store (20–24b, fixtures, EN)', () => {
     await fireEvent.press(screen.getByText('Explore products'));
     await waitFor(() => expect(screen.getByLabelText('Search the store')).toBeTruthy(), WAIT);
   });
+
+  it('Markalarım (request 2026-12-23 §2): the product card follows the brand, the Profil screen lists it first and unfollows', async () => {
+    const [brand] = storeFixtures.brands();
+    await open('/my-brands');
+    await waitFor(() => expect(screen.getByText('FOLLOWING · 0')).toBeTruthy(), WAIT);
+    expect(screen.getByText('No brands yet. The feed shows every brand alike.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId(`brands.toggle.${brand!.id}`));
+    await waitFor(() => expect(screen.getByText('FOLLOWING · 1')).toBeTruthy(), WAIT);
+    expect(within(screen.getByTestId('brands.followed')).getByText(brand!.name)).toBeTruthy();
+    expect(screen.getByTestId(`brands.toggle.${brand!.id}`).props.accessibilityLabel).toBe(`Stop following ${brand!.name}`);
+    await waitFor(() => expect(storeFixtures.brandFollows().brandIds).toEqual([brand!.id]), WAIT);
+
+    await fireEvent.press(screen.getByTestId(`brands.toggle.${brand!.id}`));
+    await waitFor(() => expect(screen.getByText('FOLLOWING · 0')).toBeTruthy(), WAIT);
+    await waitFor(() => expect(storeFixtures.brandFollows().brandIds).toEqual([]), WAIT);
+
+    await fireEvent.changeText(screen.getByTestId('brands.search'), 'zzzz-no-brand');
+    expect(screen.getByText('No brand by that name.')).toBeTruthy();
+  });
+
 });

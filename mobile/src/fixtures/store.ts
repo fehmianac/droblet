@@ -3,6 +3,7 @@ import {
   ONE_SIZE,
   type AddCartLinesRequest,
   type Brand,
+  type BrandFollows,
   type Cart,
   type CartGroup,
   type CatalogColor,
@@ -265,6 +266,7 @@ type State = {
   cart: CartRow[];
   watch: Map<string, { alertEnabled: boolean; source: WatchlistEntry['source']; previousPrice: Money | null }>;
   favorites: Set<string>;
+  brandFollows: string[];
   wardrobeAdds: string[];
 };
 
@@ -281,6 +283,7 @@ function initialState(): State {
       ['prod_009', { alertEnabled: false, source: { kind: 'manual' }, previousPrice: null }],
     ]),
     favorites: new Set<string>(),
+    brandFollows: [],
     wardrobeAdds: [],
   };
 }
@@ -337,7 +340,14 @@ export const storeFixtures = {
   edit: (): WeeklyEditSummary => currentEdit(),
   creators: (): CreatorCard[] => creatorsFixture,
   series: (): SeriesOutfit[] => [],
-  brands: (): Brand[] => brandsFixture,
+  brands: (): Brand[] => brandsFixture.map((b) => ({ ...b, followed: state.brandFollows.includes(b.id) })),
+  brandFollows: (): BrandFollows => ({ brandIds: [...state.brandFollows] }),
+  setBrandFollows: (brandIds: string[]): void => {
+    state.brandFollows = [...new Set(brandIds)];
+  },
+  setBrandFollow: (brandId: string, follow: boolean): void => {
+    state.brandFollows = follow ? [...state.brandFollows.filter((b) => b !== brandId), brandId] : state.brandFollows.filter((b) => b !== brandId);
+  },
   colors: (segment: 'women' | 'men' = 'women'): CatalogColorOption[] => colorFacets(segmentCatalogue(segment)),
 
   products: (query: ProductQuery, pageToken: string | null, segment: 'women' | 'men' = 'women'): ProductPage =>

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import * as profileApi from '@/api/profile';
+import { storeFixtures } from '@/fixtures/store';
 import { onboardingStore } from '@/auth/onboarding';
 import i18n from '@/i18n';
 
@@ -61,7 +62,7 @@ describe('03 Stil profili', () => {
   it('shows the step (no segment cards: 03a asks it), and locks the other tags once three are chosen', async () => {
     await open('/style');
     await waitFor(() => expect(screen.getByText("Let's get to know you")).toBeTruthy(), WAIT);
-    expect(screen.getByText('1 / 4')).toBeTruthy();
+    expect(screen.getByText('1 / 5')).toBeTruthy();
     expect(screen.queryByText('WHO ARE YOU SHOPPING FOR?')).toBeNull();
     expect(screen.queryByLabelText('Men, Soon')).toBeNull();
     expect(screen.getByTestId('style.tags.women')).toBeTruthy();
@@ -78,7 +79,7 @@ describe('03 Stil profili', () => {
     await waitFor(() => expect(screen.getByTestId('style.continue').props.accessibilityState).toMatchObject({ disabled: false }), WAIT);
   });
 
-  it('"Skip" (UX turu 2 · 11b) moves on to the consents without tags; only the segment is kept', async () => {
+  it('"Skip" (UX turu 2 · 11b) moves on to the brand step without tags; only the segment is kept', async () => {
     const save = jest.fn();
     const real = profileApi.useSaveStyleProfile;
     const spy = jest.spyOn(profileApi, 'useSaveStyleProfile').mockImplementation(() => ({ ...real(), save }));
@@ -86,9 +87,26 @@ describe('03 Stil profili', () => {
     await waitFor(() => expect(screen.getByText("Let's get to know you")).toBeTruthy(), WAIT);
     expect(screen.getByTestId('style.continue').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(screen.getByTestId('style.skip'));
-    await waitFor(() => expect(screen).toHavePathname('/consents'), WAIT);
+    await waitFor(() => expect(screen).toHavePathname('/brand-pick'), WAIT);
     expect(save).toHaveBeenCalledWith({ segment: 'women', styleTags: [], budget: 'mixed', baseVersion: 0 });
     spy.mockRestore();
+  });
+});
+
+describe('03b Markaların (request 2026-12-23 §2.1)', () => {
+  it('lists the brands, counts the picks, writes them on "Continue" and moves on to the consents; "Skip" writes nothing', async () => {
+    await open('/brand-pick');
+    await waitFor(() => expect(screen.getByText('Brands you love')).toBeTruthy(), WAIT);
+    expect(screen.getByText('2 / 5')).toBeTruthy();
+    expect(screen.getByTestId('brandPick.continue')).toHaveTextContent('Not now');
+    const [first] = storeFixtures.brands();
+    await waitFor(() => expect(screen.getByTestId(`brandPick.brand.${first!.id}`)).toBeTruthy(), WAIT);
+    await fireEvent.press(screen.getByTestId(`brandPick.brand.${first!.id}`));
+    expect(screen.getByText('1 selected')).toBeTruthy();
+    expect(screen.getByTestId(`brandPick.brand.${first!.id}`).props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByTestId('brandPick.continue'));
+    await waitFor(() => expect(screen).toHavePathname('/consents'), WAIT);
+    await waitFor(() => expect(storeFixtures.brandFollows().brandIds).toEqual([first!.id]), WAIT);
   });
 });
 
@@ -96,7 +114,7 @@ describe('04 Beden ve fotoğraf', () => {
   it('has the three fields in a row, four photo slots, the privacy note and "Skip"', async () => {
     await open('/body');
     await waitFor(() => expect(screen.getByText("Let's see outfits on you")).toBeTruthy(), WAIT);
-    expect(screen.getByText('3 / 4')).toBeTruthy();
+    expect(screen.getByText('4 / 5')).toBeTruthy();
     expect(screen.getByTestId('body.height')).toBeTruthy();
     expect(screen.getByTestId('body.weight')).toBeTruthy();
     expect(screen.getAllByLabelText('Add full-length photo')).toHaveLength(3);
@@ -144,7 +162,7 @@ describe('04b İlk 5 parça', () => {
   it('counts the selection in the bottom bar and continues without a minimum: 04d Bildirim izni, then Bugün (not the paywall)', async () => {
     await open('/first-items');
     await waitFor(() => expect(screen.getByText('Which of these are in your wardrobe?')).toBeTruthy(), WAIT);
-    expect(screen.getByText('4 / 4')).toBeTruthy();
+    expect(screen.getByText('5 / 5')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('Shoot your own piece')).toBeTruthy(), WAIT);
     expect(screen.getByText('See the full ready-made library')).toBeTruthy();
     // The library sends no pictures (imageUrl: null): every tile draws its category glyph on the piece's colour.

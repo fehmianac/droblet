@@ -241,7 +241,7 @@ function buildStories(now: number): EditorStory[] {
   const at = (h: number) => new Date(now - h * HOUR).toISOString();
   const story = (id: string, name: string, headline: string, productId: string | null, hoursAgo: number): EditorStory => ({
     id,
-    author: { name, imageUrl: null },
+    author: { name, imageUrl: null, brandId: null, group: `name:${name}` },
     imageUrl: showcaseImage(STORY_IMAGES[id]) ?? `fixture://feed/story/${id}`,
     headline,
     product: productId ? product(productId) : null,

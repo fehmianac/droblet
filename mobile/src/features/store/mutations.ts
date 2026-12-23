@@ -9,6 +9,8 @@ import { toast } from '@/components/ui/toast';
 import type {
   AddCartLinesRequest,
   AddItemFromProductRequest,
+  Brand,
+  BrandFollows,
   Cart,
   CheckoutResponse,
   CreateLookRequest,
@@ -16,6 +18,8 @@ import type {
   ProductSize,
   ProductSummary,
   RemoveCartLineRequest,
+  SetBrandFollowRequest,
+  SetBrandFollowsRequest,
   SetFavoriteRequest,
   SetWatchRequest,
   StoreLookRef,
@@ -52,6 +56,8 @@ export const storeMutationKeys = {
   addCartLines: ['tenant', 'cart', 'line', 'add'] as const,
   removeCartLine: ['tenant', 'cart', 'line', 'remove'] as const,
   setWatch: ['tenant', 'watchlist', 'set'] as const,
+  setBrandFollow: ['tenant', 'brand-follow', 'set-one'] as const,
+  setBrandFollows: ['tenant', 'brand-follow', 'set'] as const,
 };
 
 /** Queued variables keep the product next to the wire fields so the optimistic cart can be rebuilt. */
@@ -90,6 +96,48 @@ export function registerStoreMutations(client: QueryClient): void {
       });
     },
     onError: () => void client.invalidateQueries({ queryKey: storeKeys.favorites }),
+  });
+
+  // Markalarım: the follow mark is optimistic on both the id list and the brand list.
+  const markFollowed = (ids: string[]) => {
+    client.setQueryData<BrandFollows>(storeKeys.brandFollows, { brandIds: ids });
+    client.setQueryData<Brand[]>(storeKeys.brands, (prev) => prev?.map((b) => ({ ...b, followed: ids.includes(b.id) })));
+  };
+  const followedNow = () => client.getQueryData<BrandFollows>(storeKeys.brandFollows)?.brandIds ?? [];
+  const refetchFollows = () => {
+    void client.invalidateQueries({ queryKey: storeKeys.brandFollows });
+    void client.invalidateQueries({ queryKey: storeKeys.brands });
+  };
+  client.setMutationDefaults(storeMutationKeys.setBrandFollow, {
+    scope: TENANT_WRITE_SCOPE,
+    mutationFn: (vars: SetBrandFollowRequest) =>
+      fromSource(
+        'catalog',
+        () => storeFixtures.setBrandFollow(vars.brandId, vars.follow),
+        () => apiRequest<void>(`v1/tenant/brand-follow/${encodeURIComponent(vars.brandId)}`, { method: vars.follow ? 'PUT' : 'DELETE' }),
+      ),
+    onMutate: async (vars: SetBrandFollowRequest) => {
+      await client.cancelQueries({ queryKey: storeKeys.brandFollows });
+      const ids = followedNow().filter((id) => id !== vars.brandId);
+      markFollowed(vars.follow ? [...ids, vars.brandId] : ids);
+    },
+    onError: refetchFollows,
+  });
+  client.setMutationDefaults(storeMutationKeys.setBrandFollows, {
+    scope: TENANT_WRITE_SCOPE,
+    mutationFn: (vars: SetBrandFollowsRequest) =>
+      fromSource(
+        'catalog',
+        () => storeFixtures.setBrandFollows(vars.brandIds),
+        async () => {
+          await apiRequest<BrandFollows>('v1/tenant/brand-follow', { method: 'PUT', body: { brandIds: vars.brandIds } });
+        },
+      ),
+    onMutate: async (vars: SetBrandFollowsRequest) => {
+      await client.cancelQueries({ queryKey: storeKeys.brandFollows });
+      markFollowed(vars.brandIds);
+    },
+    onError: refetchFollows,
   });
 
   client.setMutationDefaults(storeMutationKeys.addItemFromProduct, {
@@ -231,6 +279,22 @@ export function useSetFavorite() {
     // 13b: the heart says what it did (the write is queued and optimistic).
     toast.success(t(favorite ? 'feedback.favorite.added' : 'feedback.favorite.removed'), { icon: favorite ? 'heartFilled' : 'heart', testID: 'toast-favorite' });
   };
+}
+
+/** "Markayı takip et" / "Takibi bırak" (product card, Markalarım). Queued, optimistic. */
+export function useSetBrandFollow() {
+  const { t } = useTranslation();
+  const m = useMutation<void, unknown, SetBrandFollowRequest>({ mutationKey: storeMutationKeys.setBrandFollow });
+  return (brandId: string, follow: boolean, brandName: string) => {
+    m.mutate({ brandId, follow, clientMutationId: newClientMutation().clientMutationId });
+    toast.success(t(follow ? 'brands.followed' : 'brands.unfollowed', { brand: brandName }), { testID: 'toast-brand-follow' });
+  };
+}
+
+/** The onboarding brand step: replaces the list in one write. Queued, optimistic. */
+export function useSetBrandFollows() {
+  const m = useMutation<void, unknown, SetBrandFollowsRequest>({ mutationKey: storeMutationKeys.setBrandFollows });
+  return (brandIds: string[]) => m.mutate({ brandIds, clientMutationId: newClientMutation().clientMutationId });
 }
 
 export function useAddItemFromProduct() {

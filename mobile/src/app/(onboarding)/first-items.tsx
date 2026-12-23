@@ -128,7 +128,7 @@ export default function FirstItemsScreen() {
 
   return (
     <Screen>
-      <StepHeader step={4} total={4} />
+      <StepHeader step={5} total={5} />
       <View className="gap-2 px-6 pt-3.5">
         <Text variant="eyebrow">{t('firstItems.eyebrow')}</Text>
         <Text variant="display" className="text-[29px] leading-[31px]">
