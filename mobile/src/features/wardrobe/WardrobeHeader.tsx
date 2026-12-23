@@ -8,9 +8,9 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 
-export type WardrobeView = 'items' | 'looks' | 'trips';
+export type WardrobeView = 'items' | 'beauty' | 'looks' | 'trips';
 
-const HREF = { items: '/wardrobe', looks: '/wardrobe/looks', trips: '/wardrobe/trips' } as const;
+const HREF = { items: '/wardrobe', beauty: '/wardrobe/beauty', looks: '/wardrobe/looks', trips: '/wardrobe/trips' } as const;
 
 type Props = {
   current: WardrobeView;
@@ -29,7 +29,7 @@ type Props = {
 };
 
 /**
- * Shared top of the three Gardırop sub-views (Parçalar / Looklar / Bavullar — one tab, not three):
+ * Shared top of the Gardırop sub-views (Parçalar / Güzellik / Looklar / Bavullar — one tab, not four):
  * logo row + actions, eyebrow + count headline, and the segment switch.
  */
 export function WardrobeHeader({ current, eyebrow, title, titleLoading, actions, titleAccessory, children }: Props) {
@@ -66,6 +66,8 @@ export function WardrobeHeader({ current, eyebrow, title, titleLoading, actions,
         }}
         segments={[
           { value: 'items', label: t('wardrobe.segmentItems') },
+          // Request 2026-12-23 §4 (canvas 10g): the beauty bag, apart from the pieces.
+          { value: 'beauty', label: t('wardrobe.segmentBeauty') },
           { value: 'looks', label: t('wardrobe.segmentLooks') },
           { value: 'trips', label: t('wardrobe.segmentTrips') },
         ]}
