@@ -373,5 +373,22 @@
       "shareFailed": "Couldn't share. Try again.",
       "removeFailed": "Couldn't remove it from the feed. Try again."
     }
+  },
+  "lookShare": {
+    "title": "Share as a picture",
+    "story": "Story · 9:16",
+    "post": "Post · 4:5",
+    "formatA11y": "Picture format",
+    "share": "Share",
+    "save": "Save to photos",
+    "copyLink": "Copy link",
+    "productsLine": "See the products · link in caption",
+    "productsLink": "See the products: {{url}}",
+    "linkHint": "On Instagram, paste the link into your story or caption.",
+    "linkCopied": "Product link copied",
+    "saved": "Saved to your photos",
+    "permissionDenied": "Saving needs permission to add to your photos.",
+    "openSettings": "Settings",
+    "failed": "The picture could not be made. Try again."
   }
 }
