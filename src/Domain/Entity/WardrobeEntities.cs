@@ -156,6 +156,12 @@ public class LibraryItemEntity : IEntity
     [JsonPropertyName("retired")] public bool Retired { get; set; }
     // Who the piece is for (women | men | unisex). Rows from before the men launch have none = women.
     [JsonPropertyName("segment")] public CatalogSegment Segment { get; set; }
+    /// <summary>
+    /// The bag's sub-type id (SubcategoryCatalog: backpack, laptop-bag, luggage, handbag …) — bags only, null = not known yet.
+    /// Set from the image by recognition, not by the CSV. A men's account sees a bag only when this is a men's bag type
+    /// (SegmentPolicy.MenBagTypes); an unknown type is hidden there, even when the bag is unisex.
+    /// </summary>
+    [JsonPropertyName("bagType")] public string? BagType { get; set; }
 
     public static string GetPk() => "library#item";
     public static string GetSk(string id) => id;

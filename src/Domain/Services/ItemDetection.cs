@@ -71,6 +71,9 @@ public static class SubcategoryCatalog
         E("bow-tie", ItemCategory.Accessory, M, "Papyon", "Bow tie"), E("pocket-square", ItemCategory.Accessory, M, "Cep mendili", "Pocket square"),
         E("cufflinks", ItemCategory.Accessory, M, "Kol düğmesi", "Cufflinks"), E("suspenders", ItemCategory.Accessory, M, "Pantolon askısı", "Suspenders"),
         E("swim-shorts", ItemCategory.Beachwear, M, "Deniz şortu", "Swim shorts"),
+
+        // The bags a men's account is shown (SegmentPolicy.MenBagTypes, request 2026-12-23).
+        E("laptop-bag", ItemCategory.Bag, U, "Laptop çantası", "Laptop bag"), E("luggage", ItemCategory.Bag, U, "Valiz", "Luggage"),
     ];
 
     private static readonly HashSet<string> JewelleryIds = ["ring", "necklace", "earrings", "bracelet", "brooch", "anklet", "cufflinks"];
