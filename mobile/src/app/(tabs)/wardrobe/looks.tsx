@@ -64,6 +64,12 @@ function LookTile({ look, itemsById, onToggleFavorite }: { look: Look; itemsById
             </View>
           ) : null}
         </View>
+        {/* Request 2026-12-23 §6.1: the piece count under the name (the occasion is the tag on the image). */}
+        {!look.inspiration && look.slots.length > 0 ? (
+          <Text variant="caption" tone="muted" className="-mt-1.5" testID={`looks.tile.${look.id}.pieces`}>
+            {t('product.piecesCount', { count: look.slots.length })}
+          </Text>
+        ) : null}
       </Pressable>
       {/* 32 pt paper circle on the image (canvas); the touch target is widened to 44 with hitSlop. */}
       <Pressable
