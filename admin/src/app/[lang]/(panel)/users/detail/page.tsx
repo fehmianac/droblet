@@ -257,6 +257,20 @@ function UserDetailInner() {
               </dl>
             </Card>
             {u.teen && <TeenCard teen={u.teen} />}
+            <Card title={t.userDetail.followedBrands}>
+              {(u.followedBrands ?? []).length === 0 ? (
+                <p className="text-sm text-muted">{t.userDetail.noFollowedBrands}</p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {(u.followedBrands ?? []).map((b) => (
+                    <li key={b.id} title={dateTime(b.followedAt)} className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-sm">
+                      {b.name}
+                      {b.retired && <Badge>{t.userDetail.brandRetired}</Badge>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
             <Card title={t.userDetail.devices} padded={u.devices.length === 0}>
               {u.devices.length === 0 ? (
                 <p className="text-sm text-muted">{t.userDetail.noDevices}</p>

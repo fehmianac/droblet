@@ -343,6 +343,8 @@ export interface AppUserDetail extends AppUserSummary {
   devices: { deviceId: string; platform: string | null; updatedAt: string; pushEnabled: boolean }[];
   /** A test account: its shared looks are kept out of real users' feeds. */
   isTest: boolean;
+  /** The brands the user follows, newest first; `retired` = off the catalog. */
+  followedBrands?: { id: string; name: string; followedAt: string; retired: boolean }[] | null;
 }
 
 export type ReportStatus = 'open' | 'resolved';

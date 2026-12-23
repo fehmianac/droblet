@@ -23,6 +23,7 @@ public sealed class AdminAppUserService(
     IAccountDeletionService deletion,
     IAuditLog audit,
     ITeenService teens,
+    ICatalogService catalog,
     IOptionsMonitor<EntitlementOptions> entitlementOptions,
     TimeProvider timeProvider,
     ILogger<AdminAppUserService> logger) : IAdminAppUserService
@@ -109,7 +110,22 @@ public sealed class AdminAppUserService(
             devices.OrderByDescending(d => d.UpdatedAt).Select(d => new AdminAppUserDevice(d.DeviceId, d.Platform, d.UpdatedAt, !string.IsNullOrEmpty(d.PushToken))).ToList(),
             user.AgeBand ?? (user.AgeConfirmedAt is null ? null : AgeBand.Adult),
             await teens.AdminAsync(user.TenantId, ct),
-            tenant?.IsTest ?? false);
+            tenant?.IsTest ?? false,
+            await FollowedBrandsAsync(user.TenantId, ct));
+    }
+
+    private async Task<IReadOnlyList<AdminAppUserFollowedBrand>> FollowedBrandsAsync(string tenantId, CancellationToken ct)
+    {
+        var rows = await repository.GetAllAsync<BrandFollowEntity>(BrandFollowEntity.GetPk(tenantId), ct);
+        if (rows.Count == 0)
+            return [];
+        var brands = (await catalog.GetBrandsAsync(ct)).ToDictionary(b => b.Id, StringComparer.Ordinal);
+        return rows
+            .OrderByDescending(r => r.FollowedAt).ThenBy(r => r.BrandId, StringComparer.Ordinal)
+            .Select(r => brands.TryGetValue(r.BrandId, out var b)
+                ? new AdminAppUserFollowedBrand(r.BrandId, b.Name, r.FollowedAt, b.Retired)
+                : new AdminAppUserFollowedBrand(r.BrandId, r.BrandId, r.FollowedAt, true))
+            .ToList();
     }
 
     public async Task<AdminAppUserDetailDto?> SuspendAsync(AdminUserEntity actor, string userId, string reason, string? ip, CancellationToken ct)
