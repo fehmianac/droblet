@@ -29,7 +29,8 @@ public sealed class CatalogProductLookup(
         if (string.IsNullOrWhiteSpace(productId))
             return null;
         var product = await catalog.GetProductAsync(productId, ct);
-        if (product is null)
+        // A beauty product has no wardrobe category: it is never a piece (try-on, look, "add to wardrobe", purchase prompt).
+        if (product is null || CatalogRules.IsBeauty(product.Category))
             return null;
 
         var language = await requestLanguage.GetAsync(ct);

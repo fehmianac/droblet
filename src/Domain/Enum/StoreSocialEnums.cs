@@ -7,6 +7,8 @@ public enum ProductCategory
 {
     Tshirt, Shirt, Blouse, Knitwear, Sweatshirt, Jacket, Coat, Trousers, Jeans, Skirt, Shorts, Dress,
     Shoes, Bag, Accessory, Swimwear, Skiwear, Activewear,
+    // Beauty (request 2026-12-23 §4): never an outfit piece (CatalogRules.IsBeauty). Nail polish is makeup.
+    Makeup, Skincare, Fragrance, Haircare, Bodycare,
 }
 
 /// <summary>Outfit position a catalog category fills (screen 23: Üst, Alt, Dış giyim, Ayakkabı, Çanta).</summary>

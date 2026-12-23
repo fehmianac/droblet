@@ -254,6 +254,10 @@ public sealed class CatalogService(
             Segment = input.Segment ?? existing?.Segment ?? CatalogSegment.Women,
             // Only meaningful without a size list; a product that gets sizes loses the flag.
             SizesOnBrandSite = (input.Sizes ?? []).Count == 0 && (input.SizesOnBrandSite ?? existing?.SizesOnBrandSite ?? false),
+            // Set by recognition, never by the panel or the CSV: kept across edits.
+            BagType = existing?.BagType,
+            Volume = CatalogRules.IsBeauty(input.Category) ? NullIfEmpty(input.Volume) : null,
+            Shade = CatalogRules.IsBeauty(input.Category) ? NullIfEmpty(input.Shade) : null,
             CreatedAt = existing?.CreatedAt ?? now,
             UpdatedAt = now,
         };

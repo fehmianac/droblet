@@ -41,7 +41,7 @@ public class GetProducts : IEndpoint
         var pageSize = Math.Clamp(limit ?? settings.PageSize, 1, settings.MaxPageSize);
         var segment = await repository.UserSegmentAsync(apiContext.TenantId, cancellationToken);
         var query = new CatalogQuery(categoryValue, PriceBand: bandValue, Sort: sortValue ?? ProductSort.Newest, Segment: segment);
-        var matching = (await catalog.GetProductsAsync(cancellationToken)).Where(p => CatalogRules.MatchesPalette(p, tones.Flattering, tones.Avoid));
+        var matching = (await catalog.GetProductsAsync(cancellationToken)).Where(p => !CatalogRules.IsBeauty(p.Category) && CatalogRules.MatchesPalette(p, tones.Flattering, tones.Avoid));
         var page = CatalogRules.Query(matching, query, pageToken, pageSize);
 
         var items = new List<ProductDto>(page.Items.Count);

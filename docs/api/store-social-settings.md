@@ -26,7 +26,7 @@ Not in this document: wardrobe items, looks, today/plan/calendar, stylist/trips,
 | Enum | Values |
 |---|---|
 | `priceBand` | `highStreet`, `luxuryTouch` |
-| `category` | `tshirt`, `shirt`, `blouse`, `knitwear`, `sweatshirt`, `jacket`, `coat`, `trousers`, `jeans`, `skirt`, `shorts`, `dress`, `shoes`, `bag`, `accessory`, `swimwear`, `skiwear`, `activewear` |
+| `category` | `tshirt`, `shirt`, `blouse`, `knitwear`, `sweatshirt`, `jacket`, `coat`, `trousers`, `jeans`, `skirt`, `shorts`, `dress`, `shoes`, `bag`, `accessory`, `swimwear`, `skiwear`, `activewear`; beauty: `makeup`, `skincare`, `fragrance`, `haircare`, `bodycare` — listed only when `category` asks for one of them (the Güzellik section), never an outfit piece; a beauty product carries `volume` ("50 ml") and, for makeup, `shade` (the brand's shade name; `colors` holds the nearest palette colour) |
 | `slot` (catalog products, `complete`) | `top`, `bottom`, `outerwear`, `shoes`, `bag`, `onePiece`, `accessory` |
 | look piece `slot` (`SocialLookDto.pieces[].slot`) | the wardrobe `OutfitSlot`: `top`, `bottom`, `outerwear`, `shoes`, `bagAccessory` |
 | wardrobe item `category` (match items, `people/{handle}/item`) | the wardrobe `ItemCategory`: `top`, `bottom`, `dress`, `outerwear`, `shoes`, `bag`, `accessory`, `beachwear`, `skiwear` |

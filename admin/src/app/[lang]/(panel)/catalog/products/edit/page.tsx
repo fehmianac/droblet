@@ -13,6 +13,7 @@ import {
   CATALOG_SEGMENTS,
   PRICE_BANDS,
   PRODUCT_CATEGORIES,
+  isBeauty,
   type AdminBrand,
   type AdminProduct,
   type AffiliateSource,
@@ -38,6 +39,8 @@ interface Form {
   affiliateSource: AffiliateSource | '';
   retired: boolean;
   segment: CatalogSegment;
+  volume: string;
+  shade: string;
 }
 
 const blank: Form = {
@@ -55,6 +58,8 @@ const blank: Form = {
   affiliateSource: '',
   retired: false,
   segment: 'women',
+  volume: '',
+  shade: '',
 };
 
 function toForm(p: AdminProduct): Form {
@@ -73,6 +78,8 @@ function toForm(p: AdminProduct): Form {
     affiliateSource: p.affiliateSource,
     retired: p.retired,
     segment: p.segment ?? 'women',
+    volume: p.volume ?? '',
+    shade: p.shade ?? '',
   };
 }
 
@@ -117,6 +124,8 @@ function ProductForm() {
         affiliateSource: form.affiliateSource || null,
         retired: form.retired,
         segment: form.segment,
+        volume: isBeauty(form.category) ? form.volume.trim() || null : null,
+        shade: isBeauty(form.category) ? form.shade.trim() || null : null,
       });
       if (result.priceDropped) toast.info(fmt(t.productForm.priceDropped, { count: result.watchersFlagged }));
       toast.success(result.created ? t.productForm.created : t.common.saved);
@@ -229,6 +238,16 @@ function ProductForm() {
               <Field label={t.productForm.sizes} htmlFor="p-sizes" hint={t.productForm.sizesHint} error={errors.sizes}>
                 <Input id="p-sizes" value={form.sizes} onChange={(e) => set('sizes', e.target.value)} />
               </Field>
+              {isBeauty(form.category) && (
+                <>
+                  <Field label={t.productForm.volume} htmlFor="p-volume" hint={t.productForm.volumeHint} error={errors.volume}>
+                    <Input id="p-volume" maxLength={20} value={form.volume} onChange={(e) => set('volume', e.target.value)} />
+                  </Field>
+                  <Field label={t.productForm.shade} htmlFor="p-shade" hint={t.productForm.shadeHint} error={errors.shade}>
+                    <Input id="p-shade" maxLength={60} value={form.shade} onChange={(e) => set('shade', e.target.value)} />
+                  </Field>
+                </>
+              )}
             </div>
           </Card>
           <Card title={t.productForm.texts}>
