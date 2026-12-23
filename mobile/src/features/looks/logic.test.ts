@@ -19,6 +19,7 @@ import {
   slotForCategory,
   slotList,
   slotMapFromLook,
+  suggestLookName,
   type SlotMap,
   toSlotInputs,
 } from './logic';
@@ -154,5 +155,26 @@ describe('look detail helpers', () => {
     expect(coverTone('look_lacivert_blazer')).toBe(coverTone('look_lacivert_blazer'));
     const tones = new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(coverTone));
     expect(tones.size).toBeGreaterThan(1);
+  });
+});
+
+describe('suggestLookName (§6.2, by rule)', () => {
+  const { slots } = assignItemsToSlots(fixtureDb.items, ['item_white_shirt', 'item_straight_jeans', 'item_navy_blazer', 'item_croc_flats']);
+
+  it('names the look after its two most telling pieces: colour + kind', () => {
+    const outer = piecesOf(slots, 'outerwear')[0]!.name;
+    const top = piecesOf(slots, 'top')[0]!.name;
+    const short = (n: string) => {
+      const w = n.split(' ');
+      return [w[0], w[w.length - 1]].map((x) => x!.charAt(0).toLocaleUpperCase('tr') + x!.slice(1)).join(' ');
+    };
+    expect(suggestLookName(slots, [], 'tr')).toBe(`${short(outer)} & ${short(top)}`);
+    expect(suggestLookName(slots, [], 'tr')).toBe('Lacivert Blazer & Beyaz Gömlek');
+  });
+
+  it('adds " · 2" when another look has the name, and is null without pieces', () => {
+    expect(suggestLookName(slots, ['lacivert blazer & beyaz gömlek'], 'tr')).toBe('Lacivert Blazer & Beyaz Gömlek · 2');
+    expect(suggestLookName(slots, ['Lacivert Blazer & Beyaz Gömlek', 'Lacivert Blazer & Beyaz Gömlek · 2'], 'tr')).toBe('Lacivert Blazer & Beyaz Gömlek · 3');
+    expect(suggestLookName([], [], 'tr')).toBeNull();
   });
 });

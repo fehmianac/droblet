@@ -174,3 +174,37 @@ export function sameSlots(a: LookSlotInput[], b: LookSlotInput[]): boolean {
   const key = (list: LookSlotInput[]) => list.map((s) => `${s.slot}:${s.source}:${s.refId}`).sort().join('|');
   return key(a) === key(b);
 }
+
+/** The boxes a look is named after, most telling first (request 2026-12-23 §6.2). */
+const NAME_ORDER: readonly LookSlotKind[] = ['outerwear', 'top', 'bottom', 'shoes', 'bag'];
+
+/** "lacivert yün blazer" → "Lacivert Blazer": colour (first word) + kind (last word), each capitalised. */
+function shortPieceName(name: string, locale: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const kept = words.length <= 2 ? words : [words[0] as string, words[words.length - 1] as string];
+  return kept.map((w) => w.charAt(0).toLocaleUpperCase(locale) + w.slice(1)).join(' ');
+}
+
+/**
+ * A distinctive name for a look saved without one (owner decision 2026-12-23: by rule, no AI): the first piece of the
+ * two most telling boxes — outerwear, top, bottom, shoes, bag — as colour + kind, "Lacivert Blazer & Beyaz Gömlek".
+ * A name another look already has gets " · 2", " · 3", … Null when the look has no named piece.
+ */
+export function suggestLookName(slots: SlotMap, takenNames: readonly string[], locale: string): string | null {
+  const parts: string[] = [];
+  for (const kind of NAME_ORDER) {
+    const piece = piecesOf(slots, kind).find((p) => p.name.trim().length > 0);
+    if (!piece) continue;
+    const short = shortPieceName(piece.name, locale);
+    if (!parts.includes(short)) parts.push(short);
+    if (parts.length === 2) break;
+  }
+  if (parts.length === 0) return null;
+  const base = parts.join(' & ');
+  const taken = new Set(takenNames.map((n) => n.toLocaleLowerCase(locale)));
+  if (!taken.has(base.toLocaleLowerCase(locale))) return base;
+  for (let i = 2; ; i++) {
+    const next = `${base} · ${i}`;
+    if (!taken.has(next.toLocaleLowerCase(locale))) return next;
+  }
+}
