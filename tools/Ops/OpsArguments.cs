@@ -153,7 +153,7 @@ internal sealed partial record OpsArguments(string Command, string Stage, IReadO
         [Logs] = [],
         [AiSettings] = [],
         [CdnCheck] = [],
-        [CatalogImageCheck] = [],
+        [CatalogImageCheck] = ["transcode"],
         [SegmentCheck] = ["fix"],
         [MigrateCatalogColors] = ["dry-run"],
         [PublicUrls] = ["enable", "disable"],

@@ -184,6 +184,16 @@ public sealed record ProductSnapshot(
     public IReadOnlyList<string> Sizes { get; init; } = Sizes ?? [];
 }
 
+/// <summary>
+/// Turns a product picture the try-on model does not take (AVIF / HEIC: some brand CDNs send nothing else, whatever is
+/// asked for) into WebP. Registered only where product pictures are read for a model (the TryOn worker); null elsewhere.
+/// </summary>
+public interface IImageTranscoder
+{
+    /// <summary>The picture as WebP, or null when it cannot be decoded.</summary>
+    ImageInput? ToWebp(byte[] data);
+}
+
 public interface ICatalogProductLookup
 {
     Task<ProductSnapshot?> GetAsync(string productId, CancellationToken ct);

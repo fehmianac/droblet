@@ -23,6 +23,7 @@ public class Entrypoint
     public Entrypoint() : this(WorkerHost.BuildServices(services =>
     {
         services.AddSingleton<ITryOnJobService, TryOnJobService>();
+        services.AddSingleton<Domain.Services.IImageTranscoder, MagickImageTranscoder>();
         services.AddSingleton<ILookCoverJobService, LookCoverJobService>();
     })) { }
 

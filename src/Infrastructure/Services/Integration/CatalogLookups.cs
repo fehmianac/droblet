@@ -20,9 +20,12 @@ public sealed class CatalogProductLookup(
     IRequestLanguage requestLanguage,
     HttpClient http,
     IOptionsMonitor<CatalogOptions> options,
-    ILogger<CatalogProductLookup> logger) : ICatalogProductLookup
+    ILogger<CatalogProductLookup> logger,
+    IImageTranscoder? transcoder = null) : ICatalogProductLookup
 {
     private static readonly HashSet<string> ImageTypes = new(StringComparer.OrdinalIgnoreCase) { "image/jpeg", "image/png", "image/webp" };
+    /// <summary>Read only when a transcoder can turn them into WebP (the TryOn worker).</summary>
+    private static readonly HashSet<string> TranscodedTypes = new(StringComparer.OrdinalIgnoreCase) { "image/avif", "image/heic", "image/heif" };
 
     public async Task<ProductSnapshot?> GetAsync(string productId, CancellationToken ct)
     {
@@ -103,7 +106,8 @@ public sealed class CatalogProductLookup(
                     return new(null, uri, $"status_{(int)response.StatusCode}");
                 var declared = response.Content.Headers.ContentType?.MediaType;
                 var generic = declared is null or "application/octet-stream" or "binary/octet-stream";
-                if (!generic && !ImageTypes.Contains(declared!))
+                var transcodable = !generic && transcoder is not null && TranscodedTypes.Contains(declared!);
+                if (!generic && !transcodable && !ImageTypes.Contains(declared!))
                     return new(null, uri, $"content_type_{declared}");
                 if (response.Content.Headers.ContentLength is { } length && length > settings.MaxImageBytes)
                     return new(null, uri, $"too_large_{length}");
@@ -121,9 +125,14 @@ public sealed class CatalogProductLookup(
                 if (buffer.Length == 0)
                     return new(null, uri, "empty");
                 var bytes = buffer.ToArray();
-                // An ISO-BMFF image (AVIF / HEIC) sent under an image/jpeg or webp name: the model refuses it, ask again as JPEG.
-                if (IsIsoMediaImage(bytes))
-                    return new(null, uri, $"content_type_{declared ?? "none"}_is_avif");
+                // An ISO-BMFF image (AVIF / HEIC), under its own name or an image/jpeg one: the model refuses it. Converted to
+                // WebP where a transcoder is registered; otherwise asked for again as JPEG (some CDNs then send one).
+                if (transcodable || IsIsoMediaImage(bytes))
+                {
+                    if (transcoder?.ToWebp(bytes) is { } converted)
+                        return new(converted, uri, null);
+                    return new(null, uri, $"content_type_{declared ?? "none"}{(transcoder is null ? "_is_avif" : "_not_decodable")}");
+                }
                 if (!generic)
                     return new(new ImageInput(bytes, declared!), uri, null);
                 // A generic type (octet-stream / none): the bytes decide.

@@ -35,7 +35,8 @@ public static class WardrobeDependencyInjection
             sp.GetRequiredService<IRequestLanguage>(),
             Services.Integration.CatalogProductLookup.CreateImageClient(),
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<CatalogOptions>>(),
-            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Services.Integration.CatalogProductLookup>>()));
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Services.Integration.CatalogProductLookup>>(),
+            sp.GetService<IImageTranscoder>()));
         services.TryAddSingleton<IEditLookLookup, Services.Integration.EditLookLookup>();
         services.TryAddSingleton<IFeedPostLookup, Services.Integration.FeedPostLookup>();
         services.TryAddSingleton<IPublicImageReader>(sp => new Services.Integration.HttpPublicImageReader(
