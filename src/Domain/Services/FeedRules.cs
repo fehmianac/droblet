@@ -282,6 +282,24 @@ public static class FeedRules
     /// <summary>Whether a shared look may be listed: an AI-cover look (never an imported one), not removed by a moderator.</summary>
     public static bool IsShareable(LookEntity look) => LookCoverRules.IsEligible(look) && !look.IsModerationHidden();
 
+    /// <summary>
+    /// Request 2026-12-23 (P0, kalıcı kural): a look shared to the feed carries only pieces of its owner's segment. A catalog
+    /// product or ready-library piece must be of that segment or unisex; a bag whose type is known must suit it (men: no
+    /// handbag), one not yet typed is let through (the type is filled from the image later). Own wardrobe pieces have no
+    /// segment and are not checked. Returns the offending catalog / library ids.
+    /// </summary>
+    public static IReadOnlyList<string> ShareSegmentMismatches(
+        Segment? ownerSegment, IEnumerable<CatalogProductEntity> products, IEnumerable<LibraryItemEntity> libraryItems)
+    {
+        var owner = SegmentPolicy.Of(ownerSegment);
+        bool Suits(CatalogSegment segment, bool isBag, string? bagType) =>
+            SegmentPolicy.Shows(segment, owner) && (!isBag || bagType is null || SegmentPolicy.ShowsBag(bagType, owner));
+        return products.Where(p => !Suits(p.Segment, CatalogRules.ItemCategoryOf(p.Category) == ItemCategory.Bag, p.BagType)).Select(p => p.Id)
+            .Concat(libraryItems.Where(l => !Suits(l.Segment, l.Category == ItemCategory.Bag, l.BagType)).Select(l => l.Id))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
+
     /// <summary>User looks: first those of people the viewer follows, then by style match, newest share first (id = stable tie-break).</summary>
     public static IOrderedEnumerable<FeedUserCandidate> Order(IEnumerable<FeedUserCandidate> candidates) =>
         candidates.OrderByDescending(c => c.Followed).ThenByDescending(c => c.Match).ThenByDescending(c => c.SharedAt).ThenBy(c => c.PostId, StringComparer.Ordinal);

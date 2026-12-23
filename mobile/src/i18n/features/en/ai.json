@@ -55,7 +55,9 @@
       "body": "Being made on your photo. It usually takes 20–40 seconds; the curtain opens when it's ready.",
       "heading": "{{name}} is in the fitting room",
       "headingFallback": "Your outfit is in the fitting room"
-    }
+    },
+    "garmentUnavailable_one": "We couldn't get one piece's image right now. Try without it, or try again a bit later. Your credit was refunded.",
+    "garmentUnavailable_other": "We couldn't get the images of {{count}} pieces right now. Try without them, or try again a bit later. Your credit was refunded."
   },
   "creditConfirm": {
     "eyebrow": "TRY IT ON ME",

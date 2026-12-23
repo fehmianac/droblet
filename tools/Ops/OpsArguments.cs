@@ -31,6 +31,12 @@ internal sealed partial record OpsArguments(string Command, string Stage, IReadO
     public const string Logs = "logs";
     public const string AiSettings = "ai-settings";
     public const string CdnCheck = "cdn-check";
+    /// <summary>Lists catalog products whose first image the try-on cannot use (host + reason). Read only; no AI; allowed on prod.</summary>
+    public const string CatalogImageCheck = "catalog-image-check";
+    /// <summary>Lists live posts, stories and shared looks with products outside their segment; --fix (dev only) takes them off posts and stories. No AI.</summary>
+    public const string SegmentCheck = "segment-check";
+    /// <summary>Catalog colours saved as free text → palette ids (request 2026-12-23 §3.2). Idempotent; no AI; allowed on prod.</summary>
+    public const string MigrateCatalogColors = "migrate-catalog-colors";
     public const string PublicUrls = "public-urls";
     public const string GoogleAuth = "google-auth";
     public const string PushTest = "push-test";
@@ -89,7 +95,7 @@ internal sealed partial record OpsArguments(string Command, string Stage, IReadO
     /// <summary>Hard ceiling of image-model calls in one run (library images and synthetic fixtures together).</summary>
     public const int MaxImageCallsPerRun = 30;
 
-    public static readonly IReadOnlyList<string> Commands = [ImportBrand, ImportVakko, SeedFeedPosts, SplitFeedPosts, SeedFeedStories, ColorFeedPieces, NoteFeedPosts, SegmentFeedPosts, SeedWeeklyEdit, GrantTestPremium, RevokeTestPremium, SetRecognitionUsed, GenerateLibraryImages, GenerateMarketingImages, AiSmoke, AiProbe, AiPerf, AiBench, AiCost, Logs, MigrateLibraryItemImages, AccountSmoke, OutfitImportSmoke, AiSettings, AiAdminSmoke, AiUsageBackfill, PublishItemImages, CdnCheck, PublicUrls, GoogleAuth, PushTest];
+    public static readonly IReadOnlyList<string> Commands = [ImportBrand, ImportVakko, SeedFeedPosts, SplitFeedPosts, SeedFeedStories, ColorFeedPieces, NoteFeedPosts, SegmentFeedPosts, SeedWeeklyEdit, GrantTestPremium, RevokeTestPremium, SetRecognitionUsed, GenerateLibraryImages, GenerateMarketingImages, AiSmoke, AiProbe, AiPerf, AiBench, AiCost, Logs, MigrateLibraryItemImages, AccountSmoke, OutfitImportSmoke, AiSettings, AiAdminSmoke, AiUsageBackfill, PublishItemImages, CdnCheck, CatalogImageCheck, SegmentCheck, MigrateCatalogColors, PublicUrls, GoogleAuth, PushTest];
 
     /// <summary>Commands that create or change test accounts or spend AI credit on a throw-away user: never on prod.</summary>
     public static readonly IReadOnlySet<string> DevOnly = new HashSet<string>(StringComparer.Ordinal) { ImportBrand, ImportVakko, SeedFeedPosts, SplitFeedPosts, SeedFeedStories, ColorFeedPieces, NoteFeedPosts, SegmentFeedPosts, SeedWeeklyEdit, GrantTestPremium, RevokeTestPremium, SetRecognitionUsed, AiSmoke, AiProbe, AiPerf, AiBench, AiCost, AccountSmoke, OutfitImportSmoke, AiSettings, AiAdminSmoke, PublicUrls, GenerateMarketingImages };
@@ -109,6 +115,9 @@ internal sealed partial record OpsArguments(string Command, string Stage, IReadO
         [Logs] = ["function", "minutes", "filter", "limit"],
         [AiSettings] = ["apply"],
         [CdnCheck] = ["base"],
+        [CatalogImageCheck] = ["brand", "max"],
+        [SegmentCheck] = [],
+        [MigrateCatalogColors] = [],
         [PublicUrls] = [],
         [GoogleAuth] = ["add-client-id"],
         [PushTest] = ["email"],
@@ -144,6 +153,9 @@ internal sealed partial record OpsArguments(string Command, string Stage, IReadO
         [Logs] = [],
         [AiSettings] = [],
         [CdnCheck] = [],
+        [CatalogImageCheck] = [],
+        [SegmentCheck] = ["fix"],
+        [MigrateCatalogColors] = ["dry-run"],
         [PublicUrls] = ["enable", "disable"],
         [GoogleAuth] = [],
         [PushTest] = [],

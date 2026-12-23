@@ -300,6 +300,13 @@ export function toReferenceIssue(result: unknown): ReferenceIssue | null {
   return REFERENCE_ISSUES.find((i) => i === issue) ?? null;
 }
 
+/** `result` of a try-on that failed with `sourceDeleted` because a piece's image could not be read ("product:{id}", …). */
+export function toGarmentUnavailable(result: unknown): string[] | null {
+  if (!result || typeof result !== 'object') return null;
+  const pieces = (result as { garmentUnavailable?: unknown }).garmentUnavailable;
+  return Array.isArray(pieces) && pieces.length > 0 ? pieces.filter((p): p is string => typeof p === 'string') : null;
+}
+
 /** GET v1/tenant/job/{id}, and the body (or `job` field) of every 202. */
 export type JobWire<TResult = unknown> = {
   id: string;
@@ -383,6 +390,7 @@ export async function toJob<T>(
             creditRefunded: true,
             ...(wire.failure === 'photoUnsuitable' ? { photo: toPhotoIssue(wire.result) } : {}),
             ...(wire.failure === 'guardRejected' && toReferenceIssue(wire.result) ? { reference: toReferenceIssue(wire.result) } : {}),
+            ...(wire.failure === 'sourceDeleted' && toGarmentUnavailable(wire.result) ? { garmentUnavailable: toGarmentUnavailable(wire.result)! } : {}),
           }
         : null,
   };

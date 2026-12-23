@@ -55,7 +55,9 @@
       "body": "Senin fotoğrafında hazırlanıyor. Genelde 20–40 saniye sürer; bitince perde açılır.",
       "heading": "{{name}} kabinde",
       "headingFallback": "Kombinin kabinde"
-    }
+    },
+    "garmentUnavailable_one": "Bir parçanın görselini şu an alamadık; o parça olmadan dene ya da biraz sonra tekrar dene. Kredin iade edildi.",
+    "garmentUnavailable_other": "{{count}} parçanın görselini şu an alamadık; o parçalar olmadan dene ya da biraz sonra tekrar dene. Kredin iade edildi."
   },
   "creditConfirm": {
     "eyebrow": "ÜZERİMDE GÖR",

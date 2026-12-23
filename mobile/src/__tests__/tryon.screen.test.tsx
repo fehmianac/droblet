@@ -95,4 +95,16 @@ describe('tryon/[jobId] — "Üzerimde gör"', () => {
     await waitFor(() => expect(screen.getByText("We couldn't create it right now. Your credit was refunded.")).toBeTruthy(), WAIT);
     expect(screen.getByText('Try again')).toBeTruthy();
   }, 30_000);
+
+  it("P0: a store piece whose image can't be read is named as the reason, not \"couldn't create it\"", async () => {
+    fixtureJobOptions.failNext = { code: 'source_deleted', creditRefunded: true, garmentUnavailable: ['product:prod_rain_boots'] };
+    const jobId = startFixtureJob('tryon', result, { id: 'job_t3', durationMs: 10 });
+    await renderRouter('./src/app', { initialUrl: `/tryon/${jobId}` });
+    await waitFor(
+      () => expect(screen.getByText("We couldn't get one piece's image right now. Try without it, or try again a bit later. Your credit was refunded.")).toBeTruthy(),
+      WAIT,
+    );
+    expect(screen.queryByText("We couldn't create it right now. Your credit was refunded.")).toBeNull();
+    expect(screen.getByText('Try again')).toBeTruthy();
+  }, 30_000);
 });

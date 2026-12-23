@@ -230,6 +230,72 @@ public class IntegrationSeamTests
         Assert.DoesNotContain("image/avif", accept);
     }
 
+    [Fact]
+    public async Task ProductLookup_ReadImage_FollowsRedirects_OnlyInsideTheAllowedHosts()
+    {
+        var host = new WorkerTestHost();
+        await ProductAsync(host, "p1", ProductCategory.Shirt);
+        static HttpResponseMessage Redirect(string to) => new(HttpStatusCode.Found) { Headers = { Location = new Uri(to, UriKind.RelativeOrAbsolute) } };
+        var allowed = new CatalogOptions { ImageHosts = ["example.com"] };
+
+        // Same allowed host family, absolute and relative: followed.
+        var (lookup, handler) = Lookup(host, r => r.RequestUri!.AbsolutePath switch
+        {
+            "/p.webp" => Redirect("https://img.example.com/moved.webp"),
+            "/moved.webp" => Redirect("/final.webp"),
+            _ => Image([1, 2]),
+        }, allowed);
+        Assert.NotNull(await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default));
+        Assert.Equal(["https://cdn.example.com/p.webp", "https://img.example.com/moved.webp", "https://img.example.com/final.webp"],
+            handler.Requests.Select(r => r.Uri.ToString()));
+
+        // Another host, plain http or a loop: refused without fetching it.
+        (lookup, handler) = Lookup(host, _ => Redirect("https://evil.test/x.webp"), allowed);
+        Assert.Null(await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default));
+        Assert.Single(handler.Requests);
+        (lookup, _) = Lookup(host, _ => Redirect("http://cdn.example.com/p.webp"), allowed);
+        Assert.Null(await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default));
+        (lookup, handler) = Lookup(host, _ => Redirect("https://cdn.example.com/p.webp"), allowed);
+        Assert.Null(await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default));
+        Assert.Equal(CatalogProductLookup.MaxImageRedirects + 1, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task ProductLookup_ReadImage_AnAvifAnswer_IsAskedForOnceMoreAsJpeg()
+    {
+        var host = new WorkerTestHost();
+        await ProductAsync(host, "p1", ProductCategory.Shirt);
+        byte[] avif = [0, 0, 0, 0x1C, .. "ftypavif"u8, 0, 0, 0, 0];
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1];
+
+        var (lookup, handler) = Lookup(host, r => r.Headers.Accept.Count == 1 ? Image(jpeg, "image/jpeg") : Image(avif, "image/avif"));
+        var image = await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default);
+        Assert.Equal("image/jpeg", image!.ContentType);
+        Assert.Equal(2, handler.Requests.Count);
+
+        // AVIF under a JPEG name: also asked again.
+        (lookup, handler) = Lookup(host, r => r.Headers.Accept.Count == 1 ? Image(jpeg, "image/jpeg") : Image(avif, "image/jpeg"));
+        Assert.Equal(jpeg, (await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default))!.Data);
+
+        // Still AVIF: refused (the try-on fails with the piece named, the credit refunded).
+        (lookup, _) = Lookup(host, _ => Image(avif, "image/avif"));
+        Assert.Null(await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default));
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xDB }, "image/jpeg")]
+    [InlineData(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0 }, "image/png")]
+    [InlineData(new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50 }, "image/webp")]
+    [InlineData(new byte[] { 0x3C, 0x68, 0x74, 0x6D, 0x6C }, null)]
+    public async Task ProductLookup_ReadImage_AGenericType_IsReadFromTheBytes(byte[] data, string? expected)
+    {
+        var host = new WorkerTestHost();
+        await ProductAsync(host, "p1", ProductCategory.Shirt);
+        Assert.Equal(expected, CatalogProductLookup.SniffImageType(data));
+        var (lookup, _) = Lookup(host, _ => Image(data, "application/octet-stream"));
+        Assert.Equal(expected, (await lookup.ReadImageAsync((await lookup.GetAsync("p1", default))!, default))?.ContentType);
+    }
+
     [Theory]
     [InlineData("https://cdn.example.com/a.webp", true)]
     [InlineData("http://cdn.example.com/a.webp", false)]

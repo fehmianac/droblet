@@ -20,6 +20,8 @@ export type JobError = {
   photo?: { issue: 'notFullBody' | 'tooDark' | 'multiplePeople' | 'blurry' | 'noFace'; kind: 'body' | 'face' } | null;
   /** `guard_rejected` of an outfit-photo try-on: why the chosen outfit photo cannot be used (no credit was used). */
   reference?: 'noPerson' | 'multiplePeople' | 'noClothing' | 'minor' | null;
+  /** `source_deleted` of a try-on because a piece's image could not be read (not a deleted photo): the pieces, ids only. */
+  garmentUnavailable?: string[];
 };
 
 /** GET v1/tenant/job/{id} */

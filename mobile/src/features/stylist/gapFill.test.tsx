@@ -159,4 +159,12 @@ describe('photo rejected on the first try-on (no credit used)', () => {
     expect(job.error).toEqual({ code: 'photo_unsuitable', creditRefunded: true, photo: { issue: 'tooDark', kind: 'body' } });
     expect(toPhotoIssue({ photoKind: 'face' })).toEqual({ issue: 'noFace', kind: 'face' });
   });
+
+  it('maps a try-on whose piece image could not be read (sourceDeleted + garmentUnavailable), and a deleted photo without it', async () => {
+    const wire = { id: 'J', kind: 'tryOn', status: 'failed', createdAt: '', updatedAt: '' } as const;
+    const job = await toJob({ ...wire, failure: 'sourceDeleted', result: { garmentUnavailable: ['product:p1'] } });
+    expect(job.error).toEqual({ code: 'source_deleted', creditRefunded: true, garmentUnavailable: ['product:p1'] });
+    const gone = await toJob({ ...wire, failure: 'sourceDeleted', result: null });
+    expect(gone.error).toEqual({ code: 'source_deleted', creditRefunded: true });
+  });
 });

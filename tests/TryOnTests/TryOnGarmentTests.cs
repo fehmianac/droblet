@@ -126,7 +126,10 @@ public class TryOnGarmentTests
 
         await host.Get<ITryOnJobService>().ProcessAsync(message, false, default);
 
-        Assert.Equal(JobFailure.SourceDeleted, (await host.JobAsync(job))!.Failure);
+        var failed = (await host.JobAsync(job))!;
+        Assert.Equal(JobFailure.SourceDeleted, failed.Failure);
+        // Told apart from a deleted photo: the piece is named in the result (ids only), the credit is back.
+        Assert.Equal("""{"garmentUnavailable":["product:prd1"]}""", failed.Result);
         Assert.Equal(30, await host.RemainingCreditsAsync(Tenant));
     }
 

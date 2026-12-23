@@ -33,7 +33,7 @@ public static class WardrobeDependencyInjection
         services.TryAddSingleton<ICatalogProductLookup>(sp => new Services.Integration.CatalogProductLookup(
             sp.GetRequiredService<ICatalogService>(),
             sp.GetRequiredService<IRequestLanguage>(),
-            new HttpClient { Timeout = TimeSpan.FromSeconds(15) },
+            Services.Integration.CatalogProductLookup.CreateImageClient(),
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<CatalogOptions>>(),
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Services.Integration.CatalogProductLookup>>()));
         services.TryAddSingleton<IEditLookLookup, Services.Integration.EditLookLookup>();

@@ -11,13 +11,15 @@ type FailureProps = {
   retrying?: boolean;
   /** 'screen' centres in the available space; 'inline' sits inside a card. */
   layout?: 'screen' | 'inline';
+  /** A known reason in place of the general sentence (e.g. a piece's image could not be read). */
+  message?: string;
 };
 
 /**
  * Timeout / failure state of every AI wait: "Şu an oluşturamadık. Kredin iade edildi." + "Tekrar dene".
  * Calm wording, one action; announced to screen readers.
  */
-export function AiFailure({ creditRefunded, onRetry, retrying = false, layout = 'screen' }: FailureProps) {
+export function AiFailure({ creditRefunded, onRetry, retrying = false, layout = 'screen', message }: FailureProps) {
   const { t } = useTranslation();
   return (
     <View
@@ -25,7 +27,7 @@ export function AiFailure({ creditRefunded, onRetry, retrying = false, layout = 
       className={layout === 'screen' ? 'flex-1 items-center justify-center gap-5 px-gutter py-12' : 'items-center gap-3 py-4'}
     >
       <Text variant="body" tone="muted" className="text-center">
-        {t(creditRefunded ? 'ai.failedRefunded' : 'ai.failed')}
+        {message ?? t(creditRefunded ? 'ai.failedRefunded' : 'ai.failed')}
       </Text>
       <Button variant="secondary" label={t('ai.retry')} onPress={onRetry} loading={retrying} />
     </View>

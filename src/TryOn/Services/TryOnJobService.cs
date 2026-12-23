@@ -67,7 +67,8 @@ public sealed class TryOnJobService(
                 await jobs.FailAsync(job, JobFailure.GuardRejected, ct);
                 return;
             }
-            var garmentsRead = referenceKey is null ? GarmentsAsync(job, ct) : Task.FromResult<IReadOnlyList<ImageInput>?>([]);
+            var unavailable = new List<string>();
+            var garmentsRead = referenceKey is null ? GarmentsAsync(job, unavailable, ct) : Task.FromResult<IReadOnlyList<ImageInput>?>([]);
             var referenceRead = referenceKey is null ? Task.FromResult<ImageInput?>(null) : ReferenceAsync(referenceKey, input!.ReferenceContentType, ct);
             var referenceCheck = referenceKey is null ? Task.FromResult<ReferenceIssue?>(null) : InspectReferenceAsync(job, referenceRead, ct);
             var source = await ActivePhotoAsync(message.TenantId, kind, photoId, ct);
@@ -100,6 +101,10 @@ public sealed class TryOnJobService(
             var reference = referenceRead.Result;
             if (garments is null || (referenceKey is not null && reference is null))
             {
+                // Request 2026-12-23 (P0): a piece whose image cannot be read is told apart from a deleted photo. The failure
+                // stays SourceDeleted for older apps; result.garmentUnavailable names the pieces (ids only).
+                if (garments is null && unavailable.Count > 0)
+                    job.Result = StylingJson.Serialize(new { garmentUnavailable = unavailable });
                 await jobs.FailAsync(job, JobFailure.SourceDeleted, ct);
                 return;
             }
@@ -224,7 +229,8 @@ public sealed class TryOnJobService(
     }
 
     /// <summary>null = a piece of the outfit (or its image) no longer exists. A job without input renders the body photo alone.</summary>
-    private async Task<IReadOnlyList<ImageInput>?> GarmentsAsync(JobEntity job, CancellationToken ct)
+    /// <param name="unavailable">Filled with the pieces that had no usable image ("product:{id}", "item:{id}", "library:{id}").</param>
+    private async Task<IReadOnlyList<ImageInput>?> GarmentsAsync(JobEntity job, List<string> unavailable, CancellationToken ct)
     {
         var pieces = StylingJson.TryDeserialize<TryOnJobInput>(job.Input)?.Pieces ?? [];
         // Every piece in parallel (DynamoDB + S3 / https downloads); the order of the pieces is kept.
@@ -233,7 +239,9 @@ public sealed class TryOnJobService(
         {
             // Not a deleted photo: a piece without a usable image (the catalog reader logs why for a product). Ids only.
             var missing = pieces.Where((_, i) => images[i] is null)
-                .Select(p => p.ItemId is not null ? $"item:{p.ItemId}" : p.ProductId is not null ? $"product:{p.ProductId}" : $"library:{p.LibraryItemId}");
+                .Select(p => p.ItemId is not null ? $"item:{p.ItemId}" : p.ProductId is not null ? $"product:{p.ProductId}" : $"library:{p.LibraryItemId}")
+                .ToList();
+            unavailable.AddRange(missing);
             logger.LogWarning("Try-on job {JobId}: no usable image for {Missing} of {Count} pieces", job.Id, string.Join(",", missing), pieces.Count);
             return null;
         }
