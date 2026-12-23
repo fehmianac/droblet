@@ -19,7 +19,7 @@ namespace Ops.Commands;
 internal static class CatalogImageCheckCommand
 {
     public const int DefaultMax = 200;
-    public const int MaxProducts = 2000;
+    public const int MaxProducts = 5000;
 
     public static async Task<int> RunAsync(IServiceProvider services, OpsArguments args, OpsOutput output, CancellationToken ct)
     {
