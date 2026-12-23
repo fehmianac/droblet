@@ -870,6 +870,7 @@ export const en = {
       stylist: 'Stylist',
       wardrobe: 'Wardrobe recognition',
       outfit_import: 'Outfit import',
+      beauty: 'Beauty bag',
       palette: 'Colour analysis',
       tryon: 'Try-on',
       cleanup: 'Background cleanup',
@@ -1109,7 +1110,7 @@ export const en = {
     aiOperation: {
       stylist_outfit: 'Stylist · outfit', stylist_week: 'Stylist · week plan', stylist_pack: 'Stylist · suitcase', item_detection: 'Item detection',
       cleanup: 'Background removal', multi_item: 'Multi-item piece', import_detect: 'Outfit import · detect', import_match: 'Outfit import · match',
-      import_cleanup: 'Outfit import · cleanup', palette: 'Colour palette', photo_check: 'Photo check', tryon: 'Try-on', look_cover: 'Look cover', admin_trial: 'Admin trial', other: 'Other',
+      import_cleanup: 'Outfit import · cleanup', palette: 'Colour palette', photo_check: 'Photo check', tryon: 'Try-on', look_cover: 'Look cover', beauty_recognition: 'Beauty recognition', admin_trial: 'Admin trial', other: 'Other',
     },
   },
   aiUsage: {

@@ -22,6 +22,7 @@ public static class AiSchemas
     /// <summary>Photo try-on: the check of the outfit photo (someone wearing the outfit), before it goes to the image model.</summary>
     public const string ReferenceCheck = "reference_check";
     public const string ItemMatch = "item_match";
+    public const string BeautyRecognition = "beauty_recognition";
 
     public static string NameFor(JobKind kind) => kind switch
     {
@@ -80,6 +81,18 @@ public static class AiSchemas
             ("itemConfidence", Number()),
             ("box", Object(("left", Number()), ("top", Number()), ("right", Number()), ("bottom", Number()))),
             ("confidence", FieldConfidence())))));
+
+    /// <summary>Güzellik çantası: one beauty product. confidence 0..1 per field; the guard flags the low ones.</summary>
+    public static JsonObject BeautySchema() => Object(
+        ("isBeauty", Boolean()),
+        ("brand", NullableString()),
+        ("name", NullableString()),
+        ("type", NullableEnum(Names<BeautyType>())),
+        ("subtype", NullableEnum(BeautyCatalog.SubtypeIds)),
+        ("shadeName", NullableString()),
+        ("shadeHex", NullableString()),
+        ("amount", NullableString()),
+        ("confidence", Object(("brand", Number()), ("name", Number()), ("type", Number()), ("shade", Number()), ("amount", Number()))));
 
     /// <summary>Outfit import match: the 1-based number of the candidate that is the same piece, or null.</summary>
     public static JsonObject ItemMatchSchema() => Object(

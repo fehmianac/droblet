@@ -22,13 +22,15 @@ public class Entrypoint
     public Entrypoint() : this(WorkerHost.BuildServices(services => services
         .AddSingleton<IImageCropper, SkiaImageCropper>()
         .AddSingleton<Domain.Services.IImageThumbnailer, SkiaImageThumbnailer>()
-        .AddSingleton<IItemProcessJobService, ItemProcessJobService>())) { }
+        .AddSingleton<IItemProcessJobService, ItemProcessJobService>()
+        .AddSingleton<IBeautyRecognitionJobService, BeautyRecognitionJobService>())) { }
 
     public Entrypoint(IServiceProvider services) => _services = services;
 
     public async Task<SQSBatchResponse> FunctionHandler(SQSEvent sqsEvent, ILambdaContext context)
     {
         var service = _services.GetRequiredService<IItemProcessJobService>();
+        var beauty = _services.GetRequiredService<IBeautyRecognitionJobService>();
         var logger = _services.GetRequiredService<ILogger<Entrypoint>>();
         using var cts = new CancellationTokenSource(WorkerHost.Budget(context.RemainingTime));
 
@@ -38,7 +40,8 @@ public class Entrypoint
             // Admin "Bakım" › publish-item-images batches share this queue (this worker has SkiaSharp for the thumbnails).
             var ok = SqsMaintenanceQueue.IsBatchMessage(record.Body)
                 ? await MaintenanceBatchHandler.HandleAsync(_services, record.Body, WorkerHost.ReceiveCount(record.Attributes), logger, cts.Token)
-                : await JobMessageHandler.HandleAsync<ItemProcessRequestedEvent>(record.Body, record.Attributes, service.ProcessAsync, logger, cts.Token);
+                : await JobMessageHandler.HandleAsync<ItemProcessRequestedEvent>(record.Body, record.Attributes,
+                    (message, last, ct) => message.Beauty ? beauty.ProcessAsync(message, last, ct) : service.ProcessAsync(message, last, ct), logger, cts.Token);
             if (!ok)
                 failures.Add(new SQSBatchResponse.BatchItemFailure { ItemIdentifier = record.MessageId });
         }

@@ -265,7 +265,8 @@ public sealed class QueueOptions
 
     public string? UrlFor(JobKind kind) => kind switch
     {
-        JobKind.ItemProcess or JobKind.ItemSplit or JobKind.ItemClean => ItemProcessRequest,
+        // Güzellik çantası recognition: same worker as the wardrobe photos (no image model, one vision call).
+        JobKind.ItemProcess or JobKind.ItemSplit or JobKind.ItemClean or JobKind.BeautyRecognize => ItemProcessRequest,
         JobKind.OutfitImport => OutfitImportRequest,
         // The look cover is an image edit like a try-on: same worker, same provider key, same concurrency cap.
         JobKind.TryOn or JobKind.LookCover => TryOnRequest,

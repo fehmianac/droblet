@@ -871,6 +871,7 @@ export const tr: Dict = {
       stylist: 'Stilist',
       wardrobe: 'Gardırop tanıma',
       outfit_import: 'Kombin içe aktarma',
+      beauty: 'Güzellik çantası',
       palette: 'Renk analizi',
       tryon: 'Prova',
       cleanup: 'Arka plan temizleme',
@@ -1110,7 +1111,7 @@ export const tr: Dict = {
     aiOperation: {
       stylist_outfit: 'Stilist · kombin', stylist_week: 'Stilist · haftalık plan', stylist_pack: 'Stilist · bavul', item_detection: 'Parça tanıma',
       cleanup: 'Arka plan temizleme', multi_item: 'Çoklu fotoğraf parçası', import_detect: 'İçe aktarma · tanıma', import_match: 'İçe aktarma · eşleştirme',
-      import_cleanup: 'İçe aktarma · temizleme', palette: 'Renk paleti', photo_check: 'Fotoğraf kontrolü', tryon: 'Üzerimde gör', look_cover: 'Look kapağı', admin_trial: 'Yönetici denemesi', other: 'Diğer',
+      import_cleanup: 'İçe aktarma · temizleme', palette: 'Renk paleti', photo_check: 'Fotoğraf kontrolü', tryon: 'Üzerimde gör', look_cover: 'Look kapağı', beauty_recognition: 'Güzellik tanıma', admin_trial: 'Yönetici denemesi', other: 'Diğer',
     },
   },
   aiUsage: {

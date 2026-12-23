@@ -124,6 +124,7 @@ public static class DependencyInjection
         services.AddSingleton<IPaletteAnalyzer>(sp => sp.GetRequiredService<OpenAiProvider>());
         services.AddSingleton<IPhotoInspector>(sp => sp.GetRequiredService<OpenAiProvider>());
         services.AddSingleton<IItemDetector>(sp => sp.GetRequiredService<OpenAiProvider>());
+        services.AddSingleton<IBeautyRecognizer>(sp => sp.GetRequiredService<OpenAiProvider>());
         services.AddSingleton<IItemImageCleanup>(sp => sp.GetRequiredService<OpenAiProvider>());
         services.AddSingleton<IItemMatcher>(sp => sp.GetRequiredService<OpenAiProvider>());
         services.AddSingleton<IFastItemDetector>(sp => sp.GetRequiredService<OpenAiProvider>());

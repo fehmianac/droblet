@@ -46,6 +46,7 @@ public static class WardrobeDependencyInjection
         services.AddSingleton<Services.Integration.IProfileStatsService, Services.Integration.ProfileStatsService>();
         services.AddSingleton<ILibraryCatalog, LibraryCatalog>();
         services.AddSingleton<IWardrobeService, WardrobeService>();
+        services.AddSingleton<IBeautyService, BeautyService>();
         services.AddSingleton<ILookCoverService, LookCoverService>();
         services.AddSingleton<ILookService, LookService>();
         services.AddSingleton<IFeedLookService, Services.Store.FeedLookService>();

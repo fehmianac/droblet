@@ -37,6 +37,9 @@ public static class StorageKeys
     /// <summary>The photograph of an inspiration look (an Akış post saved "as inspiration"): its cover, deleted with the look.</summary>
     public static string LookPhoto(string tenantId, string lookId, string extension) => $"{TenantRoot(tenantId)}look-photo/{Guard(lookId)}.{Guard(extension)}";
     public static string ItemsPrefix(string tenantId) => $"{TenantRoot(tenantId)}items/";
+    /// <summary>Güzellik çantası: the EXIF-stripped photo of a beauty product (private, presigned reads only).</summary>
+    public static string BeautyPrefix(string tenantId) => $"{TenantRoot(tenantId)}beauty/";
+    public static string BeautyImage(string tenantId, string beautyId, string extension) => $"{BeautyPrefix(tenantId)}{Guard(beautyId)}.{Guard(extension)}";
     /// <summary>Cleaned (background removed) garment image of a draft / item.</summary>
     public static string ItemImage(string tenantId, string draftId) => $"{ItemsPrefix(tenantId)}{Guard(draftId)}.webp";
     /// <summary>

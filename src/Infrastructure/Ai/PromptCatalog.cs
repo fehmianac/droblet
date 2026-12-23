@@ -92,6 +92,8 @@ public static class PromptCatalog
     public const string DetectInstructions = "item.detect.instructions";
     public const string DetectRequest = "item.detect.request";
     public const string MatchInstructions = "item.match.instructions";
+    public const string BeautyInstructions = "beauty.recognize.instructions";
+    public const string BeautyRequest = "beauty.recognize.request";
     public const string MatchRequest = "item.match.request";
     public const string PaletteInstructions = "palette.instructions";
     public const string PaletteRequest = "palette.request";
@@ -167,6 +169,13 @@ public static class PromptCatalog
             "User message text sent with the garment photo.",
             None, () => OpenAiPrompts.GarmentVisionRequest, RequestMaxLength, PromptTrialTarget.ItemDescribe, 1),
         Schema("item.describe.schema", "wardrobe", AiSchemas.GarmentDraft, AiSchemas.GarmentSchema),
+        new(BeautyInstructions, "beauty", AiSchemas.BeautyRecognition, PromptKind.Instructions,
+            "Güzellik çantası: system prompt of the beauty product recognition (brand, name, type, makeup sub-type and shade, amount). Runs on Ai:FastTextModel.",
+            None, () => OpenAiPrompts.BeautyRecognitionBase, InstructionsMaxLength, PromptTrialTarget.None, 1),
+        new(BeautyRequest, "beauty", AiSchemas.BeautyRecognition, PromptKind.Request,
+            "User message text sent with the beauty product photo.",
+            None, () => OpenAiPrompts.BeautyRecognitionRequest, RequestMaxLength, PromptTrialTarget.None, 1),
+        Schema("beauty.recognize.schema", "beauty", AiSchemas.BeautyRecognition, AiSchemas.BeautySchema),
 
         new(MatchInstructions, "outfit_import", AiSchemas.ItemMatch, PromptKind.Instructions,
             "Kombinlerini içe aktar: is the cropped piece the very same physical piece as one of the wardrobe candidates?",

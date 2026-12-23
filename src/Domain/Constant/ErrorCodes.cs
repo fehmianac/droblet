@@ -99,6 +99,8 @@ public static partial class ErrorCodes
     public const string UploadNotFound = "upload_not_found";
     public const string UploadKindMismatch = "upload_kind_mismatch";
     public const string UploadMissing = "upload_missing";
+    public const string BeautyNotFound = "beauty_not_found";
+    public const string BeautyLimitReached = "beauty_limit_reached";
 
     // Outfit import ("Kombinlerini içe aktar")
     public const string OutfitImportNotFound = "outfit_import_not_found";
