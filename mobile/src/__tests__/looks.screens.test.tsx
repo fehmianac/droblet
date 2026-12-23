@@ -49,6 +49,9 @@ describe('14 Looklar', () => {
     expect(screen.getByText('LOOKBOOK')).toBeTruthy();
     expect(screen.getByText('Siyah Düz Elbise')).toBeTruthy();
     expect(screen.getByLabelText('Office, Lacivert Blazer, average rating 4.6')).toBeTruthy();
+    // §6.1: the piece count under each name.
+    const navy = fixtureDb.looks.find((l) => l.name === 'Lacivert Blazer')!;
+    expect(screen.getByTestId(`looks.tile.${navy.id}.pieces`)).toHaveTextContent(`${navy.slots.length} pieces`);
 
     await fireEvent.press(screen.getByText('Favourites'));
     expect(screen.getByText('Lacivert Blazer')).toBeTruthy();
