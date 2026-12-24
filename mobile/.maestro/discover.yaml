@@ -25,10 +25,17 @@ appId: com.alatech.droplet
     id: "discover.chip.influencer"
 - waitForAnimationToEnd
 - takeScreenshot: k20-influencer
+# The chip row scrolls sideways; "Dizi outfitleri" is past the right edge on a 6.1" screen.
+- swipe:
+    start: "85%,14%"
+    end: "15%,14%"
 - tapOn:
     id: "discover.chip.series"
 - waitForAnimationToEnd
 - takeScreenshot: k20-dizi
+- swipe:
+    start: "15%,14%"
+    end: "85%,14%"
 - tapOn:
     id: "discover.chip.editor"
 - tapOn:
