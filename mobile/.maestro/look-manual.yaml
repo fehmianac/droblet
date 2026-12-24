@@ -13,7 +13,7 @@ env:
       AppleLocale: ${LOCALE}
 - extendedWaitUntil:
     visible:
-      id: "tab.today"
+      id: "tab.feed"
     timeout: 30000
 - runFlow: { file: open.yaml, env: { URL: "droplet://look/new" } }
 - tapOn:
