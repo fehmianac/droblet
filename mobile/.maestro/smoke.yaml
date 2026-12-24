@@ -170,7 +170,7 @@ env:
 # The five tabs
 - extendedWaitUntil:
     visible:
-      id: "tab.today"
+      id: "tab.feed"
     timeout: 20000
 - takeScreenshot: 06-bugun
 - tapOn:
