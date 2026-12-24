@@ -98,7 +98,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...(googleServicesFile ? { googleServicesFile } : {}),
     // expo-contacts also adds WRITE_CONTACTS; contacts matching only reads e-mail addresses. Firebase
     // Analytics (play-services-measurement) adds AD_ID; Droblet never reads the advertising id.
-    blockedPermissions: ['android.permission.WRITE_CONTACTS', 'com.google.android.gms.permission.AD_ID'],
+    // READ_MEDIA_*: expo-media-library declares them, but "Galeriye kaydet" only adds the card (write-only, which on
+    // Android 13+ asks for nothing); Play refuses a build that holds photo/video read access without a declaration.
+    blockedPermissions: [
+      'android.permission.WRITE_CONTACTS',
+      'com.google.android.gms.permission.AD_ID',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+    ],
     intentFilters: [
       {
         action: 'VIEW',
@@ -163,7 +171,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         photosPermission: false,
         savePhotosPermission: 'Look kartını galerine kaydedebilmen için fotoğraflarına ekleme izni gerekiyor.',
         isAccessMediaLocationEnabled: false,
-        granularPermissions: ['photo'],
+        granularPermissions: [],
       },
     ],
     // 14d: the system share sheet for the look card image (Instagram, WhatsApp, …).
