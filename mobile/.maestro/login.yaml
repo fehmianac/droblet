@@ -55,15 +55,21 @@ env:
 - tapOn:
     id: "auth.submit"
 # iOS offers to save the password after a successful sign-in; the sheet covers the next screen.
+# An account that is already onboarded may get the system notification prompt on top of it.
 - extendedWaitUntil:
-    visible: "Not Now"
+    visible: "Not Now|Sonra|Don’t Allow|Don't Allow|İzin Verme"
     timeout: 8000
     optional: true
 - runFlow:
     when:
-      visible: "Not Now"
+      visible: "Don’t Allow|Don't Allow|İzin Verme"
     commands:
-      - tapOn: "Not Now"
+      - tapOn: "Don’t Allow|Don't Allow|İzin Verme"
+- runFlow:
+    when:
+      visible: "Not Now|Sonra"
+    commands:
+      - tapOn: "Not Now|Sonra"
 - extendedWaitUntil:
     visible:
       id: "tab.feed"
