@@ -213,6 +213,7 @@ public class BeautyEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(("bag", "contrast", "navy"), (tips["lipstick"].GetProperty("source").GetString(), tips["lipstick"].GetProperty("reason").GetString(), tips["lipstick"].GetProperty("lookColorId").GetString()));
         Assert.Equal("Matte Lipstick", tips["lipstick"].GetProperty("item").GetProperty("name").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(tips["lipstick"].GetProperty("lookColorName").GetString()));     // the reason line names the colour
         Assert.NotEqual(catalogLipstick, tips["lipstick"].GetProperty("item").GetProperty("id").GetString());
         Assert.Equal(("catalog", nail), (tips["nailPolish"].GetProperty("source").GetString(), tips["nailPolish"].GetProperty("product").GetProperty("id").GetString()));
         Assert.NotEqual(menNail, tips["nailPolish"].GetProperty("product").GetProperty("id").GetString());

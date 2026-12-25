@@ -129,9 +129,9 @@ public class Delete : IEndpoint
 
 public class GetTips : IEndpoint
 {
-    private static async Task<IResult> Handler([FromRoute] string id, [FromServices] IApiContext apiContext, [FromServices] IBeautyService beauty, CancellationToken ct) =>
+    private static async Task<IResult> Handler([FromRoute] string id, HttpContext httpContext, [FromServices] IApiContext apiContext, [FromServices] IBeautyService beauty, CancellationToken ct) =>
         id.Length is 0 or > 64 ? Results.NotFound()
-        : await beauty.GetTipsAsync(apiContext.TenantId, id, ct) is { } tips ? Results.Ok(tips) : Results.NotFound();
+        : await beauty.GetTipsAsync(apiContext.TenantId, id, httpContext.RequestLanguage(), ct) is { } tips ? Results.Ok(tips) : Results.NotFound();
 
     public RouteHandlerBuilder MapEndpoint(IEndpointRouteBuilder endpoints) =>
         endpoints.MapGet("v1/tenant/look/{id}/beauty-tips", Handler)

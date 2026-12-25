@@ -666,7 +666,7 @@ A separate list of the user's beauty products (makeup, skincare, fragrance, hair
 ```json
 { "lookId": "01J…", "occasion": "office", "season": "winter",
   "tips": [
-    { "kind": "lipstick", "source": "bag", "reason": "contrast", "lookColorId": "navy", "shadeColorId": "terracotta", "item": { "…BeautyItemDto" }, "product": null },
+    { "kind": "lipstick", "source": "bag", "reason": "contrast", "lookColorId": "navy", "lookColorName": "Lacivert", "shadeColorId": "terracotta", "item": { "…BeautyItemDto" }, "product": null },
     { "kind": "nailPolish", "source": "catalog", "reason": "softDay", "lookColorId": null, "shadeColorId": "blush", "item": null, "product": { "…ProductDto" } },
     { "kind": "perfume", "source": "bag", "reason": "fresh", "lookColorId": null, "shadeColorId": null, "item": { "…" }, "product": null } ] }
 ```
@@ -675,5 +675,5 @@ A separate list of the user's beauty products (makeup, skincare, fragrance, hair
 - **Shades.** The look's colours are its pieces' palette ids (an `other` colour by its `#hex`, catalog pieces by their colours); a bag shade's colour is the palette colour nearest to `shadeHex`, a catalog shade's its first palette colour. A shade whose family fights a piece (red / pink / orange, orange / purple) is never suggested; points for the same family as a piece (`toneOnTone`, naming that piece's colour), a contrasting one (`contrast`: e.g. red or orange with blue or green), a statement shade on an all-neutral look (`neutralLook`), a quiet nude on a `multicolor` look (`quietPrint`), a nude for office or sport (`softDay`), a bold or dark shade for dinner or a wedding (`eveningBold`), and a dark shade in autumn / winter or a bright one in spring / summer (`season`). A shade needs 2 points; a look with no known colour gets no shade.
 - **Perfume.** Light (`edt`, `cologne`, `body-mist`, or "Eau de Toilette" / "Cologne" / "Mist" in the name) or rich (`edp`, `parfum`, "Eau de Parfum", "Intense", "Elixir", "Oud" …). Office, sport and travel want light (`fresh`); dinner and wedding rich (`rich`); the weekend or no occasion by the season (spring / summer light). A bag perfume of unknown weight still comes as `signature`; a catalog one needs a known weight.
 - **Sources.** The bag first — the catalog only when nothing the user owns fits that kind: live products of the beauty categories (`makeup`, `fragrance`) shown to the user's segment (unisex for everyone; a product without a segment never), never for a teen. A catalog product's sub-type is the panel's `beautySubtype`, else read from its name ("Ruj", "Lipstick", "Oje", "Nail", "EDT" …). The app opens it on its product page ("Satın al").
-- `reason` and `lookColorId` are codes: the app writes the line. `season` is the meteorological season of today (northern hemisphere).
+- `reason` and `lookColorId` are codes: the app writes the line; `lookColorName` is that colour's name in the user's language (`Accept-Language`, else the account language), null with no colour. `season` is the meteorological season of today (northern hemisphere).
 

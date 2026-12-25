@@ -1,4 +1,5 @@
 using Domain.Constant;
+using Domain.Domain;
 using Domain.Entity;
 using Domain.Entity.Base;
 using Domain.Enum;
@@ -183,11 +184,14 @@ public sealed class BeautyService(
         return true;
     }
 
-    public async Task<BeautyTipsDto?> GetTipsAsync(string tenantId, string lookId, CancellationToken ct)
+    public async Task<BeautyTipsDto?> GetTipsAsync(string tenantId, string lookId, string? requestLanguage, CancellationToken ct)
     {
         var look = await repository.GetAsync<LookEntity>(LookEntity.GetPk(tenantId), LookEntity.GetSk(lookId), ct);
         if (look is null)
             return null;
+        var tenant = await repository.GetAsync<TenantEntity>(TenantEntity.GetPk(), TenantEntity.GetSk(tenantId), ct);
+        var language = Localized.Language(tenant?.Language, requestLanguage);
+        string? NameOf(string? colorId) => colorId is null ? null : ColorCatalog.Find(colorId)?.ToDto(language).Name;
         var season = SeasonRules.For(DateOnly.FromDateTime(Now));
         var products = await catalog.GetProductsAsync(ct);
         var byId = products.ToDictionary(p => p.Id, StringComparer.Ordinal);
@@ -228,9 +232,9 @@ public sealed class BeautyService(
         {
             var c = pick.Candidate;
             if (c.Source == BeautyTipSource.Bag)
-                tips.Add(new BeautyTipDto(pick.Kind, c.Source, pick.Reason, pick.LookColorId, c.ColorId, await ToDtoAsync(bag.First(r => r.Id == c.Id), ct), null));
+                tips.Add(new BeautyTipDto(pick.Kind, c.Source, pick.Reason, pick.LookColorId, c.ColorId, await ToDtoAsync(bag.First(r => r.Id == c.Id), ct), null, NameOf(pick.LookColorId)));
             else
-                tips.Add(new BeautyTipDto(pick.Kind, c.Source, pick.Reason, pick.LookColorId, c.ColorId, null, await catalog.ToDtoAsync(byId[c.Id], ct)));
+                tips.Add(new BeautyTipDto(pick.Kind, c.Source, pick.Reason, pick.LookColorId, c.ColorId, null, await catalog.ToDtoAsync(byId[c.Id], ct), NameOf(pick.LookColorId)));
         }
         return new BeautyTipsDto(look.Id, look.Occasion, season, tips);
     }

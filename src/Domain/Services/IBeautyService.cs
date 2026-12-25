@@ -55,7 +55,7 @@ public sealed record SaveBeautyCommand(
 /// <summary>
 /// One line of "Bu kombinle şunu dene" (canvas 14g): what it is, where it comes from (the bag's product in item, a
 /// catalog product in product — opened on its page with "Satın al"), why (reason + the look colour it names) and the
-/// shade's palette colour.
+/// shade's palette colour. LookColorName is that colour's name in the user's language, for the reason line.
 /// </summary>
 public sealed record BeautyTipDto(
     BeautyTipKind Kind,
@@ -64,7 +64,8 @@ public sealed record BeautyTipDto(
     string? LookColorId,
     string? ShadeColorId,
     BeautyItemDto? Item,
-    ProductDto? Product);
+    ProductDto? Product,
+    string? LookColorName = null);
 
 public sealed record BeautyTipsDto(string LookId, Occasion? Occasion, Season Season, IReadOnlyList<BeautyTipDto> Tips);
 
@@ -77,5 +78,5 @@ public interface IBeautyService
     Task<ServiceResult<BeautyItemDto>> SaveAsync(string tenantId, string id, SaveBeautyCommand command, CancellationToken ct);
     Task<bool> DeleteAsync(string tenantId, string id, CancellationToken ct);
     /// <summary>"Bu kombinle şunu dene" for one of the user's looks (rule based, no AI); null when the look is not theirs.</summary>
-    Task<BeautyTipsDto?> GetTipsAsync(string tenantId, string lookId, CancellationToken ct);
+    Task<BeautyTipsDto?> GetTipsAsync(string tenantId, string lookId, string? requestLanguage, CancellationToken ct);
 }
