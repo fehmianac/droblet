@@ -242,6 +242,39 @@ public class OpenAiProviderTests
     }
 
     [Fact]
+    public async Task KidItem_RunsOnTheFastTextModel_RecognisesAFigureWithItsSeries()
+    {
+        var options = Options();
+        options.FastTextModel = "fast-model";
+        var (provider, handler) = Create(Chat("""
+            {"personVisible":false,"isItem":true,"category":"figure","subtype":null,"name":"Labubu Zimomo","brand":"Pop Mart","series":"The Monsters",
+             "occasion":"school","ageMin":7,"confidence":{"category":0.95,"name":0.9,"brand":0.95,"series":0.4,"ageMin":0}}
+            """), options: options);
+
+        var item = await provider.RecognizeKidItemAsync(Photo, "tr", default);
+
+        Assert.Equal("fast-model", JsonNode.Parse(handler.Calls[0].Body)!["model"]!.GetValue<string>());
+        Assert.Contains("kid_item_recognition", handler.Calls[0].Body, StringComparison.Ordinal);
+        // A figure: the series is kept, an occasion or an age is not (clothing / cosmetics only).
+        Assert.Equal((true, Domain.Enum.KidCategory.Figure, "The Monsters", (Domain.Enum.KidOccasion?)null, (int?)null),
+            (item.IsItem, item.Category, item.Series, item.Occasion, item.AgeMin));
+        Assert.Equal(["series"], item.FlaggedFields);
+    }
+
+    [Fact]
+    public async Task KidItem_APersonInThePhoto_IsRefused_AndNothingElseIsKept()
+    {
+        var (provider, _) = Create(Chat("""
+            {"personVisible":true,"isItem":true,"category":"clothing","subtype":"top","name":"Kız çocuğu tişörtle","brand":null,"series":null,"occasion":"daily","ageMin":null,
+             "confidence":{"category":0.9,"name":0.9,"brand":0,"series":0,"ageMin":0}}
+            """));
+
+        var item = await provider.RecognizeKidItemAsync(Photo, "tr", default);
+
+        Assert.Equal((true, false, (Domain.Enum.KidCategory?)null, (string?)null), (item.PersonVisible, item.IsItem, item.Category, item.Name));
+    }
+
+    [Fact]
     public async Task DetectItems_SendsTheImageInHighDetail_AndParsesEveryPieceWithItsBox()
     {
         var (provider, handler) = Create(Chat("""

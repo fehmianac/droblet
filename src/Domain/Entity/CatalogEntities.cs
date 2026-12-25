@@ -73,6 +73,10 @@ public class CatalogProductEntity : IEntity
     [JsonPropertyName("volume")] public string? Volume { get; set; }
     /// <summary>Makeup: the brand's shade name ("Ruby Woo"); the filter colour is the nearest palette colour in Colors.</summary>
     [JsonPropertyName("shade")] public string? Shade { get; set; }
+    /// <summary>Çocuk dolabı, plush and figures: the collection series ("The Monsters"). Products of one brand and series make a shelf in Koleksiyonum, the missing ones are marked.</summary>
+    [JsonPropertyName("series")] public string? Series { get; set; }
+    /// <summary>Kids products: the youngest age the maker offers it for (3 = "3+"). Required for kids cosmetics — one without it is never listed.</summary>
+    [JsonPropertyName("ageMin")] public int? AgeMin { get; set; }
     [JsonPropertyName("createdAt")] public DateTime CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
 

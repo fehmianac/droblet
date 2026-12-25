@@ -9,6 +9,9 @@ public enum ProductCategory
     Shoes, Bag, Accessory, Swimwear, Skiwear, Activewear,
     // Beauty (request 2026-12-23 §4): never an outfit piece (CatalogRules.IsBeauty). Nail polish is makeup.
     Makeup, Skincare, Fragrance, Haircare, Bodycare,
+    // Çocuk dolabı (request 2026-12-23 §1.1): never an adult outfit piece and never in the adult store (CatalogRules.IsKids).
+    // Kids cosmetics are listed only with an age (AgeMin).
+    KidsClothing, KidsShoes, Plush, Figure, KidsBag, HairAccessory, KidsCosmetics,
 }
 
 /// <summary>Outfit position a catalog category fills (screen 23: Üst, Alt, Dış giyim, Ayakkabı, Çanta).</summary>

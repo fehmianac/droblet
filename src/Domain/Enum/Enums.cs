@@ -38,11 +38,11 @@ public enum PhotoKind { Body, Face }
 /// <summary>DataExport: "Verilerimi indir" (not an AI job; only its queue routing uses the kind). OutfitImport: one photo of a
 /// "Kombinlerini içe aktar" session (no JobEntity; the photo row is the state, the kind routes the queue).</summary>
 /// <remarks>AiTrial: an admin prompt dry-run / model test (AiTrialEntity, not a JobEntity); only its queue routing uses the kind.</remarks>
-public enum JobKind { ItemProcess, StylistOutfit, StylistWeek, StylistPack, StylistComplete, TryOn, Palette, ItemSplit, ItemClean, DataExport, OutfitImport, AiTrial, LookCover, BeautyRecognize }
+public enum JobKind { ItemProcess, StylistOutfit, StylistWeek, StylistPack, StylistComplete, TryOn, Palette, ItemSplit, ItemClean, DataExport, OutfitImport, AiTrial, LookCover, BeautyRecognize, KidItemRecognize }
 
 public enum JobStatus { Queued, Processing, Completed, Failed }
 
-public enum JobFailure { ProviderError, Timeout, GuardRejected, SourceDeleted, NoFaceDetected, PhotoUnsuitable }
+public enum JobFailure { ProviderError, Timeout, GuardRejected, SourceDeleted, NoFaceDetected, PhotoUnsuitable, PersonInPhoto }
 
 /// <summary>
 /// Canvas 11 vücut tipi (face try-on path): the figure the image model builds when there is no body photo.

@@ -35,6 +35,9 @@ public record ProductDto(
     /// <summary>Beauty: content ("50 ml") and the brand's shade name; null for clothing.</summary>
     public string? Volume { get; init; }
     public string? Shade { get; init; }
+    /// <summary>Kids: the collection series (plush / figures) and the maker's minimum age; null otherwise.</summary>
+    public string? Series { get; init; }
+    public int? AgeMin { get; init; }
 }
 
 public record LookRefDto(LookRefKind Kind, string Id);
@@ -109,7 +112,7 @@ public static class StoreDtoMapper
         p.Category, CatalogRules.SlotOf(p.Category),
         p.Colors, p.Sizes, p.PriceMinor, p.Currency,
         p.PreviousPriceMinor is { } previous && previous > p.PriceMinor ? previous : null,
-        p.PriceBand, p.Images, !p.Retired, p.CreatedAt, p.Segment) { SizesOnBrandSite = p.SizesOnBrandSite && p.Sizes.Count == 0, Volume = p.Volume, Shade = p.Shade };
+        p.PriceBand, p.Images, !p.Retired, p.CreatedAt, p.Segment) { SizesOnBrandSite = p.SizesOnBrandSite && p.Sizes.Count == 0, Volume = p.Volume, Shade = p.Shade, Series = p.Series, AgeMin = p.AgeMin };
 
     public static ClosetItemDto ToDto(this ClosetItem item) => new(item.Id, item.Name, item.Category, item.Colors, item.ImageUrl);
 

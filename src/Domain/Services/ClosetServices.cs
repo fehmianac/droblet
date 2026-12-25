@@ -136,7 +136,7 @@ public static class WardrobeMatchRules
         foreach (var slot in MissingSlots(selected))
         {
             var products = candidates
-                .Where(p => !p.Retired && !CatalogRules.IsBeauty(p.Category) && CatalogRules.SlotOf(p.Category) == slot)
+                .Where(p => !p.Retired && !CatalogRules.IsApart(p.Category) && CatalogRules.SlotOf(p.Category) == slot)
                 .Where(p => priceBand is null || p.PriceBand == priceBand)
                 .Where(p => normalizedSize is null || p.Sizes.Count == 0 || p.Sizes.Contains(normalizedSize) || slot is ProductSlot.Bag or ProductSlot.Shoes)
                 .Where(p => selected.All(i => ColorsHarmonise(p.Colors, i.Colors)))

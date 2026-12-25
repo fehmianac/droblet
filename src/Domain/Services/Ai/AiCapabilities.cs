@@ -203,3 +203,26 @@ public interface IBeautyRecognizer
 {
     Task<BeautySuggestion> RecognizeBeautyAsync(ImageInput photo, string language, CancellationToken ct);
 }
+
+/// <summary>
+/// Çocuk dolabı (request 2026-12-23 §1.1): what the photo of one item of a child's closet shows — clothing, shoes, plush,
+/// collectible figures, bags, hair accessories or kids cosmetics. PersonVisible = a person (any part of one) is in the photo:
+/// the worker then discards everything and deletes the photo (a child's photo is never processed further).
+/// </summary>
+public sealed record KidItemSuggestion(
+    bool IsItem,
+    bool PersonVisible,
+    global::Domain.Enum.KidCategory? Category,
+    string? Subtype,
+    string? Name,
+    string? Brand,
+    string? Series,
+    global::Domain.Enum.KidOccasion? Occasion,
+    int? AgeMin,
+    IReadOnlyList<string> FlaggedFields);
+
+/// <summary>One vision call per item photo of a child profile, on Ai:FastTextModel (no image model, no new vendor).</summary>
+public interface IKidItemRecognizer
+{
+    Task<KidItemSuggestion> RecognizeKidItemAsync(ImageInput photo, string language, CancellationToken ct);
+}

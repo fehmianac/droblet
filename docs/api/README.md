@@ -13,13 +13,14 @@ Every HTTP endpoint of the Api Lambda (`src/Api/Endpoints/V1`), with the contrac
 | **O** — [outfit-import.md](outfit-import.md) | "Kombinlerini içe aktar": bulk import of outfit photos (session, background uploads, per-photo processing: detect, match, de-duplicate, look draft), review, commit, discard; plan limit `outfitImport.maxPhotos` |
 | **G** — [segments.md](segments.md) | Women and men: open segments (`Segments:Available`), `GET v1/config`, per segment body types, style tags and sub-types, library / catalog `segment` filtering, admin `segment` fields, segment-aware AI prompt keys, migration |
 | **T** — [teen.md](teen.md) | Teen mode (16–17): age band vs clothing segment, birth-year age step (register, Apple / Google), verified parental consent (e-mailed link, approve / decline / withdraw, resend, expiry), server-enforced teen rules (social, commerce, analytics, notifications, AI, try-on gating), retention, turning 18, admin, `Teen:*` |
+| **K** — [kids.md](kids.md) | Çocuk dolabı: child profiles opened by the parent (PIN, parent declaration `[HUKUK ONAYI]`), child mode (`X-Droblet-Child`, server-enforced restrictions), kids closet and categories, item-photo recognition (person photos refused), Koleksiyonum shelves with missing series pieces, rule-based outfit collage, wish list to the parent, friends approved by both parents, hearts, kids catalog, `Kids:*` |
 | **—** | Foundation endpoints (sign-in, profile basics, photos, style / body profile, purchases, jobs). No contract document yet: the request / response records sit next to each endpoint in `src/Api/Endpoints/V1/Auth` and `src/Api/Endpoints/V1/Tenant/{Profile,Photo,StyleProfile,BodyProfile,Entitlement}`; the one-line summary below is the endpoint's own (`WithSummary`). |
 
 Shared conventions (both documents, §1): camelCase JSON and enum strings; `Authorization: Bearer <accessToken>`; errors are ProblemDetails with a stable snake_case `code`; calendar days are `yyyy-MM-dd`, instants UTC ISO-8601; the API returns codes, never sentences; text content is resolved to the request language (profile language → `Accept-Language` → `tr`, languages from `Localization:SupportedLanguages`).
 
 **Auth** column: `user` = signed-in user (tenant from the token) · `admin:<permission>` = signed-in **admin panel** account (separate admin token, never an app token) whose role holds that permission ([A §2](admin.md)); `admin` = any signed-in admin · `anonymous` = no token (postbacks and store notifications are authenticated by signature / OIDC token; admin sign-in routes are rate limited per IP).
 
-227 endpoints.
+255 endpoints.
 
 ## Config
 
@@ -451,3 +452,36 @@ Admin panel at `https://droblet-admin.alatech.co` ([admin.md](admin.md)). Admin 
 | GET | `v1/parent-consent` | anonymous | [T](teen.md) | Open a parental consent link (`?token=`) |
 | POST | `v1/parent-consent/decision` | anonymous | [T](teen.md) | Approve (three explicit boxes + separate try-on box) or decline as a parent |
 | POST | `v1/parent-consent/withdraw` | anonymous | [T](teen.md) | Withdraw parental consent (photo features off, personal photos deleted) |
+
+## Kids closet (Çocuk dolabı)
+
+| Method | Path | Auth | Doc | What |
+|---|---|---|---|---|
+| GET | `v1/tenant/kids` | user | [K](kids.md) | Kids closet state and the child profiles (parent) |
+| POST | `v1/tenant/kids` | user | [K](kids.md) | Open a child profile (parent: name, birth year, avatar, PIN, declaration) |
+| GET | `v1/tenant/kids/{childId}` | user | [K](kids.md) | Child profile with counts |
+| PUT | `v1/tenant/kids/{childId}` | user | [K](kids.md) | Update a child profile, sharing switch (parent) |
+| DELETE | `v1/tenant/kids/{childId}` | user | [K](kids.md) | Delete a child profile and everything of it (parent) |
+| POST | `v1/tenant/kids/pin/verify` | user | [K](kids.md) | Check the parent PIN (ends child mode; locks after wrong tries) |
+| PUT | `v1/tenant/kids/pin` | user | [K](kids.md) | Change the parent PIN (parent) |
+| GET | `v1/tenant/kids/{childId}/item` | user | [K](kids.md) | Child closet (no prices) |
+| GET | `v1/tenant/kids/{childId}/item/{id}` | user | [K](kids.md) | Child closet piece or draft |
+| POST | `v1/tenant/kids/{childId}/item` | user | [K](kids.md) | Start a piece from an item photo (recognition; person photos refused) |
+| POST | `v1/tenant/kids/{childId}/item/from-catalog` | user | [K](kids.md) | Add a kids catalog product to the closet |
+| PUT | `v1/tenant/kids/{childId}/item/{id}` | user | [K](kids.md) | Save a child closet piece |
+| DELETE | `v1/tenant/kids/{childId}/item/{id}` | user | [K](kids.md) | Remove a child closet piece |
+| GET | `v1/tenant/kids/{childId}/collection` | user | [K](kids.md) | Koleksiyonum: shelves by brand and series, missing pieces |
+| GET | `v1/tenant/kids/{childId}/outfit` | user | [K](kids.md) | Kombinim: rule-based outfit for an occasion (no AI, no try-on) |
+| GET | `v1/tenant/kids/{childId}/catalog` | user | [K](kids.md) | Kids catalog without prices (newest first only) |
+| GET | `v1/tenant/kids/{childId}/wish` | user | [K](kids.md) | Child wish list (no prices) |
+| POST | `v1/tenant/kids/{childId}/wish` | user | [K](kids.md) | Add a wish (goes to the parent) |
+| DELETE | `v1/tenant/kids/{childId}/wish/{productId}` | user | [K](kids.md) | Remove a wish |
+| GET | `v1/tenant/kids/wish` | user | [K](kids.md) | The children's wishes with prices (parent) |
+| PUT | `v1/tenant/kids/{childId}/wish/{productId}/status` | user | [K](kids.md) | Mark a wish bought / open (parent) |
+| POST | `v1/tenant/kids/{childId}/friend-code` | user | [K](kids.md) | Create a friend code (parent) |
+| POST | `v1/tenant/kids/{childId}/friend` | user | [K](kids.md) | Enter a friend code — the second parent's approval (parent) |
+| GET | `v1/tenant/kids/{childId}/friend` | user | [K](kids.md) | Approved friends |
+| DELETE | `v1/tenant/kids/{childId}/friend/{friendshipId}` | user | [K](kids.md) | Remove a friend (parent) |
+| GET | `v1/tenant/kids/{childId}/friend/{friendshipId}/shelf` | user | [K](kids.md) | A friend's shared shelf with hearts |
+| PUT | `v1/tenant/kids/{childId}/friend/{friendshipId}/item/{itemId}/heart` | user | [K](kids.md) | Leave a heart |
+| DELETE | `v1/tenant/kids/{childId}/friend/{friendshipId}/item/{itemId}/heart` | user | [K](kids.md) | Take a heart back |

@@ -94,6 +94,8 @@ public static class PromptCatalog
     public const string MatchInstructions = "item.match.instructions";
     public const string BeautyInstructions = "beauty.recognize.instructions";
     public const string BeautyRequest = "beauty.recognize.request";
+    public const string KidItemInstructions = "kids.recognize.instructions";
+    public const string KidItemRequest = "kids.recognize.request";
     public const string MatchRequest = "item.match.request";
     public const string PaletteInstructions = "palette.instructions";
     public const string PaletteRequest = "palette.request";
@@ -176,6 +178,13 @@ public static class PromptCatalog
             "User message text sent with the beauty product photo.",
             None, () => OpenAiPrompts.BeautyRecognitionRequest, RequestMaxLength, PromptTrialTarget.None, 1),
         Schema("beauty.recognize.schema", "beauty", AiSchemas.BeautyRecognition, AiSchemas.BeautySchema),
+        new(KidItemInstructions, "kids", AiSchemas.KidItemRecognition, PromptKind.Instructions,
+            "Çocuk dolabı: system prompt of the item recognition of a child profile (category incl. plush and figures, sub-type, name, brand, series, occasion, cosmetics age). A visible person = refused. Runs on Ai:FastTextModel.",
+            None, () => OpenAiPrompts.KidItemRecognitionBase, InstructionsMaxLength, PromptTrialTarget.None, 1),
+        new(KidItemRequest, "kids", AiSchemas.KidItemRecognition, PromptKind.Request,
+            "User message text sent with the item photo of a child profile.",
+            None, () => OpenAiPrompts.KidItemRecognitionRequest, RequestMaxLength, PromptTrialTarget.None, 1),
+        Schema("kids.recognize.schema", "kids", AiSchemas.KidItemRecognition, AiSchemas.KidItemSchema),
 
         new(MatchInstructions, "outfit_import", AiSchemas.ItemMatch, PromptKind.Instructions,
             "Kombinlerini içe aktar: is the cropped piece the very same physical piece as one of the wardrobe candidates?",

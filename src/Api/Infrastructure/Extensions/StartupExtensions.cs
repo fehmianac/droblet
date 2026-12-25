@@ -67,8 +67,9 @@ public static class StartupExtensions
 
             var endpoint = Activator.CreateInstance(endpointType);
             if (endpoint is IEndpoint endpointItem)
-                // Every endpoint passes the teen guard (docs/api/teen.md §4): a no-op outside TeenRouteRules.
-                endpointItem.MapEndpoint(endpoints).AddTeenGuard();
+                // Every endpoint passes the teen guard (docs/api/teen.md §4): a no-op outside TeenRouteRules, and the child-mode
+                // guard (docs/api/kids.md §3): a no-op without the X-Droblet-Child header.
+                endpointItem.MapEndpoint(endpoints).AddTeenGuard().AddChildModeGuard();
         }
 
         return endpoints;

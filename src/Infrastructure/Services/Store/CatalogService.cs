@@ -259,6 +259,8 @@ public sealed class CatalogService(
             BagType = existing?.BagType,
             Volume = CatalogRules.IsBeauty(input.Category) ? NullIfEmpty(input.Volume) : null,
             Shade = CatalogRules.IsBeauty(input.Category) ? NullIfEmpty(input.Shade) : null,
+            Series = input.Category is ProductCategory.Plush or ProductCategory.Figure ? NullIfEmpty(input.Series) : null,
+            AgeMin = CatalogRules.IsKids(input.Category) ? input.AgeMin : null,
             CreatedAt = existing?.CreatedAt ?? now,
             UpdatedAt = now,
         };

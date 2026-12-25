@@ -56,7 +56,7 @@ public static partial class SettingsCatalog
     public static readonly IReadOnlyList<string> AiTextOperations =
     [
         AiSchemas.Outfit, AiSchemas.WeekPlan, AiSchemas.Packing, AiSchemas.GarmentDraft, AiSchemas.ItemDetection, AiSchemas.ItemMatch,
-        AiSchemas.PaletteSeason, AiSchemas.PhotoCheck, AiSchemas.ReferenceCheck, AiSchemas.BeautyRecognition,
+        AiSchemas.PaletteSeason, AiSchemas.PhotoCheck, AiSchemas.ReferenceCheck, AiSchemas.BeautyRecognition, AiSchemas.KidItemRecognition,
     ];
 
     public static readonly IReadOnlyList<string> ReasoningEfforts = ["none", "minimal", "low", "medium", "high", "xhigh"];
@@ -65,7 +65,7 @@ public static partial class SettingsCatalog
     public static readonly IReadOnlyList<string> VisionDetails = ["low", "high", "auto"];
     /// <summary>The operations that send images (VisionDetail applies to them only).</summary>
     public static readonly IReadOnlyList<string> VisionOperations =
-        [AiSchemas.GarmentDraft, AiSchemas.ItemDetection, AiSchemas.ItemMatch, AiSchemas.PaletteSeason, AiSchemas.PhotoCheck, AiSchemas.BeautyRecognition];
+        [AiSchemas.GarmentDraft, AiSchemas.ItemDetection, AiSchemas.ItemMatch, AiSchemas.PaletteSeason, AiSchemas.PhotoCheck, AiSchemas.BeautyRecognition, AiSchemas.KidItemRecognition];
     public static readonly IReadOnlyList<string> ImageSizes = ["1024x1024", "1024x1536", "1536x1024", "auto"];
     /// <summary>The image jobs a model of their own can be set for (Ai:Models:{operation}).</summary>
     public static readonly IReadOnlyList<string> AiImageOperations = ["image_tryon", "image_cleanup", "image_look_cover", "image_generation"];

@@ -23,6 +23,7 @@ public static class AiSchemas
     public const string ReferenceCheck = "reference_check";
     public const string ItemMatch = "item_match";
     public const string BeautyRecognition = "beauty_recognition";
+    public const string KidItemRecognition = "kid_item_recognition";
 
     public static string NameFor(JobKind kind) => kind switch
     {
@@ -93,6 +94,22 @@ public static class AiSchemas
         ("shadeHex", NullableString()),
         ("amount", NullableString()),
         ("confidence", Object(("brand", Number()), ("name", Number()), ("type", Number()), ("shade", Number()), ("amount", Number()))));
+
+    /// <summary>
+    /// Çocuk dolabı: one item of a child's closet. personVisible = any person (or part of one) in the photo — the answer is then
+    /// discarded and the photo deleted. confidence 0..1 per field; the guard flags the low ones.
+    /// </summary>
+    public static JsonObject KidItemSchema() => Object(
+        ("personVisible", Boolean()),
+        ("isItem", Boolean()),
+        ("category", NullableEnum(Names<KidCategory>())),
+        ("subtype", NullableEnum(KidsCatalog.SubtypeIds)),
+        ("name", NullableString()),
+        ("brand", NullableString()),
+        ("series", NullableString()),
+        ("occasion", NullableEnum(Names<KidOccasion>())),
+        ("ageMin", NullableInteger()),
+        ("confidence", Object(("category", Number()), ("name", Number()), ("brand", Number()), ("series", Number()), ("ageMin", Number()))));
 
     /// <summary>Outfit import match: the 1-based number of the candidate that is the same piece, or null.</summary>
     public static JsonObject ItemMatchSchema() => Object(

@@ -65,3 +65,18 @@ public enum BeautyType { Makeup, Skincare, Fragrance, Haircare, Bodycare }
 
 /// <summary>Recognizing = the photo is with the worker; Ready = fields can be reviewed / saved; Failed = fill by hand.</summary>
 public enum BeautyItemStatus { Recognizing, Ready, Failed }
+
+/// <summary>
+/// Çocuk dolabı (request 2026-12-23 §1.1): the six groups of a child profile's closet (clothing and shoes are two values).
+/// Plush and Figure are the collection (Koleksiyonum); toys, figures and cosmetics never enter an outfit (KidsCatalog).
+/// </summary>
+public enum KidCategory { Clothing, Shoes, Plush, Figure, Bag, HairAccessory, Cosmetics }
+
+/// <summary>Kıyafet ve ayakkabı: günlük, okul, özel gün.</summary>
+public enum KidOccasion { Daily, School, Special }
+
+/// <summary>Recognizing = the item photo is with the worker; Ready = the form can be reviewed / saved; Failed = fill by hand.</summary>
+public enum KidItemStatus { Recognizing, Ready, Failed }
+
+/// <summary>A wish of a child: Open = waiting for the parent; Bought = the parent marked it bought.</summary>
+public enum KidWishStatus { Open, Bought }

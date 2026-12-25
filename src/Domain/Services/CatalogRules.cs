@@ -34,6 +34,17 @@ public static class CatalogRules
     public static bool IsBeauty(ProductCategory category) => category is ProductCategory.Makeup or ProductCategory.Skincare
         or ProductCategory.Fragrance or ProductCategory.Haircare or ProductCategory.Bodycare;
 
+    /// <summary>
+    /// Çocuk dolabı (request 2026-12-23 §1.1): kids clothing, kids shoes, plush, figures, kids bags, hair accessories and kids
+    /// cosmetics. Sold in the catalog for the child profiles only: never an adult outfit piece, never in the adult store,
+    /// the stylist, "Parçamı tamamla", palette matches, try-on or the adult wardrobe.
+    /// </summary>
+    public static bool IsKids(ProductCategory category) => category is ProductCategory.KidsClothing or ProductCategory.KidsShoes
+        or ProductCategory.Plush or ProductCategory.Figure or ProductCategory.KidsBag or ProductCategory.HairAccessory or ProductCategory.KidsCosmetics;
+
+    /// <summary>Kept apart from the adult wardrobe and outfits: beauty or kids.</summary>
+    public static bool IsApart(ProductCategory category) => IsBeauty(category) || IsKids(category);
+
     public static ProductSlot SlotOf(ProductCategory category) => category switch
     {
         ProductCategory.Tshirt or ProductCategory.Shirt or ProductCategory.Blouse or ProductCategory.Knitwear
@@ -103,6 +114,9 @@ public static class CatalogRules
         if (product.Retired)
             return false;
         if (IsBeauty(product.Category) && !(query.Category is { } asked && IsBeauty(asked)))
+            return false;
+        // Kids products only when a kids category is asked for (the adult store never lists them; Çocuk dolabı has its own list).
+        if (IsKids(product.Category) && !(query.Category is { } kidsAsked && IsKids(kidsAsked)))
             return false;
         // The user's segment: products of that segment and unisex ones (null = every product, e.g. the admin list).
         if (query.Segment is { } segment && !SegmentPolicy.Shows(product, segment))
@@ -192,7 +206,7 @@ public static class CatalogRules
 
     /// <summary>The clothing products a user of <paramref name="segment"/> may be shown (their segment and unisex; never beauty).</summary>
     public static IEnumerable<CatalogProductEntity> ForSegment(IEnumerable<CatalogProductEntity> products, Segment segment) =>
-        products.Where(p => !IsBeauty(p.Category) && SegmentPolicy.Shows(p, segment));
+        products.Where(p => !IsApart(p.Category) && SegmentPolicy.Shows(p, segment));
 
     /// <summary>
     /// The colour filter's choices: every known colour at least one live product of the segment comes in, most

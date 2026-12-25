@@ -102,6 +102,30 @@ public static partial class ErrorCodes
     public const string BeautyNotFound = "beauty_not_found";
     public const string BeautyLimitReached = "beauty_limit_reached";
 
+    // Çocuk dolabı (docs/api/kids.md)
+    public const string KidsNotAvailable = "kids_not_available";
+    public const string ChildNotFound = "child_not_found";
+    public const string ChildAgeOutOfRange = "child_age_out_of_range";
+    public const string ChildProfileLimitReached = "child_profile_limit_reached";
+    public const string ParentConfirmationRequired = "parent_confirmation_required";
+    public const string PinRequired = "pin_required";
+    public const string PinIncorrect = "pin_incorrect";
+    public const string PinLocked = "pin_locked";
+    public const string KidItemNotFound = "kid_item_not_found";
+    public const string KidItemLimitReached = "kid_item_limit_reached";
+    public const string KidCosmeticAgeMismatch = "kid_cosmetic_age_mismatch";
+    public const string KidProductNotFound = "kid_product_not_found";
+    public const string KidWishLimitReached = "kid_wish_limit_reached";
+    public const string KidWishNotFound = "kid_wish_not_found";
+    public const string FriendCodeInvalid = "friend_code_invalid";
+    public const string FriendCodeOwnChild = "friend_code_own_child";
+    public const string AlreadyFriends = "already_friends";
+    public const string KidFriendLimitReached = "kid_friend_limit_reached";
+    public const string KidFriendNotFound = "kid_friend_not_found";
+    public const string NotShared = "not_shared";
+    public const string ChildModeRestricted = "child_mode_restricted";
+    public const string ParentOnly = "parent_only";
+
     // Outfit import ("Kombinlerini içe aktar")
     public const string OutfitImportNotFound = "outfit_import_not_found";
     public const string OutfitImportTooManyPhotos = "outfit_import_too_many_photos";
