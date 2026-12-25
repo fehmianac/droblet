@@ -42,8 +42,10 @@ SSM `api/Kids`, `worker/Kids` (same JSON), every stage the same.
 
 ## 3. Child mode (server-enforced)
 
-The app switches to a child profile with the profile switcher ("Kimin dolabı?") and from then on sends every request with the
-parent's token **and** `X-Droblet-Child: {childId}`. With that header (`ChildModeGuard`, one filter on every endpoint):
+The app switches to a child profile from Profil › Çocuk dolabı ("Dolabını aç") or the profile switcher ("Kimin dolabı?") and
+from then on sends every kids request (and the item photo upload) with the parent's token **and** `X-Droblet-Child: {childId}`;
+the app's root layout opens only the child routes until the parent PIN ends child mode, and keeps it across restarts. With that
+header (`ChildModeGuard`, one filter on every endpoint):
 
 - allowed: the child's **own** kids routes (`{childId}` = the header), `GET v1/config`, `GET v1/tenant/profile`,
   `POST v1/auth/refresh`, `POST v1/tenant/item/upload-url` (item photo), `POST v1/tenant/kids/pin/verify`;
@@ -72,6 +74,9 @@ mode can buy, pay, message, or show a price.
 
 **Parent declaration (placeholder, `[HUKUK ONAYI]`):** "Bu çocuğun ebeveyni ya da yasal velisiyim ve aydınlatma metnini
 okudum. [HUKUK ONAYI]" with the link "Aydınlatma metni (taslak)". The accepted version and time are stored on the profile.
+The app ships the sentence without the bracketed marker (its locale test forbids bracketed placeholders) and labels the
+notice "(taslak)"; the marker lives here, in `mobile/src/i18n/features/*/kids.json` keys `kids.new.declaration` and
+`kids.new.consentBody`, and in the handoff note until a lawyer replaces both.
 
 ## 5. Closet
 
