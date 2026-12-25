@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import type { Look } from '@/api/contracts/looks';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
@@ -304,6 +305,7 @@ export default function CalendarScreen() {
                     <Icon icon={ChevronRight} size={14} />
                   </Pressable>
                 </View>
+                <TabBarSpacer />
               </ScrollView>
 
               <BottomSheet visible={selected !== null} onClose={() => setSelected(null)}>

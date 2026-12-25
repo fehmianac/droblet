@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Logo } from '@/components/brand/Logo';
+import { GlassHeaderScope } from '@/components/ui/GlassSurface';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
@@ -36,10 +37,12 @@ export function WardrobeHeader({ current, eyebrow, title, titleLoading, actions,
   const { t } = useTranslation();
   return (
     <View className="gap-3 px-gutter pb-3">
-      <View className="h-12 flex-row items-center justify-between">
-        <Logo />
-        <View className="flex-row items-center gap-2">{actions}</View>
-      </View>
+      <GlassHeaderScope>
+        <View className="h-12 flex-row items-center justify-between">
+          <Logo />
+          <View className="flex-row items-center gap-2">{actions}</View>
+        </View>
+      </GlassHeaderScope>
       {children}
       <View className="flex-row items-end justify-between gap-3">
         <View className="flex-1 gap-1">

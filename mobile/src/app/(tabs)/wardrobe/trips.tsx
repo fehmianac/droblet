@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 
+import { TabBarSpacer } from "@/components/navigation/tabBarOverlap";
 import type { Trip } from "@/api/contracts/trips";
 import { extractApiError } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
@@ -200,6 +201,7 @@ export default function WardrobeTripsScreen() {
           />
         </View>
         {list}
+        <TabBarSpacer />
       </ScrollView>
     </>
   );

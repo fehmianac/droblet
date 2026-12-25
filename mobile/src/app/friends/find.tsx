@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import { track } from '@/analytics/track';
 import { PEOPLE_SEARCH_MIN, type PersonSuggestion } from '@/api/contracts/social';
 import { Badge, Card, SearchField } from '@/components/blocks/basics';
@@ -225,6 +226,7 @@ export default function FindFriendsScreen() {
             </View>
           </>
         )}
+        <TabBarSpacer />
       </ScrollView>
       <ListTabBar owner="discover" />
     </Screen>

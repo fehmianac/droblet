@@ -218,3 +218,23 @@ screen's name.
 
 Left as is: 03 has no back arrow (the account already exists; the board links back to 02); 07 eyebrow "BU HAFTA" vs the
 board's "ÖNÜMÜZDEKİ 7 GÜN" (open question 3 above).
+
+## iOS 26+ Liquid Glass — "Cam malzeme, aynı düzen", 2026-12-25
+
+Owner decision (2026-12-25): glass material, same layout. Canvas: page "Ortak bileşenler ve durumlar", row
+"iOS 26+ · Liquid Glass" (`GlassAltMenu`, `GlassUstBar`, `GlassYuzenButon`, `GlassAltSayfa`) and the sticky
+"iOS 26+ Liquid Glass — kurallar". The v3 "glass capsule + separate Stilist circle" drawn on `TasarimSistemi`, `Home`,
+`Gardirop` and the `Guzellik*` boards (2026-12-06) is not built: those boards are unchanged and wait for the owner.
+
+Rule: glass only when `Platform.OS === 'ios'`, `isLiquidGlassAvailable()`, `isGlassEffectAPIAvailable()` and Reduce
+Transparency off (followed live) — `useLiquidGlass()` in `src/components/ui/GlassSurface.tsx`. Otherwise every surface
+renders exactly the paper view it rendered before.
+
+| Canvas board | Route / component | Status | Notes |
+|---|---|---|---|
+| `GlassAltMenu` — tab bar | `TabBar.tsx` (`TabBarView`, `ListTabBar`) | built now | Same 86 bar, 64 tabs, 56 Stilist raised 18; light glass (paper 88 %) floats over the content, Stilist = ink glass. Lists end with `TabBarSpacer` (86 + safe area of room on glass, nothing on paper). |
+| `GlassYuzenButon` — child bar + "Ekle" | `features/kids/ChildTabBar.tsx`, `child/(tabs)/index.tsx` | built now | "Ekle" = ink glass, kept 16 above the floating bar. |
+| `GlassUstBar` — top-bar buttons, view toggle | `ScreenHeader`, the tab roots' logo rows, product detail (`GlassHeaderScope` → `IconButton`), `shop/product/[id].tsx` toggle | built now | outline / plain / inverse in a top bar = borderless glass circle; filled "+" stays ink. The header row itself stays in the layout. |
+| `GlassAltSayfa` — sheet | `BottomSheet.tsx` | built now | Same full-width sheet, 28 top radius, 40 × 5 grabber; light glass over the scrim. |
+| Content under the top bar | every screen | intentionally different | The 48 header stays in flow, so content scrolls under the tab bar but not under the header. |
+| `BottomActionBar`, toast, `SyncPill`, ⋯ menu | — | intentionally paper | Not chrome the content scrolls under (canvas rules). |

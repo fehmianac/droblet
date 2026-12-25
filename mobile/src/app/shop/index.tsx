@@ -18,6 +18,7 @@ import { itemImageSource } from '@/api/imageSources';
 import { useBodyProfile } from '@/api/profile';
 import { CartButton, SectionState } from '@/components/blocks/SectionState';
 import { ListTabBar } from '@/components/navigation/TabBar';
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Chip, ChipRow } from '@/components/ui/Chip';
@@ -317,18 +318,21 @@ export default function ShopScreen() {
           </SectionState>
         }
         ListFooterComponent={
-          products.isFetchingNextPage ? (
-            <View accessible accessibilityLabel={t('a11y.loading')}>
-              <GridSkeleton rows={1} />
-            </View>
-          ) : products.isFetchNextPageError ? (
-            <View className="items-center gap-1 px-gutter">
-              <Text variant="caption" tone="muted">
-                {t('shop.loadMoreFailed')}
-              </Text>
-              <Button variant="text" label={t('common.retry')} onPress={() => void products.fetchNextPage()} />
-            </View>
-          ) : undefined
+          <>
+            {products.isFetchingNextPage ? (
+              <View accessible accessibilityLabel={t('a11y.loading')}>
+                <GridSkeleton rows={1} />
+              </View>
+            ) : products.isFetchNextPageError ? (
+              <View className="items-center gap-1 px-gutter">
+                <Text variant="caption" tone="muted">
+                  {t('shop.loadMoreFailed')}
+                </Text>
+                <Button variant="text" label={t('common.retry')} onPress={() => void products.fetchNextPage()} />
+              </View>
+            ) : null}
+            <TabBarSpacer />
+          </>
         }
       />
 

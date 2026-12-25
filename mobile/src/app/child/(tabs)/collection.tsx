@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import type { KidShelf } from '@/api/contracts/kids';
 import { ToggleRow } from '@/components/blocks/rows';
 import { Chip } from '@/components/ui/Chip';
@@ -110,6 +111,7 @@ export default function ChildCollectionScreen() {
             ) : (
               shelves.map((s) => <Shelf key={s.id} shelf={s} childId={mode.childId} />)
             )}
+            <TabBarSpacer />
           </ScrollView>
         )}
       </ScreenState>

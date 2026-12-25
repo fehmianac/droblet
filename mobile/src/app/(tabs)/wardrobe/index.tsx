@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import type { Item, ItemSeason } from '@/api/contracts/wardrobe';
 import { useHideTabBar } from '@/components/navigation/tabBarVisibility';
 import { Badge } from '@/components/ui/Bits';
@@ -165,6 +166,7 @@ export default function WardrobeItemsScreen() {
     return (
       <>
         <FlatList
+          ListFooterComponent={<TabBarSpacer />}
           data={padToColumns(visible)}
           keyExtractor={(item, index) => item?.id ?? `pad-${index}`}
           numColumns={3}

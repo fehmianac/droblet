@@ -9,6 +9,7 @@ import type { FeedLook, FeedStory } from '@/api/contracts/social';
 import { Avatar } from '@/components/blocks/basics';
 import { StarRating } from '@/components/blocks/rows';
 import { ListTabBar } from '@/components/navigation/TabBar';
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import { IconButton } from '@/components/ui/IconButton';
 import { ImageSlot } from '@/components/ui/ImageSlot';
 import { Screen } from '@/components/ui/Screen';
@@ -214,11 +215,14 @@ export default function FriendsFeedScreen() {
               }
               renderItem={({ item }) => <LookPost look={item} onShare={() => withHandle(() => setSharing(item))} />}
               ListFooterComponent={
-                feed.isFetchingNextPage ? (
-                  <View className="px-gutter pt-7" accessible accessibilityLabel={t('a11y.loading')}>
-                    <Skeleton className="h-[290px] w-full rounded-tile" />
-                  </View>
-                ) : undefined
+                <>
+                  {feed.isFetchingNextPage ? (
+                    <View className="px-gutter pt-7" accessible accessibilityLabel={t('a11y.loading')}>
+                      <Skeleton className="h-[290px] w-full rounded-tile" />
+                    </View>
+                  ) : null}
+                  <TabBarSpacer />
+                </>
               }
             />
           );

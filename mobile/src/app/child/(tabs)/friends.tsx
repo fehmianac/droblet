@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenState } from '@/components/ui/ScreenState';
@@ -53,6 +54,7 @@ export default function ChildFriendsScreen() {
             <Text variant="caption" tone="muted" className="px-gutter">
               {t('kids.friends.note')}
             </Text>
+            <TabBarSpacer />
           </ScrollView>
         )}
       </ScreenState>

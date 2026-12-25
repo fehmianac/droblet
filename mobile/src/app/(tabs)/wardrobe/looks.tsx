@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import type { Look } from '@/api/contracts/looks';
 import { lookCoverSource } from '@/api/imageSources';
 import { ImageTag } from '@/components/ui/Bits';
@@ -145,6 +146,7 @@ export default function WardrobeLooksScreen() {
                 <StateMessage message={t('looks.filteredEmpty')} actionLabel={t('looks.showAll')} onAction={() => setFilter('all')} />
               ) : (
                 <FlatList
+                  ListFooterComponent={<TabBarSpacer />}
                   data={shown}
                   keyExtractor={(look) => look.id}
                   numColumns={2}

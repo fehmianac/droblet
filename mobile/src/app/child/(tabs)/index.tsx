@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { Camera, ChevronRight, Heart, Images, PencilLine, Plus, Store, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { KID_FILTERS, KID_OCCASIONS, type KidFilter, type KidItem, type KidOccasion } from '@/api/contracts/kids';
+import { TabBarSpacer, useTabBarOverlap } from '@/components/navigation/tabBarOverlap';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Chip, ChipRow } from '@/components/ui/Chip';
+import { GlassSurface, useLiquidGlass } from '@/components/ui/GlassSurface';
 import { Icon } from '@/components/ui/Icon';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenState } from '@/components/ui/ScreenState';
@@ -82,6 +84,8 @@ function AddRow({ icon, label, hint, onPress, testID }: { icon: LucideIcon; labe
  */
 export default function ChildClosetScreen() {
   const { t } = useTranslation();
+  const glass = useLiquidGlass();
+  const tabBarOverlap = useTabBarOverlap();
   const mode = useChildMode();
   const childId = mode?.childId ?? '';
   const query = useKidItems(childId);
@@ -164,6 +168,7 @@ export default function ChildClosetScreen() {
                   ))}
                 </View>
               )}
+              <TabBarSpacer />
             </ScrollView>
           );
         }}
@@ -173,8 +178,11 @@ export default function ChildClosetScreen() {
         onPress={() => setAdding(true)}
         accessibilityRole="button"
         accessibilityLabel={t('kids.closet.add')}
-        className="absolute bottom-4 right-gutter h-12 flex-row items-center gap-1.5 rounded-pill bg-ink px-5 active:opacity-80"
+        className={`absolute bottom-4 right-gutter h-12 flex-row items-center gap-1.5 rounded-pill px-5 active:opacity-80 ${glass ? 'shadow-lg' : 'bg-ink'}`}
+        // On glass the menu floats over the screen: the button keeps its 16 above the menu (canvas GlassYuzenButon).
+        style={glass ? { bottom: 16 + tabBarOverlap } : undefined}
       >
+        {glass ? <GlassSurface glass tone="ink" interactive pointerEvents="none" className="rounded-pill" style={StyleSheet.absoluteFill} /> : null}
         <Icon icon={Plus} size={18} tone="cream" />
         <Text variant="button" tone="cream">
           {t('kids.closet.add')}

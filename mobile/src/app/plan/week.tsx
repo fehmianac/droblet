@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import type { Occasion } from '@/api/contracts';
 import { GapFillBanner, useAddSuggestedPieces } from '@/features/stylist/gapFill';
 import { RequirementHint } from '@/features/requirements/RequirementHint';
@@ -324,6 +325,7 @@ export default function PlanWeekScreen() {
                     onRetryTryOn={() => void startTryOns([row.date])}
                   />
                 ))}
+                <TabBarSpacer />
               </ScrollView>
 
               <PopoverMenu

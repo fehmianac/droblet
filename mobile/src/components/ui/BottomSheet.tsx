@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useThemeColors } from '@/theme/useThemeColors';
 
+import { GlassSurface } from './GlassSurface';
 import { Text } from './Text';
 
 type Props = {
@@ -18,6 +19,8 @@ type Props = {
 /**
  * Bottom sheet (canvas `.sheet`): paper, 28 top radius, 40 × 5 grabber 10 below the edge, scrim tap closes.
  * Animation is off with reduce-motion.
+ * iOS 26+ with Liquid Glass (canvas `GlassAltSayfa`): the same sheet — full width, 28 top radius, grabber — as
+ * light glass; everywhere else the opaque paper below.
  */
 export function BottomSheet({ visible, onClose, title, children }: Props) {
   const { t } = useTranslation();
@@ -46,10 +49,11 @@ export function BottomSheet({ visible, onClose, title, children }: Props) {
           background see-through (the screen behind showed through the credit confirmation). The scrim already
           sets the sheet apart.
         */}
-        <View
+        <GlassSurface
           accessibilityViewIsModal
           className="rounded-t-sheet px-gutter pt-2.5"
-          style={{ backgroundColor: colors.paper, paddingBottom: Math.max(insets.bottom, 20) }}
+          style={{ paddingBottom: Math.max(insets.bottom, 20) }}
+          paperStyle={{ backgroundColor: colors.paper }}
           testID="sheet.body"
         >
           <View className="mb-4 h-[5px] w-10 self-center rounded-pill bg-line" accessible={false} />
@@ -59,7 +63,7 @@ export function BottomSheet({ visible, onClose, title, children }: Props) {
             </Text>
           ) : null}
           {children}
-        </View>
+        </GlassSurface>
       </View>
     </Modal>
   );

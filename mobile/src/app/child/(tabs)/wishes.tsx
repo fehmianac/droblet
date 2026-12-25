@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import { Badge } from '@/components/ui/Bits';
 import { PlaceholderImage } from '@/components/ui/PlaceholderImage';
 import { Screen } from '@/components/ui/Screen';
@@ -47,6 +48,7 @@ export default function ChildWishesScreen() {
             <Text variant="caption" tone="muted" className="px-gutter">
               {t('kids.wishes.note')}
             </Text>
+            <TabBarSpacer />
           </ScrollView>
         )}
       </ScreenState>
