@@ -35,6 +35,8 @@ export function toNotification(wire: NotificationWire): AppNotification | null {
       ...(data.targetId ? { targetId: data.targetId } : {}),
       ...(data.reason ? { reason: data.reason } : {}),
       ...(data.sessionId ? { sessionId: data.sessionId } : {}),
+      ...(data.itemId ? { itemId: data.itemId } : {}),
+      ...(/^\d{4}-\d{2}-\d{2}$/.test(data.expiresOn ?? '') ? { expiresOn: data.expiresOn } : {}),
       ...(Number.isInteger(Number(data.count)) && Number(data.count) > 0 ? { count: Number(data.count) } : {}),
     },
   };

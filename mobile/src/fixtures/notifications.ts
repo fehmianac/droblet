@@ -49,16 +49,16 @@ const SEEDS: Seed[] = [
   },
 ];
 
-type State = { empty: boolean; read: Set<string>; allReadAt: number | null; older: number };
+type State = { empty: boolean; read: Set<string>; allReadAt: number | null; older: number; beautyRefill: boolean };
 
-let state: State = { empty: false, read: new Set(), allReadAt: null, older: 0 };
+let state: State = { empty: false, read: new Set(), allReadAt: null, older: 0, beautyRefill: false };
 
 /**
  * Test helper: back to the seeded list (or to an account without notifications). `older` adds that many read weekly-edit
  * rows before the seeds (10+ days ago), so the inbox spans several pages.
  */
-export function resetNotificationFixtures(overrides: { empty?: boolean; older?: number } = {}): void {
-  state = { empty: overrides.empty ?? false, read: new Set(), allReadAt: null, older: overrides.older ?? 0 };
+export function resetNotificationFixtures(overrides: { empty?: boolean; older?: number; beautyRefill?: boolean } = {}): void {
+  state = { empty: overrides.empty ?? false, read: new Set(), allReadAt: null, older: overrides.older ?? 0, beautyRefill: overrides.beautyRefill ?? false };
 }
 
 export const notificationFixtures = {
@@ -76,6 +76,14 @@ export const notificationFixtures = {
       const read = seed.read || state.read.has(id) || state.allReadAt !== null;
       return seed.build({ id, createdAt, readAt: read ? createdAt : null });
     }).filter((n): n is AppNotification => n !== null);
+    // Güzellik 2. faz (canvas 28d+): the bag's lipstick with the store's same product, and one for a product removed since.
+    if (state.beautyRefill) {
+      const createdAt = new Date(Math.max(midnight, now.getTime() - 2 * HOUR)).toISOString();
+      items.unshift(
+        { id: 'notif_beauty_1', kind: 'beauty_refill', createdAt, readAt: state.read.has('notif_beauty_1') ? createdAt : null, data: { itemId: 'bty_001', expiresOn: '2027-01-02', productId: 'prd_essie_ballet' } },
+        { id: 'notif_beauty_2', kind: 'beauty_refill', createdAt, readAt: createdAt, data: { itemId: 'bty_gone', expiresOn: '2027-01-10' } },
+      );
+    }
     for (let i = 0; i < state.older; i += 1) {
       const createdAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 10 - Math.floor(i / 4), 18 - (i % 4)).toISOString();
       items.push({ id: `notif_old_${i + 1}`, kind: 'weekly_edit', createdAt, readAt: createdAt, data: { editId: 'edit_current' } });

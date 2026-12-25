@@ -108,6 +108,8 @@ export type NotificationSettings = {
   followRequests: boolean;
   /** Akış F2: once a day, "Looklarını N kişi beğendi". On unless switched off. */
   feedLikesDigest: boolean;
+  /** Güzellik 2. faz: a product I opened is nearly out of time. On unless switched off (the inbox row comes either way). */
+  beautyRefill: boolean;
   baseVersion: number;
 };
 export type PutNotificationSettingsRequest = NotificationSettings & { clientMutationId: string };

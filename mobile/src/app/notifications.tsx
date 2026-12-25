@@ -1,7 +1,8 @@
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import {
   Download,
   Heart,
+  Hourglass,
   Images,
   Settings,
   ShieldAlert,
@@ -37,6 +38,8 @@ import { ScreenHeader } from "@/components/ui/ScreenHeader";
 import { ScreenState } from "@/components/ui/ScreenState";
 import { Text } from "@/components/ui/Text";
 import { NotificationPrefsCard } from "@/features/account/NotificationPrefsCard";
+import { useBeautyItems } from "@/features/beauty/api";
+import { useTeenRules } from "@/features/teen/store";
 import { RowCard } from "@/features/account/rows";
 import {
   groupByDay,
@@ -52,7 +55,7 @@ import {
 import { useIncomingRequestCount } from "@/features/social/queries";
 import type { AppLanguage } from "@/i18n";
 import { useAppLanguage } from "@/i18n/useAppLanguage";
-import { formatDate, relativeTime } from "@/lib/format";
+import { formatDate, parseLocalDate, relativeTime } from "@/lib/format";
 import { toDisplayUpper } from "@/lib/upper";
 import { useThemeColors } from "@/theme/useThemeColors";
 
@@ -66,14 +69,39 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   content_removed: ShieldAlert,
   outfit_import_ready: Images,
   feed_likes_digest: Heart,
+  beauty_refill: Hourglass,
 };
+
+/** What the screen knows beside the row: the beauty bag (names the product of a refill reminder). */
+type RowContext = { beautyNames: Map<string, string> | null };
 
 /** The two lines of a notification, built in the app's language from the codes and ids the server sent. */
 function describe(
   n: AppNotification,
   t: TFunction,
+  context: RowContext = { beautyNames: null },
 ): { title: string; body: string } {
   switch (n.kind) {
+    case "beauty_refill": {
+      // The push never names the product; the inbox does, from the bag on the device.
+      const name = n.data.itemId ? context.beautyNames?.get(n.data.itemId) : undefined;
+      const gone = context.beautyNames !== null && name === undefined;
+      return {
+        title: name
+          ? t("notifCenter.beautyRefill.title", { name })
+          : t("notifCenter.beautyRefill.titlePlain"),
+        body: gone
+          ? t("notifCenter.beautyRefill.gone")
+          : n.data.expiresOn
+            ? t("notifCenter.beautyRefill.body", {
+                date: formatDate(parseLocalDate(n.data.expiresOn), {
+                  day: "numeric",
+                  month: "long",
+                }),
+              })
+            : t("notifCenter.beautyRefill.bodyPlain"),
+      };
+    }
     case "morning_outfit":
       return {
         title: t("notifCenter.morningOutfit.title"),
@@ -162,14 +190,24 @@ type RowProps = {
   notification: AppNotification;
   group: NotificationGroup;
   first: boolean;
-  onOpen: (n: AppNotification) => void;
+  onOpen: (n: AppNotification, to?: Href) => void;
+  context: RowContext;
 };
 
 /** One notification: 36 pt sand glyph · title (medium while unread) + muted line · time and the unread dot. */
-function NotificationRow({ notification, group, first, onOpen }: RowProps) {
+function NotificationRow({ notification, group, first, onOpen, context }: RowProps) {
   const { t } = useTranslation();
+  const hideCommerce = useTeenRules().hide.commerce;
   const unread = notification.readAt === null;
-  const { title, body } = describe(notification, t);
+  const { title, body } = describe(notification, t, context);
+  // Canvas 28d+: "Mağazada yenile" when the store has the same product and it is still in the bag.
+  const refillId =
+    notification.kind === "beauty_refill" &&
+    !hideCommerce &&
+    notification.data.productId &&
+    !(context.beautyNames !== null && !context.beautyNames.has(notification.data.itemId ?? ""))
+      ? notification.data.productId
+      : null;
   const time = timeLabel(notification, group, t);
   return (
     <Pressable
@@ -195,6 +233,18 @@ function NotificationRow({ notification, group, first, onOpen }: RowProps) {
         <Text variant="caption" tone="muted">
           {body}
         </Text>
+        {refillId ? (
+          <Button
+            variant="secondary"
+            size="md"
+            label={t("notifCenter.beautyRefill.refill")}
+            onPress={() => {
+              onOpen(notification, { pathname: "/shop/product/[id]", params: { id: refillId } });
+            }}
+            className="mt-1.5 self-start"
+            testID={`notification-refill-${notification.id}`}
+          />
+        ) : null}
       </View>
       <View className="items-end gap-1.5">
         <Text variant="caption" tone="muted">
@@ -230,10 +280,17 @@ export default function NotificationsScreen() {
   // What is waiting for the user: follow requests (followers-only accounts approve each one).
   const requestCount = useIncomingRequestCount();
 
-  const open = (n: AppNotification) => {
+  const open = (n: AppNotification, to: Href = targetOf(n)) => {
     if (n.readAt === null) markRead([n.id]);
-    router.push(targetOf(n));
+    router.push(to);
   };
+  // Güzellik 2. faz: the bag names the product of a refill reminder (read only when there is one).
+  const hasRefill = notifications.data?.items.some((n) => n.kind === "beauty_refill") === true;
+  const bag = useBeautyItems({ enabled: hasRefill });
+  const beautyNames = bag.data
+    ? new Map(bag.data.map((b) => [b.id, [b.brand, b.name].filter(Boolean).join(" ")]))
+    : null;
+  const context: RowContext = { beautyNames };
   const openSettings = () => router.push("/settings");
 
   return (
@@ -335,6 +392,7 @@ export default function NotificationsScreen() {
                         group={group}
                         first={index === 0}
                         onOpen={open}
+                        context={context}
                       />
                     ))}
                   </RowCard>

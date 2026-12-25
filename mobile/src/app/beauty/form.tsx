@@ -1,20 +1,23 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { Calendar } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   BEAUTY_LIMITS,
   BEAUTY_TYPES,
-  MAKEUP_SUBTYPES,
+  LIFETIME_CHOICES,
+  subtypesOf,
   type BeautyField,
   type BeautyFields,
   type BeautyItem,
+  type BeautySubtype,
   type BeautyType,
-  type MakeupSubtype,
 } from '@/api/contracts/beauty';
 import { AiProgressLines } from '@/components/ui/ai';
+import { Icon } from '@/components/ui/Icon';
 import { Button } from '@/components/ui/Button';
 import { Chip, ChipWrap } from '@/components/ui/Chip';
 import { KeyboardAvoider } from '@/components/ui/KeyboardAvoider';
@@ -24,11 +27,26 @@ import { Text } from '@/components/ui/Text';
 import { TextField } from '@/components/ui/TextField';
 import { toast } from '@/components/ui/toast';
 import { useBeautyItem, useSaveBeauty } from '@/features/beauty/api';
+import { defaultLifetimeMonths, leadDays } from '@/features/beauty/lifetime';
+import { OpenedOnPicker } from '@/features/beauty/OpenedOnPicker';
 import { BeautyImage, ShadeDot } from '@/features/beauty/parts';
+import { todayIso } from '@/features/trips/DateRangePicker';
+import { formatDate, parseLocalDate } from '@/lib/format';
 
-type Form = { brand: string; name: string; type: BeautyType | null; subtype: MakeupSubtype | null; shadeName: string; shadeHex: string | null; amount: string };
+type Form = {
+  brand: string;
+  name: string;
+  type: BeautyType | null;
+  subtype: BeautySubtype | null;
+  shadeName: string;
+  shadeHex: string | null;
+  amount: string;
+  openedOn: string | null;
+  /** null = the type's default. */
+  lifetimeMonths: number | null;
+};
 
-const EMPTY: Form = { brand: '', name: '', type: null, subtype: null, shadeName: '', shadeHex: null, amount: '' };
+const EMPTY: Form = { brand: '', name: '', type: null, subtype: null, shadeName: '', shadeHex: null, amount: '', openedOn: null, lifetimeMonths: null };
 
 function formOf(item: BeautyItem | null | undefined): Form {
   if (!item) return EMPTY;
@@ -40,22 +58,26 @@ function formOf(item: BeautyItem | null | undefined): Form {
     shadeName: item.shadeName ?? '',
     shadeHex: item.shadeHex,
     amount: item.amount ?? '',
+    openedOn: item.openedOn,
+    lifetimeMonths: item.lifetimeMonths,
   };
 }
 
 const clean = (v: string) => (v.trim() === '' ? null : v.trim());
 
-/** The saved fields: a sub-type and a shade belong to makeup only. */
+/** The saved fields: a shade belongs to makeup only, a sub-type to makeup and fragrance (one of the type's own). */
 export function fieldsOf(form: Form): BeautyFields {
   const makeup = form.type === 'makeup';
   return {
     brand: clean(form.brand),
     name: clean(form.name),
     type: form.type,
-    subtype: makeup ? form.subtype : null,
+    subtype: form.subtype && subtypesOf(form.type).includes(form.subtype) ? form.subtype : null,
     shadeName: makeup ? clean(form.shadeName) : null,
     shadeHex: makeup ? form.shadeHex : null,
     amount: clean(form.amount),
+    openedOn: form.openedOn,
+    lifetimeMonths: form.lifetimeMonths,
   };
 }
 
@@ -73,6 +95,8 @@ export default function BeautyFormScreen() {
   const item = query.data ?? null;
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pickDate, setPickDate] = useState(false);
+  const today = todayIso();
 
   const recognizing = item?.status === 'recognizing';
   const loaded = isNew === '1' || (query.isFetched && !recognizing);
@@ -116,6 +140,11 @@ export default function BeautyFormScreen() {
   }
 
   const makeup = current.type === 'makeup';
+  const subtypes = subtypesOf(current.type);
+  const defaultMonths = defaultLifetimeMonths(current.type, current.subtype);
+  const months = current.lifetimeMonths ?? defaultMonths;
+  const kindName = current.subtype ? t(`beauty.subtype.${current.subtype}`) : current.type ? t(`beauty.type.${current.type}`) : null;
+  const openedText = current.openedOn ? formatDate(parseLocalDate(current.openedOn), { day: 'numeric', month: 'long', year: 'numeric' }) : t('beauty.openedOnPick');
   return (
     <Screen>
       <ScreenHeader leading="close" title={t('beauty.formTitle')} />
@@ -138,9 +167,9 @@ export default function BeautyFormScreen() {
                 <Chip key={type} testID={`beauty-type-${type}`} label={t(`beauty.type.${type}`)} selected={current.type === type} onPress={() => set({ type })} />
               ))}
             </ChipWrap>
-            {makeup ? (
+            {subtypes.length > 0 ? (
               <ChipWrap>
-                {MAKEUP_SUBTYPES.map((subtype) => (
+                {subtypes.map((subtype) => (
                   <Chip
                     key={subtype}
                     testID={`beauty-subtype-${subtype}`}
@@ -176,6 +205,55 @@ export default function BeautyFormScreen() {
               />
             </View>
           </View>
+          <View className="gap-2.5 pt-1" testID="beauty-lifetime">
+            <Text variant="eyebrow" accessibilityRole="header">
+              {t('beauty.lifetimeEyebrow')}
+            </Text>
+            <View className="gap-1.5">
+              <Text variant="label">{t('beauty.openedOn')}</Text>
+              <View className="flex-row items-center gap-2">
+                <Pressable
+                  testID="beauty-opened-on"
+                  onPress={() => setPickDate(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('beauty.openedOnA11y', { value: openedText })}
+                  className="h-field flex-1 flex-row items-center gap-2 rounded-field border border-line bg-paper px-3.5 active:opacity-80"
+                >
+                  <Icon icon={Calendar} size={17} tone="muted" />
+                  <Text variant="body" tone={current.openedOn ? 'ink' : 'muted'} numberOfLines={1} className="flex-1">
+                    {openedText}
+                  </Text>
+                </Pressable>
+                {current.openedOn === today ? (
+                  <Chip testID="beauty-opened-clear" label={t('beauty.openedOnClear')} onPress={() => set({ openedOn: null })} />
+                ) : (
+                  <Chip testID="beauty-opened-today" label={t('beauty.openedToday')} onPress={() => set({ openedOn: today })} />
+                )}
+              </View>
+            </View>
+            <View className="gap-1.5">
+              <Text variant="label">{t('beauty.lifetime')}</Text>
+              <ChipWrap>
+                {LIFETIME_CHOICES.map((choice) => (
+                  <Chip
+                    key={choice}
+                    testID={`beauty-lifetime-${choice}`}
+                    label={t('beauty.months', { count: choice })}
+                    selected={months === choice}
+                    // The type's default is kept as "default" (null), so a later type change moves it along.
+                    onPress={() => set({ lifetimeMonths: choice === defaultMonths ? null : choice })}
+                  />
+                ))}
+              </ChipWrap>
+              <Text variant="caption" tone="muted" testID="beauty-lifetime-note">
+                {current.openedOn
+                  ? kindName
+                    ? t('beauty.lifetimeNote', { type: kindName, count: defaultMonths, days: leadDays(months) })
+                    : t('beauty.lifetimeNoteNoType', { count: defaultMonths, days: leadDays(months) })
+                  : t('beauty.lifetimeNoDate')}
+              </Text>
+            </View>
+          </View>
           {error ? (
             <Text variant="caption" tone="danger" accessibilityRole="alert" testID="beauty-form-error">
               {error}
@@ -186,6 +264,7 @@ export default function BeautyFormScreen() {
           <Button testID="beauty-save" label={t(item?.saved ? 'beauty.saveEdit' : 'beauty.save')} onPress={submit} loading={save.isPending} />
         </View>
       </KeyboardAvoider>
+      <OpenedOnPicker visible={pickDate} value={current.openedOn} today={today} onPick={(day) => set({ openedOn: day })} onClose={() => setPickDate(false)} />
     </Screen>
   );
 }

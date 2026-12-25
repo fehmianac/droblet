@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiRequest } from '@/api/client';
-import type { BeautyFields, BeautyItem } from '@/api/contracts/beauty';
+import type { BeautyFields, BeautyItem, BeautyTips } from '@/api/contracts/beauty';
 import { fromSource } from '@/api/dataSource';
 import { ApiError } from '@/api/errors';
-import { toBeautyItem, type BeautyItemWire, type SaveBeautyWire } from '@/api/wire/beauty';
+import { fromBeautyFields, toBeautyItem, toBeautyTips, type BeautyItemWire, type BeautyTipsWire } from '@/api/wire/beauty';
 import { uploadItemPhotos } from '@/features/wardrobe/mutations';
 import {
   fixtureBeautyDelete,
@@ -12,6 +12,7 @@ import {
   fixtureBeautyList,
   fixtureBeautySave,
   fixtureBeautyStart,
+  fixtureBeautyTips,
 } from '@/fixtures/beauty';
 import { ulid } from '@/lib/ids';
 
@@ -19,15 +20,17 @@ export const beautyKeys = {
   all: ['beauty'] as const,
   list: ['beauty', 'list'] as const,
   item: (id: string) => ['beauty', 'item', id] as const,
+  tips: (lookId: string) => ['beauty', 'tips', lookId] as const,
 };
 
 /** How often a recognising draft is asked again (one vision call on the server's fast model). */
 export const BEAUTY_POLL_MS = 1500;
 
 /** 10g Güzellik çantası — `GET v1/tenant/beauty`: the saved products, newest first. */
-export function useBeautyItems() {
+export function useBeautyItems({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: beautyKeys.list,
+    enabled,
     queryFn: () =>
       fromSource<BeautyItem[]>('wardrobe', () => fixtureBeautyList(), async () => (await apiRequest<BeautyItemWire[]>('v1/tenant/beauty')).map(toBeautyItem)),
   });
@@ -88,13 +91,15 @@ export function useSaveBeauty() {
         'wardrobe',
         () => fixtureBeautySave(id, fields),
         async () => {
-          const body: SaveBeautyWire = { ...fields, ...(baseVersion ? { baseVersion } : {}) };
-          return toBeautyItem(await apiRequest<BeautyItemWire>(`v1/tenant/beauty/${id}`, { method: 'PUT', body }));
+          return toBeautyItem(await apiRequest<BeautyItemWire>(`v1/tenant/beauty/${id}`, { method: 'PUT', body: fromBeautyFields(fields, baseVersion) }));
         },
       ),
     onSuccess: (saved) => {
+      // The PUT answer carries no refill: the detail asks again.
       client.setQueryData(beautyKeys.item(saved.id), saved);
+      void client.invalidateQueries({ queryKey: beautyKeys.item(saved.id) });
       void client.invalidateQueries({ queryKey: beautyKeys.list });
+      void client.invalidateQueries({ queryKey: ['beauty', 'tips'] });
     },
   });
 }
@@ -115,6 +120,26 @@ export function useDeleteBeauty() {
       client.setQueryData<BeautyItem[]>(beautyKeys.list, (list) => list?.filter((b) => b.id !== id));
       client.removeQueries({ queryKey: beautyKeys.item(id) });
       void client.invalidateQueries({ queryKey: beautyKeys.list });
+      void client.invalidateQueries({ queryKey: ['beauty', 'tips'] });
     },
+  });
+}
+
+/**
+ * 14g "Bu kombinle şunu dene" — `GET v1/tenant/look/{id}/beauty-tips`: a lipstick, a nail polish and a perfume for the
+ * look, rule based on the server (no AI call): the bag first, then the store. Empty when nothing fits.
+ */
+export function useLookBeautyTips(lookId: string | null | undefined, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: beautyKeys.tips(lookId ?? ''),
+    enabled: Boolean(lookId) && enabled,
+    queryFn: () =>
+      fromSource<BeautyTips>(
+        'wardrobe',
+        () => fixtureBeautyTips(lookId ?? ''),
+        async () => toBeautyTips(await apiRequest<BeautyTipsWire>(`v1/tenant/look/${lookId}/beauty-tips`)),
+      ),
+    staleTime: 5 * 60_000,
+    meta: { persist: false },
   });
 }
