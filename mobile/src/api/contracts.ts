@@ -205,7 +205,8 @@ export type Entitlement = {
  * One open segment = no choice is shown (onboarding skips 03a, Profil › Stil profili has no segment row).
  */
 /** testPush: the stage offers "Deneme bildirimi gönder" on Profil (non-prod stages only). */
-export type AppConfig = { availableSegments: AppSegment[]; teen: TeenConfig; testPush: boolean };
+/** `kidsEnabled`: Çocuk dolabı is open (`Kids:Enabled`, docs/api/kids.md); older servers omit it → closed. */
+export type AppConfig = { availableSegments: AppSegment[]; teen: TeenConfig; testPush: boolean; kidsEnabled: boolean };
 
 export type ItemRecognitionQuota = { limit: number | null; used: number; remaining: number | null };
 

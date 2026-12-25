@@ -347,10 +347,10 @@ export function useDiscardDraft() {
  * `POST v1/tenant/item/upload-url { count, contentType }` → one presigned S3 POST per photo, then each
  * photo is sent as a multipart form (fields first, file last). Returns the `uploadId`s in photo order.
  */
-export async function uploadItemPhotos(localUris: string[]): Promise<string[]> {
+export async function uploadItemPhotos(localUris: string[], { child }: { child?: string } = {}): Promise<string[]> {
   const request: ItemUploadUrlRequest = { count: localUris.length, contentType: 'image/jpeg' };
-  // Presigned forms are requested at send time — they expire.
-  const { uploads } = await apiRequest<ItemUploadsWire>('v1/tenant/item/upload-url', { method: 'POST', body: request });
+  // Presigned forms are requested at send time — they expire. In child mode the request carries the child header.
+  const { uploads } = await apiRequest<ItemUploadsWire>('v1/tenant/item/upload-url', { method: 'POST', body: request, child });
   await Promise.all(
     localUris.map(async (uri, i) => {
       const target = uploads[i];

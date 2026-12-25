@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import {
   Bookmark,
   BookmarkCheck,
+  Baby,
   Briefcase,
   Check,
   CircleAlert,
@@ -22,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import type { Entitlement } from '@/api/contracts';
+import { useAppConfig } from '@/api/appConfig';
 import { useBodyProfile } from '@/api/profile';
 import { sizesLine } from '@/features/profile/sizes';
 import { useSession } from '@/auth/session';
@@ -190,6 +192,7 @@ export default function ProfileTab() {
   const requestCount = useIncomingRequestCount(!teen.hide.social);
   const segment = useSegment();
   const segments = useAvailableSegments();
+  const config = useAppConfig();
 
   const name = profile.data?.displayName ?? (session.status === 'signedIn' ? session.user.name : '');
   const tags = (profile.data?.styleTags ?? []).slice(0, 2).map((tag) => t(`style.tags.${tag}`));
@@ -316,6 +319,10 @@ export default function ProfileTab() {
           />
           <ProfileMenuRow icon="hanger" label={t('me.menu.wardrobeStats')} onPress={() => router.navigate('/wardrobe')} />
           <ProfileMenuRow icon={Briefcase} label={t('me.menu.tripArchive')} onPress={() => router.navigate('/wardrobe/trips')} />
+          {/* Çocuk dolabı (request 2026-12-23 §1): the parent's child profiles. Never for a teen. */}
+          {config.data?.kidsEnabled && !teen.isTeen ? (
+            <ProfileMenuRow icon={Baby} label={t('kids.menuRow')} onPress={() => router.push('/kids')} testID="profile.kids" />
+          ) : null}
           {/* Teen: social is closed, but its saved Akış posts (editor content) stay reachable. */}
           {teen.hide.social ? (
             <ProfileMenuRow

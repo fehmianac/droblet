@@ -373,3 +373,11 @@ export const illustrationTones = {
   /** The tick on the price tag (= palette `danger`). */
   tick: '#9A3B2E',
 } as const;
+
+/** Çocuk dolabı avatars (canvas CocukProfilAc): espresso, paper and wood on the sand disc; ink eyes. */
+export const kidAvatarTones = {
+  ink: '#1C1A17',
+  espresso: '#6E5640',
+  paper: '#FBF9F5',
+  wood: '#B49A80',
+} as const;
