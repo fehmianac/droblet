@@ -11,7 +11,7 @@ namespace Ops.Commands;
 /// data-fix (dev only; owner decision 2026-12-25, request 2026-12-23 P0 follow-ups). Every part is optional, --dry-run lists:
 ///  --bag-type id=type[,id=type]   sets a catalog bag's type (e.g. communite-15024895=backpack, the men's look's untyped bag);
 ///  --retire-unreadable brand      retires the brand's products whose image answers 404 now (read again, never from a list);
-///  --look "name" --remove-heels   takes the heels (sub-type heels, or "topuklu"/"heel" in the name) off every look of that name
+///  --look name --remove-heels     ("_" for a space)   takes the heels (sub-type heels, or "topuklu"/"heel" in the name) off every look of that name
 ///                                 that is shared in Akış ("Navy and Beige" of @testaccount); the look and the post stay.
 /// </summary>
 internal static class DataFixCommand
@@ -46,7 +46,8 @@ internal static class DataFixCommand
             }
         }
 
-        if (args.Option("look") is { } lookName && args.Flag("remove-heels"))
+        // "_" stands for a space: the ops workflow splits its arguments on whitespace (--look Navy_and_Beige).
+        if (args.Option("look")?.Replace('_', ' ') is { } lookName && args.Flag("remove-heels"))
             foreach (var row in await RemoveHeelsAsync(repository, lookName, dryRun, ct))
                 changes.Add(row);
 
