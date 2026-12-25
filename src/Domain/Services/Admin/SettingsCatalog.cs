@@ -85,6 +85,9 @@ public static partial class SettingsCatalog
             new("FastTextModel", SettingFieldType.Model, Nullable: true),
             new("FastTextOperations", SettingFieldType.OperationList, Options: AiTextOperations),
             new("ImageModel", SettingFieldType.Model),
+            // One retry on another model after a failed call, no extra credit (request 2026-12-23 §9.1, owner 2026-12-25).
+            new("FallbackTextModel", SettingFieldType.Model, Nullable: true),
+            new("FallbackImageModel", SettingFieldType.Model, Nullable: true),
             // A model per job (request 2026-12-23 §9); unset = TextModel / FastTextModel / ImageModel as before.
             .. PerOperation("Models", key => new SettingField(key, SettingFieldType.Model, Nullable: true)),
             .. AiImageOperations.Select(op => new SettingField($"Models.{op}", SettingFieldType.Model, Nullable: true)),

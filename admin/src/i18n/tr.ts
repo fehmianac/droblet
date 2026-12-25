@@ -1082,6 +1082,8 @@ export const tr: Dict = {
       FastTextModel: 'Hızlı metin modeli',
       FastTextOperations: 'Hızlı modeldeki işlemler',
       ImageModel: 'Görsel modeli',
+      FallbackTextModel: 'Yedek metin modeli (hata olunca bir kez)',
+      FallbackImageModel: 'Yedek görsel modeli (hata olunca bir kez)',
       'ReasoningEffort.Default': 'Varsayılan akıl yürütme düzeyi',
       'ServiceTiers.outfit_import': 'Arka plandaki kombin içe aktarmanın servis katmanı',
       'MaxOutputTokens.Default': 'Varsayılan yanıt tavanı (token)',

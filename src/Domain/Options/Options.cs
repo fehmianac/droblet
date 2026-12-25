@@ -322,6 +322,33 @@ public sealed class AiOptions
     public string? ModelOverride(string operation) =>
         Models.TryGetValue(operation, out var model) && !string.IsNullOrWhiteSpace(model) ? model.Trim() : null;
 
+    /// <summary>
+    /// Ai:FallbackModels — model id → the alternative model a failed call is sent to once, in the same job (request
+    /// 2026-12-23 §9.1 "alternatif modelle otomatik yeniden deneme; ek kredi düşülmez", owner decision 2026-12-25). A
+    /// model without an entry has no fallback. Never used for a billing / quota or key failure (the other model fails
+    /// the same way) nor for an admin prompt dry run.
+    /// </summary>
+    public Dictionary<string, string> FallbackModels { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Fallback of every text call whose model has no Ai:FallbackModels entry (AI → Modeller). Unset = none.</summary>
+    public string? FallbackTextModel { get; set; }
+
+    /// <summary>Fallback of every image call whose model has no Ai:FallbackModels entry (AI → Modeller). Unset = none.</summary>
+    public string? FallbackImageModel { get; set; }
+
+    /// <summary>
+    /// The fallback of <paramref name="model"/>: its Ai:FallbackModels entry, else FallbackImageModel / FallbackTextModel;
+    /// null when there is none or it names the model itself.
+    /// </summary>
+    public string? FallbackFor(string? model, bool image = false)
+    {
+        if (model is not { Length: > 0 })
+            return null;
+        var fallback = FallbackModels.TryGetValue(model, out var own) && !string.IsNullOrWhiteSpace(own) ? own
+            : image ? FallbackImageModel : FallbackTextModel;
+        return string.IsNullOrWhiteSpace(fallback) || string.Equals(fallback.Trim(), model, StringComparison.OrdinalIgnoreCase) ? null : fallback.Trim();
+    }
+
     /// <summary>The image model of one image job: its own (Ai:Models:{operation}) or <see cref="ImageModel"/>.</summary>
     public string? ImageModelFor(string operation) => ModelOverride(operation) ?? ImageModel;
 

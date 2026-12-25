@@ -16,6 +16,7 @@ const TEXT_FIELDS = [
   'TextModel',
   'FastTextModel',
   'FastTextOperations',
+  'FallbackTextModel',
   'ServiceTier',
   'ServiceTiers.outfit_import',
   'ReasoningEffort.Default',
@@ -82,6 +83,7 @@ const IMAGE_OPERATIONS = ['image_tryon', 'image_cleanup', 'image_look_cover', 'i
 
 const IMAGE_FIELDS = [
   'ImageModel',
+  'FallbackImageModel',
   'ImageSize',
   'Image.Size',
   'Image.Quality',
@@ -319,7 +321,12 @@ function ModelsInner() {
             ))}
           </Select>
           {f.type === 'model' && (
-            <TestButton model={text(key)} kind={key === 'ImageModel' ? 'image' : 'text'} effort={key === 'ImageModel' ? null : text('ReasoningEffort.Default')} tier={key === 'ImageModel' ? null : text('ServiceTier')} />
+            <TestButton
+              model={text(key)}
+              kind={key === 'ImageModel' || key === 'FallbackImageModel' ? 'image' : 'text'}
+              effort={key === 'ImageModel' || key === 'FallbackImageModel' ? null : text('ReasoningEffort.Default')}
+              tier={key === 'ImageModel' || key === 'FallbackImageModel' ? null : text('ServiceTier')}
+            />
           )}
         </div>
       </Field>
