@@ -14,6 +14,8 @@ import {
   PRICE_BANDS,
   PRODUCT_CATEGORIES,
   isBeauty,
+  isKids,
+  takesSeries,
   type AdminBrand,
   type AdminProduct,
   type AffiliateSource,
@@ -41,6 +43,8 @@ interface Form {
   segment: CatalogSegment;
   volume: string;
   shade: string;
+  series: string;
+  ageMin: string;
 }
 
 const blank: Form = {
@@ -60,6 +64,8 @@ const blank: Form = {
   segment: 'women',
   volume: '',
   shade: '',
+  series: '',
+  ageMin: '',
 };
 
 function toForm(p: AdminProduct): Form {
@@ -80,6 +86,8 @@ function toForm(p: AdminProduct): Form {
     segment: p.segment ?? 'women',
     volume: p.volume ?? '',
     shade: p.shade ?? '',
+    series: p.series ?? '',
+    ageMin: p.ageMin == null ? '' : String(p.ageMin),
   };
 }
 
@@ -126,6 +134,9 @@ function ProductForm() {
         segment: form.segment,
         volume: isBeauty(form.category) ? form.volume.trim() || null : null,
         shade: isBeauty(form.category) ? form.shade.trim() || null : null,
+        // Kids only: series for plush / figures, the maker's age (required for kids cosmetics).
+        series: takesSeries(form.category) ? form.series.trim() || null : null,
+        ageMin: isKids(form.category) && form.ageMin.trim() !== '' ? Number(form.ageMin) : null,
       });
       if (result.priceDropped) toast.info(fmt(t.productForm.priceDropped, { count: result.watchersFlagged }));
       toast.success(result.created ? t.productForm.created : t.common.saved);
@@ -247,6 +258,16 @@ function ProductForm() {
                     <Input id="p-shade" maxLength={60} value={form.shade} onChange={(e) => set('shade', e.target.value)} />
                   </Field>
                 </>
+              )}
+              {takesSeries(form.category) && (
+                <Field label={t.productForm.series} htmlFor="p-series" hint={t.productForm.seriesHint} error={errors.series}>
+                  <Input id="p-series" maxLength={80} value={form.series} onChange={(e) => set('series', e.target.value)} />
+                </Field>
+              )}
+              {isKids(form.category) && (
+                <Field label={t.productForm.ageMin} htmlFor="p-age-min" hint={t.productForm.ageMinHint} error={errors.ageMin}>
+                  <Input id="p-age-min" type="number" min={0} max={17} inputMode="numeric" value={form.ageMin} onChange={(e) => set('ageMin', e.target.value)} />
+                </Field>
               )}
             </div>
           </Card>

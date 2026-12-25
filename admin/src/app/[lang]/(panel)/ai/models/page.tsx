@@ -405,8 +405,8 @@ function ModelsInner() {
               {operations.map((op) => {
                 const key = `ReasoningEffort.${op}`;
                 const f = fields.get(key);
-                // The general model the job inherits: FastTextModel for the fast operations (beauty always), else TextModel.
-                const inherited = (fastOps.has(op) || op === 'beauty_recognition') && text('FastTextModel') ? text('FastTextModel') : text('TextModel');
+                // The general model the job inherits: FastTextModel for the fast operations (beauty and kids recognition always), else TextModel.
+                const inherited = (fastOps.has(op) || op === 'beauty_recognition' || op === 'kid_item_recognition') && text('FastTextModel') ? text('FastTextModel') : text('TextModel');
                 const model = text(`Models.${op}`) ?? inherited;
                 const effort = text(key) ?? defaultEffort;
                 const error = errorOf(key);

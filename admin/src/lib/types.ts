@@ -58,11 +58,16 @@ export const PRODUCT_CATEGORIES = [
   'tshirt', 'shirt', 'blouse', 'knitwear', 'sweatshirt', 'jacket', 'coat', 'trousers', 'jeans', 'skirt', 'shorts',
   'dress', 'shoes', 'bag', 'accessory', 'swimwear', 'skiwear', 'activewear',
   'makeup', 'skincare', 'fragrance', 'haircare', 'bodycare',
+  'kidsClothing', 'kidsShoes', 'plush', 'figure', 'kidsBag', 'hairAccessory', 'kidsCosmetics',
 ] as const;
 export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 /** The beauty group: content ("50 ml") instead of sizes, a shade for makeup; never an outfit piece. */
 export const BEAUTY_CATEGORIES: readonly ProductCategory[] = ['makeup', 'skincare', 'fragrance', 'haircare', 'bodycare'];
 export const isBeauty = (category: ProductCategory) => BEAUTY_CATEGORIES.includes(category);
+/** Çocuk dolabı: kids products, only for child profiles; plush and figures may carry a series, kids cosmetics need an age. */
+export const KIDS_CATEGORIES: readonly ProductCategory[] = ['kidsClothing', 'kidsShoes', 'plush', 'figure', 'kidsBag', 'hairAccessory', 'kidsCosmetics'];
+export const isKids = (category: ProductCategory) => KIDS_CATEGORIES.includes(category);
+export const takesSeries = (category: ProductCategory) => category === 'plush' || category === 'figure';
 export const ITEM_CATEGORIES = ['top', 'bottom', 'dress', 'outerwear', 'shoes', 'bag', 'accessory', 'beachwear', 'skiwear', 'socks'] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -124,6 +129,9 @@ export interface AdminProduct {
   shade?: string | null;
   /** Bags: the sub-type set by recognition (men see only backpack, laptop-bag, luggage). */
   bagType?: string | null;
+  /** Kids only: the collection series (plush / figures) and the maker's minimum age (required for kids cosmetics). */
+  series?: string | null;
+  ageMin?: number | null;
   retired: boolean;
   createdAt: string;
   updatedAt: string;
@@ -345,6 +353,8 @@ export interface AppUserDetail extends AppUserSummary {
   isTest: boolean;
   /** The brands the user follows, newest first; `retired` = off the catalog. */
   followedBrands?: { id: string; name: string; followedAt: string; retired: boolean }[] | null;
+  /** Çocuk dolabı: child profiles as counts only (no name, no photo). */
+  children?: AdminChild[] | null;
 }
 
 export type ReportStatus = 'open' | 'resolved';
@@ -628,6 +638,7 @@ export type AiUsageOperation =
   | 'tryon'
   | 'look_cover'
   | 'beauty_recognition'
+  | 'kid_item_recognition'
   | 'admin_trial'
   | 'other';
 
@@ -793,4 +804,17 @@ export interface MaintenanceRun {
   updatedAt: string;
   finishedAt: string | null;
   cancelRequestedAt: string | null;
+}
+
+/** Çocuk dolabı (docs/api/kids.md §9): a child profile on the user detail — counts only. */
+export interface AdminChild {
+  id: string;
+  age: number;
+  avatar: string;
+  sharingEnabled: boolean;
+  items: number;
+  collection: number;
+  openWishes: number;
+  friends: number;
+  createdAt: string;
 }

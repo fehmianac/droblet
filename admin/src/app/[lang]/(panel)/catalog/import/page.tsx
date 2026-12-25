@@ -12,7 +12,7 @@ import { CATALOG_SEGMENTS, PRICE_BANDS, PRODUCT_CATEGORIES, type BulkResult, typ
 const MAX_ROWS = 200;
 const COLUMNS = [
   'id', 'brandId', 'name_tr', 'name_en', 'description_tr', 'description_en', 'category', 'colors', 'sizes', 'priceMinor',
-  'priceBand', 'images', 'affiliateUrl', 'affiliateSource', 'retired', 'segment', 'volume', 'shade',
+  'priceBand', 'images', 'affiliateUrl', 'affiliateSource', 'retired', 'segment', 'volume', 'shade', 'series', 'ageMin',
 ] as const;
 const REQUIRED = ['id', 'brandId', 'name_tr', 'category', 'priceMinor', 'priceBand'];
 
@@ -43,6 +43,11 @@ function rowToProduct(row: Record<string, string>, index: number): Parsed {
   // Optional column: empty = women (older files without the column keep working).
   const segment = (row.segment ?? '').trim().toLowerCase();
   if (segment && !(CATALOG_SEGMENTS as string[]).includes(segment)) problems.push('segment_invalid');
+  // Kids only: the maker's age (0–17), required for kids cosmetics.
+  const ageText = (row.ageMin ?? '').trim();
+  const ageMin = ageText === '' ? null : Number(ageText);
+  if (ageMin !== null && (!Number.isInteger(ageMin) || ageMin < 0 || ageMin > 17)) problems.push('age_min_invalid');
+  if (row.category === 'kidsCosmetics' && ageMin === null) problems.push('age_min_required');
   return {
     index,
     problems,
@@ -65,6 +70,9 @@ function rowToProduct(row: Record<string, string>, index: number): Parsed {
       // Beauty only (the server ignores them for clothing).
       volume: row.volume?.trim() || null,
       shade: row.shade?.trim() || null,
+      // Kids only (the server keeps series for plush / figures and ageMin for kids products).
+      series: row.series?.trim() || null,
+      ageMin,
     },
   };
 }
@@ -151,8 +159,9 @@ function ImportInner() {
       'products-template.csv',
       toCsv([
         [...COLUMNS],
-        ['hs-white-shirt', 'gap', 'Beyaz Poplin Gömlek', 'White Poplin Shirt', '', '', 'shirt', 'white', 'S|M|L', '129990', 'highStreet', 'https://example.com/1.jpg', 'https://shop.example/p', '', 'false', 'unisex', '', ''],
-        ['vk-ruby-lipstick', 'vakko', 'Mat Ruj Ruby', 'Matte Lipstick Ruby', '', '', 'makeup', 'burgundy', '', '89990', 'luxuryTouch', 'https://example.com/2.jpg', 'https://shop.example/r', '', 'false', 'women', '3 g', 'Ruby'],
+        ['hs-white-shirt', 'gap', 'Beyaz Poplin Gömlek', 'White Poplin Shirt', '', '', 'shirt', 'white', 'S|M|L', '129990', 'highStreet', 'https://example.com/1.jpg', 'https://shop.example/p', '', 'false', 'unisex', '', '', '', ''],
+        ['vk-ruby-lipstick', 'vakko', 'Mat Ruj Ruby', 'Matte Lipstick Ruby', '', '', 'makeup', 'burgundy', '', '89990', 'luxuryTouch', 'https://example.com/2.jpg', 'https://shop.example/r', '', 'false', 'women', '3 g', 'Ruby', '', ''],
+        ['pm-zimomo', 'popmart', 'Labubu Zimomo', 'Labubu Zimomo', '', '', 'figure', 'brown', '', '74990', 'highStreet', 'https://example.com/3.jpg', 'https://shop.example/z', '', 'false', 'unisex', '', '', 'The Monsters', '8'],
       ]),
     );
 
