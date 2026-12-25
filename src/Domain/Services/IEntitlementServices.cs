@@ -73,6 +73,18 @@ public sealed record PurchaseVerificationResult(
     public bool NeedsAcknowledgement { get; init; }
     /// <summary>Store signing / event time: orders events (StoreRules.IsStale).</summary>
     public DateTime? EventAt { get; init; }
+    /// <summary>
+    /// What the store charged for this transaction, in thousandths of the currency unit (StoreKit price / Play Money):
+    /// 0 for a free trial, null when the store payload carries no price (Play one-time products, Play introductory price).
+    /// Revenue reporting only: prices still never decide anything on the server.
+    /// </summary>
+    public long? PriceMilli { get; init; }
+    /// <summary>ISO 4217 currency of PriceMilli.</summary>
+    public string? Currency { get; init; }
+    /// <summary>When this transaction was paid (StoreKit purchaseDate / Play purchaseTime); null = when it was first seen.</summary>
+    public DateTime? PaidAt { get; init; }
+    /// <summary>The transaction is a free trial period.</summary>
+    public bool IsTrial { get; init; }
     /// <summary>Why verification failed (logs only, never returned to the client).</summary>
     public string? FailureReason { get; init; }
 

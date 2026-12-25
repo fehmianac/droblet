@@ -42,7 +42,8 @@ public interface IPurchaseService
     Task<(string? TenantId, PurchaseApplyOutcome Outcome)> ApplyStoreEventAsync(StorePlatform platform, PurchaseVerificationResult verified, StoreNotificationAction action, CancellationToken ct);
 
     /// <summary>Refund / revoke of a purchase by key when the store payload has nothing else (Play voided purchase).</summary>
-    Task<string?> RevokeByKeyAsync(StorePlatform platform, string key, DateTime revokedAt, CancellationToken ct);
+    /// <param name="transactionId">The refunded charge when the notice names it (Play voided purchase orderId).</param>
+    Task<string?> RevokeByKeyAsync(StorePlatform platform, string key, DateTime revokedAt, CancellationToken ct, string? transactionId = null);
 }
 
 /// <summary>
@@ -106,7 +107,7 @@ public sealed class PurchaseService(
 
         if (action == StoreNotificationAction.Revoke)
         {
-            await RevokeAsync(tenantId, platform, verified.OriginalTransactionId, kind.Value, verified.RevokedAt ?? Now, verified.EventAt, ct);
+            await RevokeAsync(tenantId, platform, verified.OriginalTransactionId, kind.Value, verified.RevokedAt ?? Now, verified.EventAt, ct, verified.TransactionId);
             return (tenantId, PurchaseApplyOutcome.Revoked);
         }
         if (verified.State == StoreSubscriptionState.Pending)
@@ -114,14 +115,14 @@ public sealed class PurchaseService(
         return (tenantId, await WriteAsync(tenantId, platform, verified, kind.Value, ct));
     }
 
-    public async Task<string?> RevokeByKeyAsync(StorePlatform platform, string key, DateTime revokedAt, CancellationToken ct)
+    public async Task<string?> RevokeByKeyAsync(StorePlatform platform, string key, DateTime revokedAt, CancellationToken ct, string? transactionId = null)
     {
         var tenantId = await ResolveTenantAsync(platform, key, null, ct);
         if (tenantId is null)
             return null;
         var purchase = await repository.GetAsync<StorePurchaseEntity>(StorePurchaseEntity.GetPk(tenantId), StorePurchaseEntity.GetSk(platform, key), ct);
         var kind = purchase?.Kind ?? StoreProductKind.Subscription;
-        await RevokeAsync(tenantId, platform, key, kind, revokedAt, null, ct);
+        await RevokeAsync(tenantId, platform, key, kind, revokedAt, null, ct, transactionId);
         return tenantId;
     }
 
@@ -144,9 +145,10 @@ public sealed class PurchaseService(
             if (verified.State == StoreSubscriptionState.Revoked)
             {
                 await repository.SaveAsync(purchase, ct);
-                await RevokeAsync(tenantId, platform, key, kind, verified.RevokedAt ?? now, verified.EventAt, ct);
+                await RevokeAsync(tenantId, platform, key, kind, verified.RevokedAt ?? now, verified.EventAt, ct, verified.TransactionId);
                 return PurchaseApplyOutcome.Revoked;
             }
+            await RecordLedgerAsync(tenantId, platform, verified, kind, ct);
             if (purchase.CreditsGranted)
                 return PurchaseApplyOutcome.CreditsAdded; // the same purchase never adds credits twice
 
@@ -161,6 +163,9 @@ public sealed class PurchaseService(
         }
 
         await repository.SaveAsync(purchase, ct);
+        await RecordLedgerAsync(tenantId, platform, verified, kind, ct);
+        if (verified.State == StoreSubscriptionState.Revoked && verified.TransactionId is { Length: > 0 } refundedTx)
+            await MarkLedgerRefundedAsync(platform, refundedTx, verified.RevokedAt ?? now, ct);
         if (verified.Superseded)
             return PurchaseApplyOutcome.SubscriptionActivated; // the upgraded-to transaction carries the state
 
@@ -203,10 +208,14 @@ public sealed class PurchaseService(
         return verified.State == StoreSubscriptionState.Revoked ? PurchaseApplyOutcome.Revoked : PurchaseApplyOutcome.SubscriptionActivated;
     }
 
-    private async Task RevokeAsync(string tenantId, StorePlatform platform, string key, StoreProductKind kind, DateTime revokedAt, DateTime? eventAt, CancellationToken ct)
+    private async Task RevokeAsync(string tenantId, StorePlatform platform, string key, StoreProductKind kind, DateTime revokedAt, DateTime? eventAt, CancellationToken ct,
+        string? transactionId = null)
     {
         var now = Now;
         var purchase = await repository.GetAsync<StorePurchaseEntity>(StorePurchaseEntity.GetPk(tenantId), StorePurchaseEntity.GetSk(platform, key), ct);
+        // The refunded charge: the one the store named, else the purchase's latest (a Play voided notice names only the token).
+        if ((transactionId ?? purchase?.TransactionId) is { Length: > 0 } refunded)
+            await MarkLedgerRefundedAsync(platform, refunded, revokedAt, ct);
 
         if (kind == StoreProductKind.Consumable)
         {
@@ -237,6 +246,72 @@ public sealed class PurchaseService(
         entitlement.UpdatedAt = now;
         await repository.SaveAsync(entitlement, ct);
         _logger.LogInformation("Revoked subscription {Key} for tenant {TenantId}", key, tenantId);
+    }
+
+    // ── revenue ledger ───────────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// One StoreLedgerEntity per store charge (first purchase, renewal, pack). Apple names the charge's purchase date; a
+    /// Play subscription is recorded only while it has access (its latest order was just paid) and dated when first seen.
+    /// A pending purchase is not a charge. Idempotent through StoreLedgerIndexEntity. Never fails the purchase.
+    /// </summary>
+    private async Task RecordLedgerAsync(string tenantId, StorePlatform platform, PurchaseVerificationResult verified, StoreProductKind kind, CancellationToken ct)
+    {
+        if (verified.TransactionId is not { Length: > 0 } transactionId || verified.State == StoreSubscriptionState.Pending)
+            return;
+        if (platform == StorePlatform.Google && kind == StoreProductKind.Subscription
+            && verified.State is not (StoreSubscriptionState.Active or StoreSubscriptionState.GracePeriod))
+            return;
+        try
+        {
+            var now = Now;
+            var paidAt = verified.PaidAt ?? now;
+            var month = paidAt.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+            var renewal = kind == StoreProductKind.Subscription && (platform == StorePlatform.Apple
+                ? !string.Equals(transactionId, verified.OriginalTransactionId, StringComparison.Ordinal)
+                : transactionId.Contains("..", StringComparison.Ordinal)); // Play renewal orders are GPA.x..0, ..1, …
+            await repository.TransactWriteAsync(
+            [
+                TransactWriteOperation.Create(new StoreLedgerIndexEntity { Platform = platform, TransactionId = transactionId, Month = month, CreatedAt = now }),
+                TransactWriteOperation.Create(new StoreLedgerEntity
+                {
+                    Month = month,
+                    Platform = platform,
+                    TransactionId = transactionId,
+                    PurchaseKey = verified.OriginalTransactionId!,
+                    TenantId = tenantId,
+                    ProductId = verified.ProductId!,
+                    Kind = kind,
+                    Renewal = renewal,
+                    Trial = verified.IsTrial,
+                    PriceMilli = verified.PriceMilli,
+                    Currency = verified.Currency,
+                    Quantity = Math.Max(1, verified.Quantity),
+                    Environment = verified.Environment,
+                    PaidAt = paidAt,
+                    RefundedAt = verified.State == StoreSubscriptionState.Revoked ? verified.RevokedAt ?? now : null,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                }),
+            ], ct); // not applied = already recorded
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _logger.LogWarning(e, "Ledger row for {Platform} transaction {TransactionId} not written", platform, transactionId);
+        }
+    }
+
+    private async Task MarkLedgerRefundedAsync(StorePlatform platform, string transactionId, DateTime refundedAt, CancellationToken ct)
+    {
+        var index = await repository.GetAsync<StoreLedgerIndexEntity>(StoreLedgerIndexEntity.GetPk(), StoreLedgerIndexEntity.GetSk(platform, transactionId), ct);
+        if (index is null)
+            return;
+        var row = await repository.GetAsync<StoreLedgerEntity>(StoreLedgerEntity.GetPk(index.Month), StoreLedgerEntity.GetSk(platform, transactionId), ct);
+        if (row is null || row.RefundedAt is not null)
+            return;
+        row.RefundedAt = refundedAt;
+        row.UpdatedAt = Now;
+        await repository.SaveAsync(row, ct);
     }
 
     // ── ownership ────────────────────────────────────────────────────────────────────────────────────────────────
