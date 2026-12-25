@@ -301,7 +301,7 @@ Uygulama **çok dilli**; ilk diller **Türkçe ve İngilizce**, sonrası veriyle
 | 22 | Marka kataloğu izinleri | Dev'deki içe aktarılan ürünler (Vakko, Beymen, Sarar, Gap) deneme amaçlıdır; gerçek kullanıcılara açılmadan önce markalardan izin / resmi ürün akışı gerekir. Bluemint ve Kiğılı'nın katalog ucu "ajan kimliği" (yayımlanmış profil + imzalı istek) istiyor; Sephora kendini tanıtan otomatik istekleri reddediyor (403) — üçü için de resmi ürün akışı (ör. Awin) istenmeli |
 | 23 | AI yedek model | (25 Aralık 2026 kararı, 23 Aralık'ı değiştirir) Hata alan çağrı aynı işte bir kez yedek modelle denenir, ek kredi yok: `Ai:FallbackTextModel` / `Ai:FallbackImageModel` (AI → Modeller) ve model başına `Ai:FallbackModels`. Kota/faturalama ve anahtar hatasında denenmez. Dev preset: Astra + Sunburst, yedek gpt-6-sol / Flare. Prod kurulurken aynı preset uygulanmalı |
 | 24 | Yük testi bütçesi | (25 Aralık 2026: ~50 çağrılık küçük ölçüm yapıldı, `ops tryon-bench`) Dev'de kadın + erkek kullanıcı, katalogdan üst / pantolon / şort / dış giyim / Lululemon tek tek, 2 ve 4 parçalı look, 3'lü eşzamanlı. **Flare**: 20/20 başarı; tek parça p50/p95 14,4 / 22,4 s; kombin 22,7 / 36,9 s. **Sunburst** (PDF varsayılanı, dev'de şimdi bu): 20/20; tek parça 15,4 / 20,4 s; kombin 18,1 / 26,6 s; 3'lü eşzamanlıda en yavaş 47 s. Başarı hedefi (%99) tutuyor, süre hedefi (3–5 s / 8–15 s) tutmuyor; sürenin aşamalara dağılımı bu ölçümde yok (`ai-perf --flows tryon` job.timings verir). Daha büyük yük testi ve hızlandırma (kalite / boyut / başka model) sahibin kararı |
-| 25 | Çocuk kapsamı (Faz 5) | Çocuk gardırobu / çocuk profili: KVKK + mağaza çocuk politikaları, hukukçu görüşü gerekir; kapsam ürün sahibinden |
+| 25 | Çocuk kapsamı (Faz 5) | (25 Aralık 2026) Çocuk dolabı yapıldı, prod dahil açık (§15). Kalan: ebeveyn beyanı ve aydınlatma metni taslak, yaş aralığı 3–12 yer tutucu — hukukçu onayı; mağaza çocuk politikaları (App Store "Kids" kategorisine girmiyoruz, ebeveyn hesabı içinde profil) hukukçuyla teyit |
 | 26 | Admin paneli deploy'u | Admin tek ortam ve yalnız main push'unda deploy olur: "Takip edilen markalar" kartı ve AI → Modeller'de iş başına model (23 Aralık 2026) prod deploy'uyla birlikte çıkar |
 | 27 | Yeni mobil native build | Look'u görsel olarak paylaş (react-native-view-shot, expo-sharing, expo-media-library; iOS galeriye ekleme izni) yeni native build ister |
 | 28 | Türü boş erkek çantası (23 Aralık 2026) | (25 Aralık 2026: yapıldı) `ops data-fix` ile `communite-15024895` → `backpack`; @testaccount'un "Navy and Beige" look'undan topuklu (kullanıcının kendi parçası) çıkarıldı; `segment-check` dev'de 0 |
@@ -310,3 +310,41 @@ Uygulama **çok dilli**; ilk diller **Türkçe ve İngilizce**, sonrası veriyle
 | 14 | Prod kurulumu | Altyapı + SSM + mağaza başvurusu; ürün sahibini bekler |
 
 Benim tarafımda (bekleme listesi dışı, sıradaki işler): paywall'a abonelik koşulları linki; moderasyonda "içerik kaldırıldı"nın gerçekten kaldırması; palette ai-perf zaman aşımı incelemesi.
+
+## 15. Çocuk dolabı (25 Aralık 2026)
+
+İstek PDF'i §1 ve §10. Tasarım: tuvalde "Çocuk dolabı" sayfası (14 pano, `Cocuk*`). Sözleşme: `docs/api/kids.md`. Ürün sahibi
+kararı: her ortamda **açık** (`Kids:Enabled`, prod dahil), yasal metinler yer tutucu.
+
+- **Profil:** ebeveyn hesabının içinde; çocuğun girişi, e-postası, fotoğrafı yok (çizim avatar). Ebeveyn açar: ad / takma ad,
+  doğum yılı (yaş aralığı `Kids:MinAge`–`Kids:MaxAge`, şimdilik 3–12), 4 haneli ebeveyn PIN'i, beyan kutusu.
+- **Çocuk modu:** "Dolabını aç" → uygulama yalnız çocuğun ekranlarını açar (Dolabım · Koleksiyonum · Kombinim · Arkadaşlarım ·
+  İsteklerim); sunucu `X-Droblet-Child` başlığıyla mağaza, sepet, satın alma, sosyal, deneme, fotoğraf, stilist uçlarını
+  kapatır. Çıkış ebeveyn PIN'iyle (5 yanlışta 15 dk kilit).
+- **Dolap:** kıyafet ve ayakkabı (günlük / okul / özel gün), peluş ve oyuncak, koleksiyon figürleri, çanta, toka ve saç
+  aksesuarı, çocuk kozmetiği (yalnız yaş bilgili çocuk ürünü, çocuğun yaşından büyük olamaz). Fotoğraf, katalog ya da elle.
+- **AI:** yalnız eşya fotoğrafı, mevcut hızlı model (`Ai:FastTextModel`), yeni model / sağlayıcı yok; fotoğrafta kişi görünürse
+  fotoğraf hemen silinir ("Bu fotoğrafta bir kişi var"). Çocuğun fotoğrafı AI'ya hiç gitmez; "Üzerimde gör" yok, kombin parça
+  kolajı. Kombin kural tabanlı (AI'sız); oyuncak, figür ve kozmetik kombine girmez.
+- **Koleksiyonum:** marka ve seri rafları; katalogdaki aynı serinin eksik parçaları "Eksik" → "İsteğe ekle".
+- **İstekler:** ebeveyne gider; fiyatı yalnız ebeveyn görür, "Satın al" mağaza sayfasını açar, "Alındı" işaretlenir.
+- **Arkadaşlar:** iki ebeveyn onayı (biri kod üretir, diğeri kendi çocuğunun profilinde girer); herkese açık profil, arama,
+  mesaj, yorum yok; yalnız paylaşılan koleksiyon / çanta / toka görünür, kalp bırakılır. Paylaşım ebeveyn açana kadar kapalı.
+- **Admin:** katalog ürün formu ve CSV'de yeni kategoriler + `series`, `ageMin` (çocuk kozmetiğinde zorunlu); kullanıcı
+  detayında çocuk profilleri yalnız sayılarla; AI → Modeller'de `kid_item_recognition`.
+- **Silme / dışa aktarma:** hesap silinince çocuk profilleri, dolap, fotoğraflar, istekler ve diğer ailelerdeki arkadaşlık ve
+  kalpler de silinir; dışa aktarmada PIN özeti ve arkadaşın hesap kimliği yok.
+
+**Avukatın değiştirmesi gereken yer tutucular** (`[HUKUK ONAYI]`; uygulamada köşeli işaret gösterilmez, metin "taslak"):
+
+1. Ebeveyn beyanı (`kids.new.declaration`): "Bu çocuğun ebeveyni ya da yasal velisiyim ve aydınlatma metnini okudum."
+2. Aydınlatma metni (taslak) (`kids.new.consentBody`): profilde ad / takma ad, doğum yılı, avatar; çocuğun fotoğrafı
+   tutulmaz; eşya fotoğrafları yalnız eşyayı tanımak için işlenir, kişi görünürse silinir; yalnız onaylı arkadaşlara, açılan
+   paylaşım kadar gösterilir; profil silinince her şey silinir.
+3. Yaş aralığı `Kids:MinAge` = 3, `Kids:MaxAge` = 12 (SSM `/droblet/{stage}/api/Kids`).
+4. Metin sürümü `Kids:ConsentTextVersion` = `2026-12-25-taslak`: metin değişince artırılır; uygulama yeni sürümü gönderir.
+5. Gizlilik politikasına çocuk profili paragrafı (KVKK: ebeveyn rızası, saklama, silme) ve mağaza çocuk politikaları teyidi.
+
+Yapılmayanlar: Kombinim'de "Kaydet" (çocuk kombini kaydı yok; kombin her açılışta kurallardan yeniden kurulur), arkadaş
+listesinde raf özeti ("2 raf · tokalar") yerine "… tarihinden beri arkadaşın" gösteriliyor.
+

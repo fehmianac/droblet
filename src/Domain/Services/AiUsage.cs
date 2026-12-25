@@ -65,6 +65,8 @@ public static class AiUsageOperations
     public const string LookCover = "look_cover";
     /// <summary>Güzellik çantası: one recognition per beauty photo (Ai:FastTextModel).</summary>
     public const string BeautyRecognition = "beauty_recognition";
+    /// <summary>Çocuk dolabı: one recognition per item photo of a child profile (Ai:FastTextModel, never a person photo).</summary>
+    public const string KidItemRecognition = "kid_item_recognition";
     public const string Other = "other";
 
     /// <summary>ItemClean jobs queued by an outfit import commit carry this in their input (`usageSource`).</summary>
@@ -73,7 +75,7 @@ public static class AiUsageOperations
     public static readonly IReadOnlyList<string> All =
     [
         StylistOutfit, StylistWeek, StylistPack, ItemDetection, Cleanup, MultiItem, ImportDetect, ImportMatch, ImportCleanup,
-        Palette, PhotoCheck, TryOn, LookCover, BeautyRecognition, AdminTrial, Other,
+        Palette, PhotoCheck, TryOn, LookCover, BeautyRecognition, KidItemRecognition, AdminTrial, Other,
     ];
 
     /// <summary>The usage operation of one provider call (operation = the provider's call name, e.g. "image_cleanup").</summary>
@@ -92,6 +94,7 @@ public static class AiUsageOperations
             JobKind.ItemClean => source == OutfitImportSource ? ImportCleanup : MultiItem,
             JobKind.ItemProcess or JobKind.ItemSplit => image ? Cleanup : ItemDetection,
             JobKind.BeautyRecognize => BeautyRecognition,
+            JobKind.KidItemRecognize => KidItemRecognition,
             JobKind.Palette => Palette,
             JobKind.TryOn => TryOn,
             JobKind.LookCover => LookCover,
@@ -122,6 +125,7 @@ public static class AiUsageOperations
         JobKind.ItemClean => source == OutfitImportSource ? ImportCleanup : MultiItem,
         JobKind.ItemProcess or JobKind.ItemSplit => ItemDetection,
         JobKind.BeautyRecognize => BeautyRecognition,
+        JobKind.KidItemRecognize => KidItemRecognition,
         JobKind.Palette => Palette,
         JobKind.TryOn => TryOn,
         JobKind.LookCover => LookCover,

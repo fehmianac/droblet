@@ -16,6 +16,8 @@ export type RequestOptions = {
   /** Sends this bearer token instead of the stored session's (used while a session is being created). */
   accessToken?: string;
   signal?: AbortSignal;
+  /** Çocuk modu: the open child profile's id, sent as `X-Droblet-Child` (docs/api/kids.md §3). */
+  child?: string;
 };
 
 /** Refresh slightly before expiry so a request never leaves with a dead token. */
@@ -79,13 +81,14 @@ async function accessToken(): Promise<string> {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, auth = true, accessToken: explicitToken, signal } = options;
+  const { method = 'GET', body, auth = true, accessToken: explicitToken, signal, child } = options;
 
   const send = async (token: string | null) => {
     // The server localizes its text content (AI notes, library names, error details) to the app language.
     const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': currentLocaleTag() };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
+    if (child) headers['X-Droblet-Child'] = child;
     return rawFetch(path, {
       method,
       headers,

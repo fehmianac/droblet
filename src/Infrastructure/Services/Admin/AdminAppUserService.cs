@@ -111,7 +111,8 @@ public sealed class AdminAppUserService(
             user.AgeBand ?? (user.AgeConfirmedAt is null ? null : AgeBand.Adult),
             await teens.AdminAsync(user.TenantId, ct),
             tenant?.IsTest ?? false,
-            await FollowedBrandsAsync(user.TenantId, ct));
+            await FollowedBrandsAsync(user.TenantId, ct),
+            await Kids.KidsAdmin.ChildrenAsync(repository, user.TenantId, DateOnly.FromDateTime(Now), ct));
     }
 
     private async Task<IReadOnlyList<AdminAppUserFollowedBrand>> FollowedBrandsAsync(string tenantId, CancellationToken ct)

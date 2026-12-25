@@ -23,7 +23,8 @@ public class Entrypoint
         .AddSingleton<IImageCropper, SkiaImageCropper>()
         .AddSingleton<Domain.Services.IImageThumbnailer, SkiaImageThumbnailer>()
         .AddSingleton<IItemProcessJobService, ItemProcessJobService>()
-        .AddSingleton<IBeautyRecognitionJobService, BeautyRecognitionJobService>())) { }
+        .AddSingleton<IBeautyRecognitionJobService, BeautyRecognitionJobService>()
+        .AddSingleton<IKidItemRecognitionJobService, KidItemRecognitionJobService>())) { }
 
     public Entrypoint(IServiceProvider services) => _services = services;
 
@@ -31,6 +32,7 @@ public class Entrypoint
     {
         var service = _services.GetRequiredService<IItemProcessJobService>();
         var beauty = _services.GetRequiredService<IBeautyRecognitionJobService>();
+        var kids = _services.GetRequiredService<IKidItemRecognitionJobService>();
         var logger = _services.GetRequiredService<ILogger<Entrypoint>>();
         using var cts = new CancellationTokenSource(WorkerHost.Budget(context.RemainingTime));
 
@@ -41,7 +43,8 @@ public class Entrypoint
             var ok = SqsMaintenanceQueue.IsBatchMessage(record.Body)
                 ? await MaintenanceBatchHandler.HandleAsync(_services, record.Body, WorkerHost.ReceiveCount(record.Attributes), logger, cts.Token)
                 : await JobMessageHandler.HandleAsync<ItemProcessRequestedEvent>(record.Body, record.Attributes,
-                    (message, last, ct) => message.Beauty ? beauty.ProcessAsync(message, last, ct) : service.ProcessAsync(message, last, ct), logger, cts.Token);
+                    (message, last, ct) => message.ChildId is not null ? kids.ProcessAsync(message, last, ct)
+                        : message.Beauty ? beauty.ProcessAsync(message, last, ct) : service.ProcessAsync(message, last, ct), logger, cts.Token);
             if (!ok)
                 failures.Add(new SQSBatchResponse.BatchItemFailure { ItemIdentifier = record.MessageId });
         }

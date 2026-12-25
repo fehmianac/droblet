@@ -371,6 +371,7 @@ public class ProviderReadsThroughRegistryTests
         await provider.DetectItemsAsync(Photo, "en", Segment.Men, default);
         await provider.MatchAsync(Photo, [Photo, Photo], "ring", false, default);
         try { await provider.RecognizeBeautyAsync(Photo, "en", default); } catch (AiProviderException) { /* the fake answer is not a beauty JSON */ }
+        try { await provider.RecognizeKidItemAsync(Photo, "en", default); } catch (AiProviderException) { /* the fake answer is not a kids JSON */ }
         await provider.AnalyzeAsync(Photo, default);
         await provider.InspectAsync(Photo, PhotoKind.Body, default);
         await provider.InspectAsync(Photo, PhotoKind.Face, default);

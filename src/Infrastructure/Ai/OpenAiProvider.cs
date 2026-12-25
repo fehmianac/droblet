@@ -28,7 +28,7 @@ namespace Infrastructure.Ai;
 /// </summary>
 public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> options, ILogger<OpenAiProvider> logger, IPromptRegistry? prompts = null)
     : IAiProvider, IImageCleanup, IGarmentVision, ITryOnRenderer, IStylistModel, IPaletteAnalyzer, IItemDetector, IItemImageCleanup, IPhotoInspector,
-      IItemMatcher, IFastItemDetector, ILookCoverRenderer, IBeautyRecognizer
+      IItemMatcher, IFastItemDetector, ILookCoverRenderer, IBeautyRecognizer, IKidItemRecognizer
 {
     public const string ProviderName = "OpenAI";
     public const string ChatPath = "/v1/chat/completions";
@@ -132,6 +132,20 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
         var user = await PromptAsync(PromptCatalog.BeautyRequest, OpenAiPrompts.BeautyRecognitionRequest, used, ct);
         var content = await ChatAsync(system, user, [photo], AiSchemas.BeautyRecognition, AiSchemas.BeautySchema(), used, ct, fast: true);
         return BeautyRecognitionGuard.Clean(await ParseAsync(OpenAiPayloads.ParseBeauty, content, used, ct));
+    }
+
+    /// <summary>
+    /// Çocuk dolabı: one item photo of a child profile (clothing, shoes, plush, figure, bag, hair accessory, kids cosmetics) on
+    /// Ai:FastTextModel — the same model as the beauty bag, no new model or vendor. A photo with a person in it is refused by the
+    /// guard and deleted by the worker.
+    /// </summary>
+    public async Task<KidItemSuggestion> RecognizeKidItemAsync(ImageInput photo, string language, CancellationToken ct)
+    {
+        var used = new List<PromptOverride>();
+        var system = await PromptAsync(PromptCatalog.KidItemInstructions, OpenAiPrompts.KidItemRecognitionBase, used, ct) + await LanguageAsync(language, used, ct);
+        var user = await PromptAsync(PromptCatalog.KidItemRequest, OpenAiPrompts.KidItemRecognitionRequest, used, ct);
+        var content = await ChatAsync(system, user, [photo], AiSchemas.KidItemRecognition, AiSchemas.KidItemSchema(), used, ct, fast: true);
+        return KidItemRecognitionGuard.Clean(await ParseAsync(OpenAiPayloads.ParseKidItem, content, used, ct));
     }
 
     public Task<IReadOnlyList<DetectedItem>> DetectItemsAsync(ImageInput photo, string language, Segment segment, CancellationToken ct) =>
@@ -768,6 +782,27 @@ public static class OpenAiPayloads
             new[] { "brand", "name", "type", "shade", "amount" }.ToDictionary(f => f, f => Math.Clamp(Number(confidence?[f]), 0, 1)));
     }
 
+    /// <summary>The kids item answer as the guard sees it (KidItemRecognitionGuard cleans it).</summary>
+    public static KidItemRecognitionRaw ParseKidItem(string content)
+    {
+        var node = ParseObject(content);
+        var confidence = node["confidence"] as JsonObject;
+        var category = Text(node["category"]) is { } c && System.Enum.TryParse<KidCategory>(c, true, out var parsed) && System.Enum.IsDefined(parsed) ? parsed : (KidCategory?)null;
+        var occasion = Text(node["occasion"]) is { } o && System.Enum.TryParse<KidOccasion>(o, true, out var occ) && System.Enum.IsDefined(occ) ? occ : (KidOccasion?)null;
+        var age = node["ageMin"] is JsonValue v && v.TryGetValue<double>(out var a) ? (int?)(int)Math.Round(a) : null;
+        return new KidItemRecognitionRaw(
+            Bool(node["isItem"]),
+            Bool(node["personVisible"]),
+            category,
+            Text(node["subtype"]),
+            Text(node["name"]),
+            Text(node["brand"]),
+            Text(node["series"]),
+            occasion,
+            age,
+            KidItemRecognitionGuard.Fields.ToDictionary(f => f, f => Math.Clamp(Number(confidence?[f]), 0, 1)));
+    }
+
     /// <summary>The detection answer as the guard sees it — nothing is dropped here (ItemDetectionGuard decides).</summary>
     public static IReadOnlyList<DetectedItem> ParseDetection(string content) =>
         (ParseObject(content)["items"] as JsonArray ?? []).OfType<JsonObject>().Select(item =>
@@ -1092,6 +1127,22 @@ public static class OpenAiPrompts
         "Never guess a brand or a shade that is not visible. confidence: 0..1 per field — be honest, a low value is useful.";
 
     public const string BeautyRecognitionRequest = "Read this beauty product.";
+
+    /// <summary>Registry key kids.recognize.instructions (Çocuk dolabı, request 2026-12-23 §1.1).</summary>
+    public const string KidItemRecognitionBase =
+        "You read the photo of one item a child owns, for a family closet app. Use only the values allowed by the response schema. " +
+        "FIRST check for people: personVisible is true when any person or any part of a person (face, hand, arm, leg, body, reflection) " +
+        "is visible — then set isItem false and every other field null, and describe nothing about the person. " +
+        "isItem is false when the photo shows no child's item. category: clothing (garments; subtype top, bottom, dress or outerwear), " +
+        "shoes, plush (soft toys and other toys, e.g. Jellycat), figure (collectible figures and blind-box toys, e.g. Pop Mart), " +
+        "bag (subtype backpack, shoulder-bag or bag-charm), hairAccessory (subtype clip, tiara or headband) or cosmetics (children's " +
+        "cosmetics). name: the product name as printed or a short neutral description in the requested language (max 80 characters). " +
+        "brand: as printed or clearly recognisable, else null. series: plush and figures only — the collection or series name as printed " +
+        "(e.g. \"The Monsters\"), else null. occasion: clothing and shoes only — daily, school (uniform-like) or special (party, ceremony), " +
+        "else null. ageMin: cosmetics only — the minimum age printed on the pack (\"3+\" = 3), else null; never guess an age. " +
+        "Never guess a brand or series that is not visible. confidence: 0..1 per field — be honest, a low value is useful.";
+
+    public const string KidItemRecognitionRequest = "Read this child's item. Remember: if any person is visible, set personVisible true and nothing else.";
 
     public const string ItemDetectionRequest = "List every wearable piece in this photo, jewellery and small accessories included, each with its box.";
 

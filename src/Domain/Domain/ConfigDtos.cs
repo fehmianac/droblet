@@ -15,6 +15,13 @@ public record TeenConfigDto(bool Enabled, int MinimumAge, int AdultAge, bool Try
         new(options?.Enabled == true, AgeRules.MinimumAge, AgeRules.AdultAge, options?.TryOnEnabled == true);
 }
 
+/// <summary>Çocuk dolabı (docs/api/kids.md §2): on, the [HUKUK ONAYI] placeholder age range and the parent-text version.</summary>
+public record KidsConfigDto(bool Enabled, int MinAge, int MaxAge, string ConsentTextVersion, IReadOnlyList<string> Avatars)
+{
+    public static KidsConfigDto From(KidsOptions? options) =>
+        new(options?.Enabled ?? true, options?.MinAge ?? 3, options?.MaxAge ?? 12, options?.ConsentTextVersion ?? "", Services.KidsCatalog.Avatars);
+}
+
 public record ChoiceDto(string Id, string Name);
 
 public record SubcategoryDto(string Id, ItemCategory Category, string Name);
@@ -29,7 +36,8 @@ public record AppConfigDto(
     IReadOnlyDictionary<string, IReadOnlyList<ChoiceDto>> StyleTags,
     IReadOnlyDictionary<string, IReadOnlyList<SubcategoryDto>> Subcategories,
     TeenConfigDto? Teen = null,
-    bool TestPush = false)
+    bool TestPush = false,
+    KidsConfigDto? Kids = null)
 {
     /// <summary>Segments with their own lists (teen is never open and has none).</summary>
     public static readonly IReadOnlyList<Segment> ListedSegments = [Segment.Women, Segment.Men];

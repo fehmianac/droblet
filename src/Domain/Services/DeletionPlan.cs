@@ -34,6 +34,14 @@ public static class DeletionPlan
         typeof(ItemDraftEntity),
         typeof(ItemRecognitionUsageEntity),
         typeof(BeautyItemEntity),
+        // Çocuk dolabı: child profiles, their closets, wishes, friendships and hearts received. The friendship twins and
+        // the hearts left in friends' partitions are removed first by ICrossTenantCleanup (KidsCrossTenant).
+        typeof(KidsParentEntity),
+        typeof(ChildProfileEntity),
+        typeof(KidItemEntity),
+        typeof(KidWishEntity),
+        typeof(KidFriendEntity),
+        typeof(KidHeartEntity),
         typeof(LookEntity),
         typeof(LookCoverEntity),
         typeof(PlanDayEntity),

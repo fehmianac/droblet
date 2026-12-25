@@ -131,7 +131,9 @@ public sealed record AdminAppUserDetailDto(
     // A test account: its shared looks are kept out of real users' feeds.
     bool IsTest = false,
     // The brands the user follows, newest first (request 2026-12-23 §1).
-    IReadOnlyList<AdminAppUserFollowedBrand>? FollowedBrands = null);
+    IReadOnlyList<AdminAppUserFollowedBrand>? FollowedBrands = null,
+    // Çocuk dolabı (docs/api/kids.md §9): the child profiles as counts only — no name, no photo.
+    IReadOnlyList<AdminChildDto>? Children = null);
 
 public sealed record AdminAppUserPageDto(IReadOnlyList<AdminAppUserSummaryDto> Items, string? PageToken);
 

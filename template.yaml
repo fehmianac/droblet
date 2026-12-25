@@ -652,6 +652,20 @@ Resources:
         - IsProd
         - '{"Enabled":false,"TryOnEnabled":false,"ConsentLinkDays":7,"ConsentRequestsPerDay":5,"ConsentRequestsPerParentPerDay":3,"PhotoRetentionInactiveDays":90,"LegacyAgeCheckbox":true,"ParentConsentUrl":"https://droblet.alatech.co/parent-consent/","ParentalConsentTextVersion":"2026-11-21","Stylist":{"Enabled":true,"DailyLimit":3,"WeekPlanPerWeek":1,"TripPackPerWeek":0}}'
         - '{"Enabled":true,"TryOnEnabled":false,"ConsentLinkDays":7,"ConsentRequestsPerDay":5,"ConsentRequestsPerParentPerDay":3,"PhotoRetentionInactiveDays":90,"LegacyAgeCheckbox":true,"ParentConsentUrl":"https://droblet.alatech.co/parent-consent/","ParentalConsentTextVersion":"2026-11-21","Stylist":{"Enabled":true,"DailyLimit":3,"WeekPlanPerWeek":1,"TripPackPerWeek":0}}'
+  SsmApiKids:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /droblet/${Stage}/api/Kids
+      Type: String
+      Description: Cocuk dolabi (docs/api/kids.md). Owner decision 2026-12-25 - on in every stage, prod included. MinAge / MaxAge and ConsentTextVersion are placeholders until a lawyer sets them ([HUKUK ONAYI]).
+      Value: '{"Enabled":true,"RecognitionEnabled":true,"MinAge":3,"MaxAge":12,"ConsentTextVersion":"2026-12-25-taslak","MaxProfiles":5,"MaxItemsPerChild":500,"MaxWishesPerChild":100,"MaxFriendsPerChild":30,"FriendCodeDays":7,"PinMaxAttempts":5,"PinLockMinutes":15}'
+  SsmWorkerKids:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /droblet/${Stage}/worker/Kids
+      Type: String
+      Description: Same values as api/Kids (the item worker re-checks RecognitionEnabled before the AI call).
+      Value: '{"Enabled":true,"RecognitionEnabled":true,"MinAge":3,"MaxAge":12,"ConsentTextVersion":"2026-12-25-taslak","MaxProfiles":5,"MaxItemsPerChild":500,"MaxWishesPerChild":100,"MaxFriendsPerChild":30,"FriendCodeDays":7,"PinMaxAttempts":5,"PinLockMinutes":15}'
   SsmWorkerTeen:
     Type: AWS::SSM::Parameter
     Properties:

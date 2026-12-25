@@ -84,7 +84,7 @@ public static class GapFill
         foreach (var slot in NeededSlots(context).Where(s => !filled.Contains(s)))
         {
             var products = context.Catalog
-                .Where(p => !p.Retired && !CatalogRules.IsBeauty(p.Category) && SegmentPolicy.Shows(p, context.Segment) && (context.PriceBand is null || p.PriceBand == context.PriceBand))
+                .Where(p => !p.Retired && !CatalogRules.IsApart(p.Category) && SegmentPolicy.Shows(p, context.Segment) && (context.PriceBand is null || p.PriceBand == context.PriceBand))
                 .Select(p => (Product: p, Category: CatalogRules.ItemCategoryOf(p.Category)))
                 .Where(x => OutfitSlotRules.DefaultSlot(x.Category) == slot && Allowed(x.Category, context))
                 .Where(x => own.All(o => WardrobeMatchRules.ColorsHarmonise(x.Product.Colors, o.ColorIds)))

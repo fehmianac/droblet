@@ -21,6 +21,9 @@ public sealed class CrossTenantCleanup(IRepository repository, IFeedShareService
     {
         var keys = new List<(string Pk, string Sk)>();
 
+        // Çocuk dolabı: the friendship twins and the hearts my children left in friends' partitions, and the open friend codes.
+        await Kids.KidsCrossTenant.CleanTenantAsync(repository, tenantId, ct);
+
         // Follow edges: my followees' Follower rows, my followers' Following rows.
         foreach (var f in await repository.GetAllAsync<FollowingEntity>(FollowingEntity.GetPk(tenantId), ct))
         {

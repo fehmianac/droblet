@@ -61,6 +61,8 @@ public sealed class DataExportJob(
         "creditIdempotencyKey", "identities",
         // Google Play purchase token: a credential for the Play Developer API (re-read / acknowledge the purchase).
         "purchaseToken",
+        // Çocuk dolabı: the other family's account id on a friendship row, and the parent PIN hash.
+        "friendTenantId", "pinHash",
     };
 
     private static readonly JsonSerializerOptions Json = new()

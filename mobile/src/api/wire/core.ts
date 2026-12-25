@@ -206,10 +206,15 @@ export type EntitlementWire = {
 };
 
 /** `GET v1/config` — only what the app reads (names stay the app's own; docs/api/segments.md §1). */
-export type ConfigWire = { segments?: { available?: string[] | null; all?: string[] } | null; teen?: TeenConfigWire; testPush?: boolean };
+export type ConfigWire = { segments?: { available?: string[] | null; all?: string[] } | null; teen?: TeenConfigWire; testPush?: boolean; kids?: { enabled?: boolean } | null };
 
 export function toAppConfig(wire: ConfigWire): AppConfig {
-  return { availableSegments: toAvailableSegments(wire.segments?.available), teen: toTeenConfig(wire.teen), testPush: wire.testPush === true };
+  return {
+    availableSegments: toAvailableSegments(wire.segments?.available),
+    teen: toTeenConfig(wire.teen),
+    testPush: wire.testPush === true,
+    kidsEnabled: wire.kids?.enabled === true,
+  };
 }
 
 /** `POST v1/tenant/entitlement/purchase`. Apple: signedTransaction = StoreKit 2 JWS; Google: transactionId = purchaseToken. */

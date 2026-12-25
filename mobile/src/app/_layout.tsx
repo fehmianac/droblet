@@ -21,6 +21,8 @@ import { AnimatedSplash } from '@/components/brand/AnimatedSplash';
 import { sessionStore, useSession } from '@/auth/session';
 import { AppHosts } from '@/components/AppHosts';
 import { ShareIntentHost } from '@/features/share/ShareIntentHost';
+import { ChildModeHost } from '@/features/kids/ChildModeHost';
+import { childModeStore, useChildModeSnapshot } from '@/features/kids/mode';
 import { useTeenRules } from '@/features/teen/store';
 import { TeenHost } from '@/features/teen/TeenHost';
 import { SyncPill } from '@/components/ui/SyncPill';
@@ -51,13 +53,17 @@ export default function RootLayout() {
   const onboarding = useOnboardingStatus(userId);
   const teenRules = useTeenRules();
 
+  const childSnapshot = useChildModeSnapshot();
+
   useEffect(() => {
     void sessionStore.hydrate();
+    void childModeStore.hydrate();
   }, []);
 
   const ready =
     (fontsLoaded || fontError !== null) &&
     session.status !== 'loading' &&
+    childSnapshot.hydrated &&
     (session.status === 'signedOut' || onboarding !== 'unknown');
 
   useEffect(() => {
@@ -79,10 +85,28 @@ export default function RootLayout() {
   /** A teen who never sent the parent e-mail: 02i comes before onboarding and the app. */
   const needsParent = teen && teenRules.needsParentEmail;
   const allowed = signedInAllowed && !needsParent;
-  const onboarded = allowed && onboarding === 'done';
+  const onboardedAccount = allowed && onboarding === 'done';
+  /**
+   * Çocuk modu (docs/api/kids.md §3): a child's closet is open on this phone. Only the child routes are reachable until
+   * the parent PIN ends it — every other screen (store, social, try-on, the parent's own wardrobe) is closed.
+   */
+  // From the hook's snapshot (not a store call): the React Compiler memoizes calls by their arguments.
+  const openChild = userId && childSnapshot.mode?.userId === userId ? childSnapshot.mode : null;
+  const childMode = onboardedAccount && !teen && openChild !== null;
+  const onboarded = onboardedAccount && !childMode;
   /** Where a guarded route sends the user right now. */
   // Onboarding starts at 03a Reyon, which hands over to 03 at once while only one segment is open (canvas 17).
-  const home = !signedIn ? '/welcome' : ageBlocked ? '/age-confirm' : needsParent ? '/teen/parent' : onboarded ? '/' : '/segment';
+  const home = !signedIn
+    ? '/welcome'
+    : ageBlocked
+      ? '/age-confirm'
+      : needsParent
+        ? '/teen/parent'
+        : childMode
+          ? '/child'
+          : onboarded
+            ? '/'
+            : '/segment';
   /** Deep links into the store land on Keşfet for a teen (canvas 18 · rota korumaları). */
   const shopHome = onboarded ? '/discover' : home;
 
@@ -106,7 +130,7 @@ export default function RootLayout() {
           <Stack.Screen name="age-confirm" options={{ gestureEnabled: false }} />
         </Stack.Protected>
 
-        <Stack.Protected guard={allowed && !onboarded} redirectTo={home}>
+        <Stack.Protected guard={allowed && !onboardedAccount} redirectTo={home}>
           <Stack.Screen name="(onboarding)/segment" />
           <Stack.Screen name="(onboarding)/style" />
           <Stack.Screen name="(onboarding)/consents" />
@@ -161,6 +185,16 @@ export default function RootLayout() {
           <Stack.Screen name="watchlist" />
         </Stack.Protected>
 
+        {/* Çocuk dolabı (request 2026-12-23 §1): the parent's side — profiles, controls, friend codes. Never for a teen. */}
+        <Stack.Protected guard={onboarded && !teen} redirectTo={home}>
+          <Stack.Screen name="kids/index" />
+          <Stack.Screen name="kids/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="kids/[childId]/parent" />
+          <Stack.Screen name="kids/[childId]/friend-add" />
+        </Stack.Protected>
+        {/* Çocuk modu: the child's closet with its own tab bar; leaving needs the parent PIN. Its layout sends anyone else home. */}
+        <Stack.Screen name="child" options={{ gestureEnabled: false }} />
+
         <Stack.Protected guard={onboarded && !teen} redirectTo={home}>
           <Stack.Screen name="friends/feed" />
           <Stack.Screen name="friends/find" />
@@ -190,7 +224,7 @@ export default function RootLayout() {
           <Stack.Screen name="paywall" options={{ presentation: 'modal', gestureEnabled: false }} />
         </Stack.Protected>
 
-        <Stack.Protected guard={allowed} redirectTo={home}>
+        <Stack.Protected guard={allowed && !childMode} redirectTo={home}>
           {/* 12 Parça ekle — also the camera shortcut on onboarding 04b. */}
           <Stack.Screen name="item/add" options={{ presentation: 'fullScreenModal' }} />
         </Stack.Protected>
@@ -200,10 +234,11 @@ export default function RootLayout() {
         {/* E-mail verification: the code screen, and the link (droplet://verify-email?token=…), signed in or not. */}
         <Stack.Screen name="verify-email" />
       </Stack>
+      {signedIn ? <ChildModeHost childMode={childMode} childId={openChild?.childId ?? null} /> : null}
       <ConflictHost />
       {/* Floating offline / sync status under the header: overlaid, never pushes a screen's content. */}
       {signedIn ? <SyncPill /> : null}
-      <AppHosts userId={userId} />
+      <AppHosts userId={userId} child={childMode} />
       {/* Canvas 18: the age band and the parent's approval, from the server; one-time notices once in the app. */}
       {userId && !ageBlocked ? <TeenHost key={`teen-${userId}`} userId={userId} ready={onboarded} /> : null}
       {/* Share › Droblet (cold and warm start): keeps the image, opens 16g once signed in and onboarded. */}

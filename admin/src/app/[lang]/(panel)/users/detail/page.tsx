@@ -271,6 +271,39 @@ function UserDetailInner() {
                 </ul>
               )}
             </Card>
+            <Card title={t.userDetail.children} padded={(u.children ?? []).length === 0}>
+              {(u.children ?? []).length === 0 ? (
+                <p className="text-sm text-muted">{t.userDetail.noChildren}</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <caption className="px-5 pt-3 text-left text-xs text-muted">{t.userDetail.childrenHint}</caption>
+                  <thead>
+                    <tr className="border-b border-line bg-stone-50/60 text-left text-xs text-muted">
+                      <th className="px-5 py-2.5 font-medium">{t.userDetail.childAge}</th>
+                      <th className="px-5 py-2.5 font-medium">{t.userDetail.childItems}</th>
+                      <th className="px-5 py-2.5 font-medium">{t.userDetail.childCollection}</th>
+                      <th className="px-5 py-2.5 font-medium">{t.userDetail.childWishes}</th>
+                      <th className="px-5 py-2.5 font-medium">{t.userDetail.childFriends}</th>
+                      <th className="px-5 py-2.5 font-medium">{t.userDetail.childSharing}</th>
+                      <th className="px-5 py-2.5 font-medium">{t.common.createdAt}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(u.children ?? []).map((c) => (
+                      <tr key={c.id} className="border-b border-line last:border-0">
+                        <td className="px-5 py-2.5">{c.age}</td>
+                        <td className="px-5 py-2.5">{c.items}</td>
+                        <td className="px-5 py-2.5">{c.collection}</td>
+                        <td className="px-5 py-2.5">{c.openWishes}</td>
+                        <td className="px-5 py-2.5">{c.friends}</td>
+                        <td className="px-5 py-2.5">{c.sharingEnabled ? t.userDetail.sharingOn : t.userDetail.sharingOff}</td>
+                        <td className="px-5 py-2.5">{dateTime(c.createdAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Card>
             <Card title={t.userDetail.devices} padded={u.devices.length === 0}>
               {u.devices.length === 0 ? (
                 <p className="text-sm text-muted">{t.userDetail.noDevices}</p>

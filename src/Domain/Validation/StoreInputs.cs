@@ -47,7 +47,10 @@ public record ProductInput(
     string? Volume = null,
     string? Shade = null,
     // Makeup / fragrance only: a BeautyCatalog sub-type ("lipstick", "nail-polish", "edt" …). Ignored otherwise.
-    string? BeautySubtype = null);
+    string? BeautySubtype = null,
+    // Kids only (CatalogRules.IsKids): the collection series (plush / figures) and the maker's minimum age (required for kids cosmetics).
+    string? Series = null,
+    int? AgeMin = null);
 
 public record EditLookVariantInput(PriceBand PriceBand, IReadOnlyList<string>? ProductIds);
 
@@ -152,6 +155,10 @@ public class ProductInputValidator : AbstractValidator<ProductInput>
         RuleFor(x => x.Shade).MaximumLength(60).WithErrorCode("shade_invalid");
         RuleFor(x => x).Must(x => string.IsNullOrWhiteSpace(x.BeautySubtype) || !BeautyCatalog.TakesSubtype(BeautyCatalog.TypeOf(x.Category)) || BeautyCatalog.IsSubtype(BeautyCatalog.TypeOf(x.Category), x.BeautySubtype.Trim()))
             .WithErrorCode("beauty_subtype_invalid");
+        RuleFor(x => x.Series).MaximumLength(80).WithErrorCode("series_invalid");
+        RuleFor(x => x.AgeMin).InclusiveBetween(0, 17).When(x => x.AgeMin is not null).WithErrorCode("age_min_invalid");
+        // Kids cosmetics: only products the maker offers for children, with the age printed (request 2026-12-23 §10).
+        RuleFor(x => x.AgeMin).NotNull().When(x => x.Category == ProductCategory.KidsCosmetics).WithErrorCode("age_min_required");
     }
 }
 

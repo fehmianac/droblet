@@ -39,6 +39,10 @@ public static class StorageKeys
     public static string ItemsPrefix(string tenantId) => $"{TenantRoot(tenantId)}items/";
     /// <summary>Güzellik çantası: the EXIF-stripped photo of a beauty product (private, presigned reads only).</summary>
     public static string BeautyPrefix(string tenantId) => $"{TenantRoot(tenantId)}beauty/";
+    /// <summary>Çocuk dolabı: the EXIF-stripped item photo of a child profile's piece (never a person; private, presigned reads only).</summary>
+    public static string KidsPrefix(string tenantId) => $"{TenantRoot(tenantId)}kids/";
+    public static string KidItemImage(string tenantId, string childId, string itemId, string extension) =>
+        $"{KidsPrefix(tenantId)}{Guard(childId)}/{Guard(itemId)}.{Guard(extension)}";
     public static string BeautyImage(string tenantId, string beautyId, string extension) => $"{BeautyPrefix(tenantId)}{Guard(beautyId)}.{Guard(extension)}";
     /// <summary>Cleaned (background removed) garment image of a draft / item.</summary>
     public static string ItemImage(string tenantId, string draftId) => $"{ItemsPrefix(tenantId)}{Guard(draftId)}.webp";
