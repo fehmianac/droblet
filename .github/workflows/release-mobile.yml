@@ -1,7 +1,7 @@
 name: Release mobile
 
 # mobile-v1.2.3 → iOS + Android · ios-v1.2.3 → iOS only · android-v1.2.3 → Android only.
-# The tag's version becomes the app version. A tag builds on a GitHub-hosted Mac (macos-26: Xcode → TestFlight,
+# The tag's version becomes the app version. A tag builds on a GitHub-hosted Mac (xcode-27: Xcode 27 → TestFlight,
 # fastlane → Play):
 # no expo.dev build, no EXPO_TOKEN. The build number is the run number. EAS cloud is a manual-run option only.
 on:
@@ -31,7 +31,8 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ${{ vars.MOBILE_RUNNER || 'macos-26' }}
+    # xcode-27: the iOS 27 SDK (App Store Connect requires it for uploads from April 2027; macos-26 stops at Xcode 26.6).
+    runs-on: ${{ vars.MOBILE_RUNNER || 'xcode-27' }}
     environment: mobile-release   # required reviewer: a tag proposes a release, a person lets it out
     defaults:
       run: { working-directory: mobile }
@@ -50,6 +51,18 @@ jobs:
       EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The image's default Xcode is 27.1; pin the newest released one. Fails the release if the iOS SDK is older than 27
+      # (a runner override without Xcode 27 would upload a build App Store Connect refuses from April 2027).
+      - name: Xcode 27
+        env:
+          XCODE_APP: /Applications/Xcode_27.2.app
+        run: |
+          set -eu
+          if [ -d "$XCODE_APP" ]; then sudo xcode-select -s "$XCODE_APP"; fi
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK $sdk"
+          [ "${sdk%%.*}" -ge 27 ] || { echo "::error::iOS SDK $sdk — Xcode 27 (iOS 27 SDK) is required"; exit 1; }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
       # Only the cloud builder needs the EAS CLI; the local one uses Xcode and Apple's own upload tool.
