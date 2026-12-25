@@ -1081,6 +1081,8 @@ export const en = {
       FastTextModel: 'Fast text model',
       FastTextOperations: 'Operations on the fast model',
       ImageModel: 'Image model',
+      FallbackTextModel: 'Fallback text model (once, after a failure)',
+      FallbackImageModel: 'Fallback image model (once, after a failure)',
       'ReasoningEffort.Default': 'Default reasoning effort',
       'ServiceTiers.outfit_import': 'Service tier of the background outfit import',
       'MaxOutputTokens.Default': 'Default answer ceiling (tokens)',

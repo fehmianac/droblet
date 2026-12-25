@@ -387,7 +387,15 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
         string ModelOf(AiOptions o) =>
             o.ModelOverride(schemaName) ?? (fast && !string.IsNullOrWhiteSpace(o.FastTextModel) ? o.FastTextModel! : o.ModelFor(schemaName));
         var settings = Require(ModelOf);
-        var model = ModelOf(settings);
+        // The request adopts the schema node: a second attempt (fallback model) gets its own copy.
+        var attempt = 0;
+        return await WithFallbackAsync(schemaName, ModelOf(settings), image: false,
+            model => ChatOnceAsync(model, settings, system, userText, images, schemaName, attempt++ == 0 ? schema : (JsonObject)schema.DeepClone(), used, ct, highDetail), ct);
+    }
+
+    private async Task<string> ChatOnceAsync(string model, AiOptions settings, string system, string userText, IReadOnlyList<ImageInput> images, string schemaName,
+        JsonObject schema, List<PromptOverride> used, CancellationToken ct, bool highDetail)
+    {
         var tuning = new ChatTuning(settings.EffortFor(schemaName), settings.TierFor(schemaName, AiCallContext.Current), settings.PromptCacheKey ? schemaName : null,
             settings.DetailFor(schemaName, highDetail ? "high" : null), settings.MaxOutputTokensFor(schemaName));
         var body = OpenAiPayloads.ChatRequest(model, system, userText, images, schemaName, schema, highDetail, tuning).ToJsonString();
@@ -426,7 +434,14 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
     private async Task<ImageInput> EditImageAsync(string prompt, IReadOnlyList<ImageInput> images, ImageUse use, string? qualityOverride, string operation, CancellationToken ct)
     {
         var settings = Require(o => o.ImageModel);
-        var model = settings.ImageModelFor(operation)!; // Ai:Models:{operation} or Ai:ImageModel
+        // Ai:Models:{operation} or Ai:ImageModel; a failed edit is tried once more on Ai:FallbackModels.
+        return await WithFallbackAsync(operation, settings.ImageModelFor(operation)!, image: true,
+            model => EditImageOnceAsync(model, settings, prompt, images, use, qualityOverride, operation, ct), ct);
+    }
+
+    private async Task<ImageInput> EditImageOnceAsync(string model, AiOptions settings, string prompt, IReadOnlyList<ImageInput> images, ImageUse use,
+        string? qualityOverride, string operation, CancellationToken ct)
+    {
         var (size, quality) = settings.ImageFor(use, qualityOverride);
         var fidelity = use == ImageUse.TryOn ? settings.Image.TryOnInputFidelity : null;
         try
@@ -450,6 +465,30 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
             };
             var response = await SendAsync(request, settings, operation, new CallInfo(model, null, size, quality ?? "default", images.Sum(i => (long)i.Data.Length)), ct);
             return OpenAiPayloads.ParseImage(response);
+        }
+    }
+
+    /// <summary>Code of a 401 / 403: the key itself is refused, another model cannot help.</summary>
+    internal const string AuthFailed = "auth_failed";
+
+    /// <summary>
+    /// Ai:FallbackModels: one more try on the alternative model after a failed call (provider error, timeout, refusal,
+    /// unreadable answer). Not for a billing / quota or key failure, a cancelled request, or an admin dry run.
+    /// </summary>
+    private async Task<T> WithFallbackAsync<T>(string operation, string model, bool image, Func<string, Task<T>> call, CancellationToken ct)
+    {
+        try
+        {
+            return await call(model);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && PromptDryRun.Current is null
+                                   && ex is AiProviderException or HttpRequestException
+                                   && !(ex is AiProviderException { Code: { } code } && (code == AuthFailed || OpenAiPayloads.IsBillingError(code)))
+                                   && options.CurrentValue.FallbackFor(model, image) is { } fallback)
+        {
+            logger.LogWarning("OpenAI {Operation} failed on {Model} ({Error}); trying the fallback model {Fallback}",
+                operation, model, ex.GetType().Name, fallback);
+            return await call(fallback);
         }
     }
 
@@ -501,7 +540,9 @@ public sealed class OpenAiProvider(HttpClient http, IOptionsMonitor<AiOptions> o
             // An exhausted balance / quota answers 429 too, but no retry can fix it: fail now (credit refunded) instead of
             // keeping the user waiting through three SQS attempts (≈ 7 minutes with the 150 s visibility timeout).
             if (response.StatusCode == HttpStatusCode.TooManyRequests && OpenAiPayloads.IsBillingError(code))
-                throw new AiProviderException($"OpenAI {operation} returned 429 ({code}).");
+                throw new AiProviderException($"OpenAI {operation} returned 429 ({code}).", code: code);
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                throw new AiProviderException($"OpenAI {operation} returned {(int)response.StatusCode} ({code}).", code: AuthFailed);
             if (response.StatusCode is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)response.StatusCode >= 500)
                 throw new HttpRequestException($"OpenAI {operation} returned {(int)response.StatusCode} ({code}).", null, response.StatusCode);
             throw new AiProviderException($"OpenAI {operation} returned {(int)response.StatusCode} ({code}).", code: code);
