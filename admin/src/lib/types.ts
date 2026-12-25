@@ -63,6 +63,11 @@ export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 /** The beauty group: content ("50 ml") instead of sizes, a shade for makeup; never an outfit piece. */
 export const BEAUTY_CATEGORIES: readonly ProductCategory[] = ['makeup', 'skincare', 'fragrance', 'haircare', 'bodycare'];
 export const isBeauty = (category: ProductCategory) => BEAUTY_CATEGORIES.includes(category);
+/** Güzellik 2. faz: the sub-types the panel may set (server BeautyCatalog) — they drive "Bu kombinle şunu dene". */
+export const BEAUTY_SUBTYPES: Partial<Record<ProductCategory, readonly string[]>> = {
+  makeup: ['lipstick', 'lip-gloss', 'nail-polish', 'foundation', 'concealer', 'powder', 'blush', 'bronzer', 'highlighter', 'eyeshadow', 'eyeliner', 'mascara', 'brow', 'other'],
+  fragrance: ['edt', 'edp', 'parfum', 'cologne', 'body-mist'],
+};
 export const ITEM_CATEGORIES = ['top', 'bottom', 'dress', 'outerwear', 'shoes', 'bag', 'accessory', 'beachwear', 'skiwear', 'socks'] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
@@ -122,6 +127,8 @@ export interface AdminProduct {
   /** Beauty only: content ("50 ml") and the brand's shade name. */
   volume?: string | null;
   shade?: string | null;
+  /** Makeup / fragrance: lipstick, nail-polish, edt, edp … (null = read from the name). */
+  beautySubtype?: string | null;
   /** Bags: the sub-type set by recognition (men see only backpack, laptop-bag, luggage). */
   bagType?: string | null;
   retired: boolean;
