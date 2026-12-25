@@ -198,6 +198,7 @@ public static class DependencyInjection
         services.AddSingleton<IPurchaseVerifier>(sp => sp.GetRequiredService<StorePurchaseVerifier>());
         services.AddSingleton<IPurchaseService, PurchaseService>();
         services.AddSingleton<IStoreSyncService, StoreSyncService>();
+        services.AddSingleton<IStoreRevenueService, StoreRevenueService>();
         services.AddSingleton<IPubSubPushVerifier>(sp => new PubSubPushVerifier(
             new OidcTokenValidator(OidcTokenValidator.ForMetadata("https://accounts.google.com/.well-known/openid-configuration"), sp.GetRequiredService<TimeProvider>()),
             sp.GetRequiredService<IOptionsMonitor<StoreOptions>>()));

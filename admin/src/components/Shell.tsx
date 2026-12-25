@@ -60,6 +60,7 @@ export const NAV: NavGroup[] = [
     key: 'reports',
     items: [
       { key: 'revenue', href: '/reports/revenue/', icon: 'trending', permission: 'analytics.view' },
+      { key: 'subscriptions', href: '/reports/subscriptions/', icon: 'gift', permission: 'analytics.view' },
       { key: 'funnel', href: '/reports/funnel/', icon: 'funnel', permission: 'analytics.view' },
     ],
   },

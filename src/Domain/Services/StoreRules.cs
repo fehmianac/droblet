@@ -210,6 +210,10 @@ public static class StoreRules
             Superseded = Bool(transaction, "isUpgraded"),
             Quantity = Int(transaction, "quantity") ?? 1,
             EventAt = eventAt ?? Ms(transaction, "signedDate"),
+            PriceMilli = Long(transaction, "price"),
+            Currency = Str(transaction, "currency"),
+            PaidAt = Ms(transaction, "purchaseDate"),
+            IsTrial = Str(transaction, "offerDiscountType") == "FREE_TRIAL",
         };
     }
 
@@ -220,6 +224,7 @@ public static class StoreRules
     {
         string? productId = null;
         DateTime? expiry = null;
+        JsonElement? line = null;
         if (subscription.TryGetProperty("lineItems", out var items) && items.ValueKind == JsonValueKind.Array)
         {
             foreach (var item in items.EnumerateArray())
@@ -229,6 +234,7 @@ public static class StoreRules
                 {
                     productId = Str(item, "productId") ?? productId;
                     expiry = itemExpiry ?? expiry;
+                    line = item;
                 }
             }
         }
@@ -254,6 +260,7 @@ public static class StoreRules
         // No access → the window ends now at the latest (on hold / paused keep a future expiry in some responses).
         var expiresAt = HasAccess(state.Value) ? expiry : (expiry is { } e && e < now ? e : now);
         var linked = Str(subscription, "linkedPurchaseToken");
+        var price = GooglePrice(line);
         return new PurchaseVerificationResult(PurchaseVerificationStatus.Verified, productId, GoogleKey(purchaseToken), Iso(subscription, "startTime"), expiresAt)
         {
             Kind = StoreProductKind.Subscription,
@@ -265,7 +272,34 @@ public static class StoreRules
             PurchaseToken = purchaseToken,
             NeedsAcknowledgement = Str(subscription, "acknowledgementState") == "ACKNOWLEDGEMENT_STATE_PENDING",
             EventAt = eventAt ?? now,
+            PriceMilli = price.Milli,
+            Currency = price.Currency,
+            IsTrial = price.Trial,
         };
+    }
+
+    /// <summary>
+    /// The line item's charge: offerPhase.freeTrial → 0; base price phase (or no phase) → autoRenewingPlan.recurringPrice;
+    /// an introductory price phase charges something the payload does not state → unknown.
+    /// </summary>
+    private static (long? Milli, string? Currency, bool Trial) GooglePrice(JsonElement? line)
+    {
+        if (line is not { ValueKind: JsonValueKind.Object } item)
+            return (null, null, false);
+        var recurring = item.TryGetProperty("autoRenewingPlan", out var plan) && plan.TryGetProperty("recurringPrice", out var money) ? money : default;
+        var currency = recurring.ValueKind == JsonValueKind.Object ? Str(recurring, "currencyCode") : null;
+        if (item.TryGetProperty("offerPhase", out var phase) && phase.ValueKind == JsonValueKind.Object)
+        {
+            if (phase.TryGetProperty("freeTrial", out _))
+                return (0, currency, true);
+            if (phase.TryGetProperty("introductoryPrice", out _) || phase.TryGetProperty("prorationPeriod", out _))
+                return (null, currency, false);
+        }
+        if (currency is null)
+            return (null, null, false);
+        var units = Long(recurring, "units") ?? 0;
+        var nanos = Long(recurring, "nanos") ?? 0;
+        return (units * 1000 + nanos / 1_000_000, currency, false);
     }
 
     /// <summary>purchases.products.get (one-time / consumable) → verified facts. purchaseState 0 purchased, 1 cancelled, 2 pending.</summary>
@@ -294,6 +328,7 @@ public static class StoreRules
             Quantity = Int(product, "quantity") ?? 1,
             NeedsAcknowledgement = Int(product, "consumptionState") == 0,
             EventAt = eventAt ?? now,
+            PaidAt = LongMs(product, "purchaseTimeMillis"),
         };
     }
 
@@ -311,6 +346,9 @@ public static class StoreRules
 
     public static int? Int(JsonElement element, string name) =>
         Str(element, name) is { } s && int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) ? i : null;
+
+    public static long? Long(JsonElement element, string name) =>
+        Str(element, name) is { } s && long.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var l) ? l : null;
 
     public static bool Bool(JsonElement element, string name) =>
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;

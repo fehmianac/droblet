@@ -433,6 +433,82 @@ export interface RevenueReport {
   byDay?: RevenueDay[];
 }
 
+export interface StoreRevenueTotal {
+  currency: string;
+  charges: number;
+  refunds: number;
+  grossMinor: number;
+  refundedMinor: number;
+  netMinor: number;
+}
+
+export interface StoreRevenueBucket {
+  key: string;
+  charges: number;
+  refunds: number;
+  grossMinor: number;
+  netMinor: number;
+}
+
+export interface StoreRevenueDay {
+  day: string;
+  newSubscriptions: number;
+  renewals: number;
+  packs: number;
+  refunds: number;
+  grossMinor: number;
+  netMinor: number;
+}
+
+export interface StoreSubscriberSnapshot {
+  active: number;
+  gracePeriod: number;
+  billingRetry: number;
+  byProduct: { key: string; active: number }[];
+  byPlatform: { key: string; active: number }[];
+}
+
+export interface StoreTransaction {
+  transactionId: string;
+  platform: 'apple' | 'google';
+  productId: string;
+  kind: 'subscription' | 'consumable';
+  renewal: boolean;
+  trial: boolean;
+  priceMinor: number | null;
+  currency: string | null;
+  quantity: number;
+  environment: string | null;
+  test: boolean;
+  paidAt: string;
+  refundedAt: string | null;
+  tenantId: string;
+  tenantName: string | null;
+  tenantDeleted: boolean;
+}
+
+export interface StoreRevenueReport {
+  from: string;
+  to: string;
+  includeTest: boolean;
+  hiddenTest: number;
+  primaryCurrency: string;
+  totals: StoreRevenueTotal[];
+  charges: number;
+  newSubscriptions: number;
+  renewals: number;
+  trials: number;
+  packs: number;
+  refunds: number;
+  unpriced: number;
+  byDay: StoreRevenueDay[];
+  byProduct: StoreRevenueBucket[];
+  byPlatform: StoreRevenueBucket[];
+  subscribers: StoreSubscriberSnapshot;
+  transactions: StoreTransaction[];
+  transactionsTruncated: boolean;
+}
+
 export interface FunnelStep {
   name: string;
   events: number;

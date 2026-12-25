@@ -23,7 +23,7 @@ keep the shapes of [store-social-settings.md §11](store-social-settings.md#11-a
 | Permission | super_admin | content_editor | moderator | Routes |
 |---|:-:|:-:|:-:|---|
 | `dashboard.view` | ✓ | ✓ | ✓ | `GET v1/admin/dashboard` |
-| `analytics.view` | ✓ | ✓ | | `GET v1/admin/report/revenue`, `GET v1/admin/report/funnel` |
+| `analytics.view` | ✓ | ✓ | | `GET v1/admin/report/revenue`, `GET v1/admin/report/store`, `GET v1/admin/report/funnel` |
 | `catalog.manage` | ✓ | ✓ | | brands, products, `product/bulk` |
 | `image.upload` | ✓ | ✓ | | `POST v1/admin/image/upload-url` |
 | `content.manage` | ✓ | ✓ | | weekly edits, content collections + looks, Akış posts + stories, ready-made library |
@@ -127,6 +127,7 @@ Actions: `auth.login`, `auth.login_failed`, `auth.logout`, `auth.logout_all`, `a
 | GET | `v1/admin/setting` | `settings.manage` | — | `SettingGroupDto[]` |
 | PUT | `v1/admin/setting/{group}` | `settings.manage` | `{ "values": { "<field>": value } }` (only the listed fields; omitted = unchanged) | `SettingGroupDto`. `400 validation_failed` (`errors: { field: ["out_of_range"|"invalid"|"unknown_field"] }`), `404 not_found`, `503 settings_unavailable` (Parameter Store unreachable). Takes effect within 60 s (config reload). |
 | GET | `v1/admin/report/revenue` | `analytics.view` | `from`, `to` | `RevenueReport` (+ `clicks`, `byDay`, `byNetwork`, see below) |
+| GET | `v1/admin/report/store` | `analytics.view` | `from`, `to`, `includeTest` (default false) | `StoreRevenueReport`, see below |
 | GET | `v1/admin/report/funnel` | `analytics.view` | `from`, `to` | `FunnelReport` |
 
 ```jsonc
@@ -170,6 +171,26 @@ Actions: `auth.login`, `auth.login_failed`, `auth.logout`, `auth.logout_all`, `a
 { …, "clicks": 40,
   "byDay": [ { "day": "2026-11-18", "clicks": 3, "conversions": 1, "gmvMinor": 50000, "commissionMinor": 4000 } ],
   "byNetwork": [ { "key": "admitad" | "direct" | "network", "conversions": 2, "gmvMinor": …, "commissionMinor": … } ] }
+
+// StoreRevenueReport — store charges (StoreLedgerEntity: first purchase, each renewal, each credit pack) by the day they
+// were paid, with what the store charged: StoreKit `price`/`currency`, Play `autoRenewingPlan.recurringPrice` (free
+// trial = 0; Play one-time products and introductory prices carry no price → counted in "unpriced", not in money).
+// Gross = before the store fee. A refund marks the charge it refunds (counted in the charge's day). Test = sandbox /
+// Xcode purchase or a test account; hidden unless includeTest (hiddenTest says how many). Money per currency in
+// "totals"; days and buckets carry money in primaryCurrency only (TRY when present). Minor units (kuruş).
+{ "from": "2026-11-25", "to": "2026-12-24", "includeTest": false, "hiddenTest": 3, "primaryCurrency": "TRY",
+  "totals": [ { "currency": "TRY", "charges": 12, "refunds": 1, "grossMinor": 155988, "refundedMinor": 12999, "netMinor": 142989 } ],
+  "charges": 12, "newSubscriptions": 5, "renewals": 4, "trials": 2, "packs": 3, "refunds": 1, "unpriced": 0,
+  "byDay": [ { "day": "2026-12-24", "newSubscriptions": 1, "renewals": 0, "packs": 0, "refunds": 0, "grossMinor": 12999, "netMinor": 12999 } ],
+  "byProduct": [ { "key": "com.alatech.droplet.premium.monthly", "charges": 9, "refunds": 1, "grossMinor": …, "netMinor": … } ],
+  "byPlatform": [ { "key": "apple" | "google", … } ],
+  "subscribers": { "active": 7, "gracePeriod": 1, "billingRetry": 0,          // now, not limited to the range
+                   "byProduct": [ { "key": "com.alatech.droplet.premium.yearly", "active": 4 } ], "byPlatform": [ { "key": "apple", "active": 5 } ] },
+  "transactions": [ { "transactionId": "2000000123", "platform": "apple", "productId": "…", "kind": "subscription" | "consumable",
+                      "renewal": false, "trial": false, "priceMinor": 12999 | null, "currency": "TRY" | null, "quantity": 1,
+                      "environment": "Production", "test": false, "paidAt": "…", "refundedAt": null,
+                      "tenantId": "01J…", "tenantName": "Ayşe" | null, "tenantDeleted": false } ],   // newest first, at most 500
+  "transactionsTruncated": false }
 ```
 
 Setting groups (only these parameters are writable; IAM allows `ssm:PutParameter` on exactly these ARNs):

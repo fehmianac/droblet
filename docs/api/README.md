@@ -371,6 +371,7 @@ Admin panel at `https://droblet-admin.alatech.co` ([admin.md](admin.md)). Admin 
 | DELETE | `v1/admin/product/{id}` | admin:catalog.manage | [S](store-social-settings.md) | Retire a product |
 | GET | `v1/admin/report/funnel` | admin:analytics.view | [S](store-social-settings.md) | Funnel report |
 | GET | `v1/admin/report/revenue` | admin:analytics.view | [S](store-social-settings.md) | Conversion / revenue report |
+| GET | `v1/admin/report/store` | admin:analytics.view | [A](admin.md) | Subscription and credit pack revenue |
 | POST | `v1/admin/auth/login` | anonymous | [A](admin.md) | Admin sign-in, step 1: e-mail + password |
 | POST | `v1/admin/auth/verify` | anonymous | [A](admin.md) | Admin sign-in, step 2: the e-mailed code |
 | POST | `v1/admin/auth/refresh` | anonymous | [A](admin.md) | Rotate the admin refresh token |

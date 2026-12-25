@@ -187,7 +187,8 @@ public sealed class StoreSyncService(
                 var token = StoreRules.Str(voided, "purchaseToken");
                 if (token is null)
                     return StoreNotificationOutcome.Invalid;
-                var tenantId = await purchases.RevokeByKeyAsync(StorePlatform.Google, StoreRules.GoogleKey(token), eventAt ?? Now, ct);
+                var tenantId = await purchases.RevokeByKeyAsync(StorePlatform.Google, StoreRules.GoogleKey(token), eventAt ?? Now, ct,
+                    StoreRules.Str(voided, "orderId"));
                 logger.LogInformation("Play voided purchase (type {Type}) for tenant {TenantId}", StoreRules.Int(voided, "productType"), tenantId);
                 kind = "voided";
             }
