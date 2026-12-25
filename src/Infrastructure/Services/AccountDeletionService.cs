@@ -76,6 +76,14 @@ public sealed class AccountDeletionService(
             .ToList();
         await repository.BatchDeleteKeysAsync(teenKeys, ct);
 
+        // Güzellik 2. faz: the reminder index rows (global, one per due day), found through the products (removed below).
+        var beautyReminders = (await repository.GetAllAsync<BeautyItemEntity>(BeautyItemEntity.GetPk(tenantId), ct))
+            .Where(b => b.RemindOn is not null)
+            .Select(b => (BeautyReminderEntity.GetPk(b.RemindOn!), BeautyReminderEntity.GetSk(tenantId, b.Id)))
+            .ToList();
+        if (beautyReminders.Count > 0)
+            await repository.BatchDeleteKeysAsync(beautyReminders, ct);
+
         foreach (var pk in DeletionPlan.TenantPartitionKeys(tenantId))
         {
             var keys = await repository.GetKeysAsync(pk, ct);

@@ -30,6 +30,8 @@ public class NotificationPrefEntity : IVersionedEntity
     /// the opt-out — a row written before the field, or no row at all, reads as on.
     /// </summary>
     [JsonPropertyName("feedLikesDigestOff")] public bool FeedLikesDigestOff { get; set; }
+    /// <summary>Güzellik 2. faz: the beauty reminder push is ON by default too, so the stored flag is the opt-out.</summary>
+    [JsonPropertyName("beautyRefillOff")] public bool BeautyRefillOff { get; set; }
     [JsonPropertyName("timeZone")] public string TimeZone { get; set; } = "Europe/Istanbul";
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
     [JsonPropertyName("version")] public long Version { get; set; }

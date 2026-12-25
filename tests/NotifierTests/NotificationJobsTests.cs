@@ -279,6 +279,61 @@ public class NotificationJobsTests
         Assert.Equal(PushTokenType.Fcm, _push.Sent.Single(m => m.Token == "token-t1").TokenType);
     }
 
+    [Fact]
+    public async Task BeautyRefill_OnTheDueDay_InboxAndPush_WithTheCatalogsSameProduct_OffSwitch_StaleRowsSkipped()
+    {
+        var run = Now.AddHours(12);                                                    // the evening digest
+        var today = BeautyLifetime.Format(DateOnly.FromDateTime(run));
+        var expires = BeautyLifetime.Format(DateOnly.FromDateTime(run).AddDays(14));
+        var opened = BeautyLifetime.Format(DateOnly.FromDateTime(run).AddDays(14).AddMonths(-12));
+        await AddTenantAsync("bag");
+        await AddTenantAsync("bag-off");
+        await AddTenantAsync("bag-teen");
+        await AddTenantAsync("bag-gone");
+        await _host.Repository.SaveAsync(new NotificationPrefEntity { TenantId = "bag-off", UserId = "u-bag-off", BeautyRefillOff = true, Version = 1 });
+        var teen = (await _host.Repository.GetAsync<TenantEntity>(TenantEntity.GetPk(), TenantEntity.GetSk("bag-teen")))!;
+        teen.AgeBand = AgeBand.Teen;
+        await _host.Repository.SaveAsync(teen);
+        await _host.Repository.SaveAsync(new BrandEntity { Id = "mac", Name = "MAC" });
+        await _host.Repository.SaveAsync(new CatalogProductEntity
+        {
+            Id = "mac-lipstick", BrandId = "mac", Name = new() { ["tr"] = "Matte Lipstick" }, Category = ProductCategory.Makeup, Segment = CatalogSegment.Unisex, CreatedAt = Now,
+        });
+        _host.Get<ICatalogService>().InvalidateCache();
+        async Task Product(string tenant, string id, string remindOn, string? openedOn = null)
+        {
+            await _host.Repository.SaveAsync(new BeautyItemEntity
+            {
+                Id = id, TenantId = tenant, Saved = true, Brand = "MAC", Name = "Matte Lipstick", Type = BeautyType.Makeup, Subtype = "lipstick",
+                OpenedOn = openedOn ?? opened, RemindOn = remindOn, CreatedAt = Now, Version = 2,
+            });
+            await _host.Repository.SaveAsync(new BeautyReminderEntity { Day = remindOn, TenantId = tenant, ItemId = id, ExpiresOn = expires });
+        }
+        await Product("bag", "b1", today);
+        await Product("bag-off", "b2", today);
+        await Product("bag-teen", "b3", today);
+        await _host.Repository.SaveAsync(new BeautyReminderEntity { Day = today, TenantId = "bag-gone", ItemId = "removed", ExpiresOn = expires });   // product deleted since
+        await Product("bag", "b4", today, openedOn: BeautyLifetime.Format(DateOnly.FromDateTime(run)));                                              // re-dated since: another row
+
+        var first = await _jobs.RunAsync(NotificationJob.FriendRatings, run, default);
+        var again = await _jobs.RunAsync(NotificationJob.FriendRatings, run.AddDays(1), default);
+
+        Assert.Equal((3, 2), (first.Candidates, first.Sent));
+        Assert.Equal((0, 0), (again.Candidates, again.Sent));                                  // handled rows are gone
+        var tr = _push.Sent.Single(m => m.Token == "token-bag");
+        Assert.Equal(("Bir güzellik ürünün bitmek üzere", "beauty_refill", "b1", "mac-lipstick"), (tr.Title, tr.Data["type"], tr.Data["itemId"], tr.Data["productId"]));
+        Assert.DoesNotContain("MAC", tr.Body);                                                  // never names the product
+        Assert.False(_push.Sent.Single(m => m.Token == "token-bag-teen").Data.ContainsKey("productId"));   // no commerce for a teen
+        Assert.DoesNotContain(_push.Sent, m => m.Token == "token-bag-off");
+        var off = Assert.Single(await InboxAsync("bag-off"));                                    // switched off: inbox only
+        Assert.Equal((NotificationType.BeautyRefill, expires), (off.Type, off.Data["expiresOn"]));
+        Assert.Single(await InboxAsync("bag"));
+        Assert.Empty(await InboxAsync("bag-gone"));
+        Assert.Empty(await _host.Repository.GetKeysAsync(BeautyReminderEntity.GetPk(today)));
+        Assert.Equal("beauty_refill", NotificationTexts.Code(NotificationType.BeautyRefill));
+        Assert.Equal("A beauty product is running out", NotificationTexts.For(NotificationType.BeautyRefill, "en", "tr").Title);
+    }
+
     private async Task<List<NotificationInboxEntity>> InboxAsync(string tenantId) =>
         await _host.Repository.GetAllAsync<NotificationInboxEntity>(NotificationInboxEntity.GetPk(tenantId));
 

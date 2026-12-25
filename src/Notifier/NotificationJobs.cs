@@ -24,6 +24,9 @@ public interface INotificationJobs
 /// • WeeklyEdit (weekly): subscribers, once per published edit of the current week.
 /// • FriendRatings (daily): subscribers whose looks were rated today, one digest per day; with it the Akış likes digest
 ///   (feed_likes_digest: the looks a user shared were liked in the last 24 hours, one push, on by default).
+/// • BeautyRefill (with the daily digest): Güzellik çantası products the user opened whose time is nearly up (BeautyLifetime),
+///   from the global day index (BeautyReminderEntity) — always in the inbox, pushed unless switched off; the catalog's
+///   same product rides along as productId ("Mağazada yenile"), never for a teen.
 /// • Lifecycle: subscription expiry belongs to the entitlement slice — nothing to send here yet.
 /// • Outbox (with every Reminder run, i.e. every 15 min): event pushes queued by the Api — follow requests (decision 8) and
 ///   watch-list price drops (decision 9) — sent when the type is switched on and the reason still exists; then the
@@ -42,6 +45,7 @@ public sealed class NotificationJobs(
     IWatchListAutoAdd watchListAutoAdd,
     INotificationInbox inbox,
     IConsentService consents,
+    ICatalogService catalog,
     ILogger<NotificationJobs> logger) : INotificationJobs
 {
     private const int PageSize = 100;
@@ -52,7 +56,8 @@ public sealed class NotificationJobs(
         {
             NotificationJob.Reminder => await RunReminderAsync(scheduledAtUtc, ct),
             NotificationJob.WeeklyEdit => await RunWeeklyEditAsync(scheduledAtUtc, ct),
-            NotificationJob.FriendRatings => Sum(await RunFriendRatingsAsync(scheduledAtUtc, ct), await RunFeedLikesDigestAsync(scheduledAtUtc, ct)),
+            NotificationJob.FriendRatings => Sum(Sum(await RunFriendRatingsAsync(scheduledAtUtc, ct), await RunFeedLikesDigestAsync(scheduledAtUtc, ct)),
+                await RunBeautyRemindersAsync(scheduledAtUtc, ct)),
             _ => (0, 0),
         };
 
@@ -175,6 +180,48 @@ public sealed class NotificationJobs(
             candidates++;
             if (await SendOnceAsync(owner.Key, NotificationType.FeedLikesDigest, day, new() { ["day"] = day, ["count"] = count }, now, ct))
                 sent++;
+        }
+        return (candidates, sent);
+    }
+
+    /// <summary>How many past days a run also reads, should a daily run have been missed.</summary>
+    private const int BeautyCatchUpDays = 6;
+
+    /// <summary>
+    /// Güzellik 2. faz (request §4.4, canvas 28d+): one reminder per opened product, LeadDays before its time is up. A row
+    /// is handled once and removed; a product removed, unsaved or re-dated since then is skipped (its new row, if any, is
+    /// elsewhere). The push never names the product (ids only travel); the app builds the inbox line from the bag.
+    /// </summary>
+    private async Task<(int, int)> RunBeautyRemindersAsync(DateTime now, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(now);
+        int candidates = 0, sent = 0;
+        IReadOnlyList<CatalogProductEntity>? products = null;
+        IReadOnlyDictionary<string, string>? brandNames = null;
+        for (var day = today.AddDays(-BeautyCatchUpDays); day <= today; day = day.AddDays(1))
+        {
+            foreach (var row in await repository.GetAllAsync<BeautyReminderEntity>(BeautyReminderEntity.GetPk(BeautyLifetime.Format(day)), ct))
+            {
+                var item = await repository.GetAsync<BeautyItemEntity>(BeautyItemEntity.GetPk(row.TenantId), BeautyItemEntity.GetSk(row.ItemId), ct);
+                if (item is { Saved: true } && item.RemindOn == row.Day && BeautyLifetime.ExpiresOnOf(item) == row.ExpiresOn)
+                {
+                    candidates++;
+                    var key = $"{row.ItemId}#{row.ExpiresOn}";
+                    var data = new Dictionary<string, string> { ["itemId"] = row.ItemId, ["expiresOn"] = row.ExpiresOn };
+                    if (!await repository.IsTeenTenantAsync(row.TenantId, ct))
+                    {
+                        products ??= await catalog.GetProductsAsync(ct);
+                        brandNames ??= await catalog.GetBrandNamesAsync(ct);
+                        if (BeautyTips.Refill(item, products, brandNames, await repository.UserSegmentAsync(row.TenantId, ct)) is { } refill)
+                            data["productId"] = refill.Id;
+                    }
+                    await inbox.AddAsync(row.TenantId, NotificationType.BeautyRefill, key, data, now, ct);
+                    var prefs = await repository.GetAllAsync<NotificationPrefEntity>(NotificationPrefEntity.GetPk(row.TenantId), ct);
+                    if (!prefs.Any(p => p.BeautyRefillOff) && await SendOnceAsync(row.TenantId, NotificationType.BeautyRefill, key, new Dictionary<string, string>(data), now, ct))
+                        sent++;
+                }
+                await repository.DeleteAsync(row.Pk, row.Sk, ct);
+            }
         }
         return (candidates, sent);
     }
@@ -354,6 +401,12 @@ public static class NotificationTexts
         {
             ["tr"] = ("Hesabın artık yetişkin hesabı", "18 yaşına girdin: genç modu kısıtlamaları kalktı, veli bağlantısı sona erdi."),
             ["en"] = ("Your account is now an adult account", "You turned 18: the teen mode limits are lifted and the parental link has ended."),
+        },
+        // Güzellik 2. faz: a product the user opened is nearly out of time. Never names it (the app does, from the bag).
+        [NotificationType.BeautyRefill] = new()
+        {
+            ["tr"] = ("Bir güzellik ürünün bitmek üzere", "Açtığın bir ürünün kullanım süresi doluyor. Çantana bak."),
+            ["en"] = ("A beauty product is running out", "Something you opened is nearly at the end of its time. Take a look at your bag."),
         },
         // Akış F2: the daily likes digest ({count} = distinct people, filled by the Notifier).
         [NotificationType.FeedLikesDigest] = new()

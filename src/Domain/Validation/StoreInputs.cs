@@ -45,7 +45,9 @@ public record ProductInput(
     bool? SizesOnBrandSite = null,
     // Beauty only (CatalogRules.IsBeauty): content ("50 ml") and the brand's shade name. Ignored for clothing.
     string? Volume = null,
-    string? Shade = null);
+    string? Shade = null,
+    // Makeup / fragrance only: a BeautyCatalog sub-type ("lipstick", "nail-polish", "edt" …). Ignored otherwise.
+    string? BeautySubtype = null);
 
 public record EditLookVariantInput(PriceBand PriceBand, IReadOnlyList<string>? ProductIds);
 
@@ -148,6 +150,8 @@ public class ProductInputValidator : AbstractValidator<ProductInput>
         RuleFor(x => x.Segment).Must(s => s is null || System.Enum.IsDefined(s.Value)).WithErrorCode("segment_invalid");
         RuleFor(x => x.Volume).MaximumLength(20).WithErrorCode("volume_invalid");
         RuleFor(x => x.Shade).MaximumLength(60).WithErrorCode("shade_invalid");
+        RuleFor(x => x).Must(x => string.IsNullOrWhiteSpace(x.BeautySubtype) || !BeautyCatalog.TakesSubtype(BeautyCatalog.TypeOf(x.Category)) || BeautyCatalog.IsSubtype(BeautyCatalog.TypeOf(x.Category), x.BeautySubtype.Trim()))
+            .WithErrorCode("beauty_subtype_invalid");
     }
 }
 

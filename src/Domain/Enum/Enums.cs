@@ -106,7 +106,9 @@ public enum PushTokenType { Fcm, Apns }
 public enum NotificationType { MorningOutfit, WeeklyEdit, FriendRatings, PriceDrop, FollowRequest, DataExportReady, ContentRemoved, OutfitImportReady,
     ParentalConsentApproved, ParentalConsentWithdrawn, TeenBecameAdult,
     // Akış F2: the daily digest of likes on the looks I shared (appended last).
-    FeedLikesDigest }
+    FeedLikesDigest,
+    // Güzellik 2. faz: a product the user opened is about to run out (appended last).
+    BeautyRefill }
 
 public enum AuthProvider { Email, Apple, Google }
 

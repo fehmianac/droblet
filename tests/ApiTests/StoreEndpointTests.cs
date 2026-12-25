@@ -127,7 +127,7 @@ public class AdminAndCatalogEndpointTests(StoreSocialApiFactory factory) : IClas
         {
             brandId = brand, name = StoreSocialApiFactory.Text("Mat Ruj", "Matte Lipstick"), category, colors = new[] { "burgundy" },
             priceMinor = 89_990, priceBand = "luxuryTouch", images = new[] { "https://img.example/ruj.jpg" }, affiliateUrl = "https://shop.example/r",
-            volume, shade = "Ruby Woo",
+            volume, shade = "Ruby Woo", beautySubtype = "lipstick",
         };
         var lipstick = $"beauty-{Guid.NewGuid():N}"[..20];
         (await admin.PutJsonAsync($"v1/admin/product/{lipstick}", Lipstick("makeup", " 3 g "))).EnsureSuccessStatusCode();
@@ -150,6 +150,13 @@ public class AdminAndCatalogEndpointTests(StoreSocialApiFactory factory) : IClas
         Assert.Equal([lipstick], await Ids("&category=makeup"));                               // the beauty section asks for it
         Assert.Equal(("3 g", "Ruby Woo"), (detail.GetProperty("volume").GetString(), detail.GetProperty("shade").GetString()));
         Assert.Equal("3 g", admins.GetProperty("volume").GetString());
+        Assert.Equal("lipstick", admins.GetProperty("beautySubtype").GetString());              // Güzellik 2. faz: drives "Bu kombinle şunu dene"
+        var wrongSubtype = await admin.PutJsonAsync($"v1/admin/product/{lipstick}-s", new
+        {
+            brandId = brand, name = StoreSocialApiFactory.Text("Parfüm"), category = "fragrance", priceMinor = 1_000, priceBand = "highStreet",
+            images = new[] { "https://img.example/p.jpg" }, beautySubtype = "lipstick",
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, wrongSubtype.StatusCode);
         Assert.Equal(JsonValueKind.Null, shirtDetail.GetProperty("volume").ValueKind);
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
         Assert.True(bulk.IsSuccessStatusCode, await bulk.Content.ReadAsStringAsync());
