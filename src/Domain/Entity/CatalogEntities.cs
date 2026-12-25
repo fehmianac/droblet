@@ -73,6 +73,11 @@ public class CatalogProductEntity : IEntity
     [JsonPropertyName("volume")] public string? Volume { get; set; }
     /// <summary>Makeup: the brand's shade name ("Ruby Woo"); the filter colour is the nearest palette colour in Colors.</summary>
     [JsonPropertyName("shade")] public string? Shade { get; set; }
+    /// <summary>
+    /// Makeup / fragrance: the BeautyCatalog sub-type ("lipstick", "nail-polish", "edt", "edp" …), set in the panel or the
+    /// CSV. Null = read from the name by BeautyTips ("Ruj", "Oje", "Eau de Toilette"). Drives "Bu kombinle şunu dene".
+    /// </summary>
+    [JsonPropertyName("beautySubtype")] public string? BeautySubtype { get; set; }
     [JsonPropertyName("createdAt")] public DateTime CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
 

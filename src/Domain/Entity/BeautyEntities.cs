@@ -40,6 +40,13 @@ public class BeautyItemEntity : IEntity
     [JsonPropertyName("language")] public string? Language { get; set; }
     [JsonPropertyName("failure")] public JobFailure? Failure { get; set; }
 
+    // Güzellik 2. faz (request §4.4, canvas 12g+ / 11g+): when the user opened the product (yyyy-MM-dd) and how long it
+    // lasts once open (months; null = BeautyLifetime's default for the type). RemindOn is the day the reminder is due,
+    // the key of its BeautyReminderEntity row (null = no reminder).
+    [JsonPropertyName("openedOn")] public string? OpenedOn { get; set; }
+    [JsonPropertyName("lifetimeMonths")] public int? LifetimeMonths { get; set; }
+    [JsonPropertyName("remindOn")] public string? RemindOn { get; set; }
+
     [JsonPropertyName("version")] public int Version { get; set; }
     [JsonPropertyName("createdAt")] public DateTime CreatedAt { get; set; }
     [JsonPropertyName("updatedAt")] public DateTime UpdatedAt { get; set; }
@@ -49,4 +56,30 @@ public class BeautyItemEntity : IEntity
 
     public static string GetPk(string tenantId) => $"tenant#{tenantId}#beauty";
     public static string GetSk(string id) => id;
+}
+
+/// <summary>
+/// Global index of the beauty reminders that fall due on one day (Güzellik 2. faz, request §4.4): the Notifier's daily run
+/// reads today's partition (and the days before it, should a run have been missed) instead of scanning every tenant.
+/// Written and moved by BeautyService with the product's <see cref="BeautyItemEntity.RemindOn"/>; removed with the product,
+/// by account deletion (found through the products) and, at the latest, by TTL. Ids only: no product name.
+/// </summary>
+public class BeautyReminderEntity : IEntity
+{
+    public const int RetentionDays = 30;
+
+    [JsonPropertyName("pk")] public string Pk => GetPk(Day);
+    [JsonPropertyName("sk")] public string Sk => GetSk(TenantId, ItemId);
+
+    /// <summary>yyyy-MM-dd: the day the reminder is due.</summary>
+    [JsonPropertyName("day")] public string Day { get; set; } = null!;
+    [JsonPropertyName("tenantId")] public string TenantId { get; set; } = null!;
+    [JsonPropertyName("itemId")] public string ItemId { get; set; } = null!;
+    /// <summary>yyyy-MM-dd: the day the product's time is up (part of the send key: a new opening is a new reminder).</summary>
+    [JsonPropertyName("expiresOn")] public string ExpiresOn { get; set; } = null!;
+    [JsonPropertyName("ttl")] public long Ttl => DateOnly.ParseExact(Day, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+        .ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddDays(RetentionDays).ToUnixTimeSeconds();
+
+    public static string GetPk(string day) => $"beautyremind#{day}";
+    public static string GetSk(string tenantId, string itemId) => $"{tenantId}#{itemId}";
 }

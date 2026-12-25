@@ -1,4 +1,5 @@
 using Domain.Constant;
+using Domain.Domain;
 using Domain.Entity;
 using Domain.Entity.Base;
 using Domain.Enum;
@@ -26,6 +27,7 @@ public sealed class BeautyService(
     IItemRecognitionQuotaService itemRecognition,
     IAiUsageGuard aiLimits,
     IOptionsMonitor<PhotoOptions> photoOptions,
+    ICatalogService catalog,
     TimeProvider timeProvider,
     ILogger<BeautyService> logger) : IBeautyService
 {
@@ -40,8 +42,17 @@ public sealed class BeautyService(
         return result;
     }
 
-    public async Task<BeautyItemDto?> GetAsync(string tenantId, string id, CancellationToken ct) =>
-        await GetEntityAsync(tenantId, id, ct) is { } row ? await ToDtoAsync(row, ct) : null;
+    public async Task<BeautyItemDto?> GetAsync(string tenantId, string id, CancellationToken ct)
+    {
+        if (await GetEntityAsync(tenantId, id, ct) is not { } row)
+            return null;
+        var dto = await ToDtoAsync(row, ct);
+        // "Yenile" (canvas 11g+): the same product in the catalog — not for a teen (no commerce).
+        if (!row.Saved || await repository.IsTeenTenantAsync(tenantId, ct))
+            return dto;
+        var refill = BeautyTips.Refill(row, await catalog.GetProductsAsync(ct), await catalog.GetBrandNamesAsync(ct), await repository.UserSegmentAsync(tenantId, ct));
+        return refill is null ? dto : dto with { Refill = await catalog.ToDtoAsync(refill, ct) };
+    }
 
     public async Task<ServiceResult<BeautyItemDto>> StartAsync(string tenantId, StartBeautyCommand command, string? requestLanguage, CancellationToken ct)
     {
@@ -120,22 +131,39 @@ public sealed class BeautyService(
         var now = Now;
         var created = item is null;
         item ??= new BeautyItemEntity { Id = id, TenantId = tenantId, Status = BeautyItemStatus.Ready, CreatedAt = now };
-        var makeup = command.Type == BeautyType.Makeup;
+        var today = DateOnly.FromDateTime(now);
+        var previousExpires = ExpiresOn(item);
+        var previousRemind = item.RemindOn;
         item.Brand = Clean(command.Brand);
         item.Name = Clean(command.Name);
         item.Type = command.Type;
-        item.Subtype = makeup ? command.Subtype : null;
+        item.Subtype = BeautyCatalog.TakesSubtype(command.Type) && BeautyCatalog.IsSubtype(command.Type, command.Subtype) ? command.Subtype : null;
         item.ShadeName = BeautyCatalog.TakesShade(command.Type) ? Clean(command.ShadeName) : null;
         item.ShadeHex = BeautyCatalog.TakesShade(command.Type) ? Clean(command.ShadeHex)?.ToUpperInvariant() : null;
         item.Amount = Clean(command.Amount);
+        // Güzellik 2. faz: omitted = kept; "" / 0 clear.
+        if (command.OpenedOn is { } opened)
+            item.OpenedOn = BeautyLifetime.Parse(opened.Trim()) is { } day ? BeautyLifetime.Format(day) : null;
+        if (command.LifetimeMonths is { } months)
+            item.LifetimeMonths = months == 0 ? null : months;
+        // A reminder already handled (its day is past) stays as it is while the product's time is the same.
+        var handled = BeautyLifetime.Parse(previousRemind) is { } was && was < today && previousExpires is not null && previousExpires == ExpiresOn(item);
+        item.RemindOn = handled ? previousRemind : RemindOn(item, today);
         item.FlaggedFields = [];
         item.Saved = true;
         item.UpdatedAt = now;
         var previous = item.Version;
         item.Version = previous + 1;
 
-        var write = created ? TransactWriteOperation.Create(item) : TransactWriteOperation.PutExisting(item);
-        if (!(await repository.TransactWriteAsync([write], ct)).Applied)
+        var writes = new List<TransactWriteOperation> { created ? TransactWriteOperation.Create(item) : TransactWriteOperation.PutExisting(item) };
+        if (!handled)
+        {
+            if (previousRemind is not null && previousRemind != item.RemindOn)
+                writes.Add(TransactWriteOperation.Delete(BeautyReminderEntity.GetPk(previousRemind), BeautyReminderEntity.GetSk(tenantId, id)));
+            if (item.RemindOn is not null)
+                writes.Add(TransactWriteOperation.Put(Reminder(item)));
+        }
+        if (!(await repository.TransactWriteAsync(writes, ct)).Applied)
         {
             var current = await GetEntityAsync(tenantId, id, ct);
             return current is null ? ServiceResult.NotFound<BeautyItemDto>(ErrorCodes.BeautyNotFound) : ServiceResult.Conflict(await ToDtoAsync(current, ct), ErrorCodes.VersionConflict);
@@ -149,10 +177,84 @@ public sealed class BeautyService(
         if (item is null)
             return false;
         await repository.DeleteAsync(item.Pk, item.Sk, ct);
+        if (item.RemindOn is { } day)
+            await repository.DeleteAsync(BeautyReminderEntity.GetPk(day), BeautyReminderEntity.GetSk(tenantId, id), ct);
         if (item.ImageKey is { } key && StorageKeys.BelongsToTenant(key, tenantId))
             await storage.DeleteAsync(key, ct);
         return true;
     }
+
+    public async Task<BeautyTipsDto?> GetTipsAsync(string tenantId, string lookId, string? requestLanguage, CancellationToken ct)
+    {
+        var look = await repository.GetAsync<LookEntity>(LookEntity.GetPk(tenantId), LookEntity.GetSk(lookId), ct);
+        if (look is null)
+            return null;
+        var tenant = await repository.GetAsync<TenantEntity>(TenantEntity.GetPk(), TenantEntity.GetSk(tenantId), ct);
+        var language = Localized.Language(tenant?.Language, requestLanguage);
+        string? NameOf(string? colorId) => colorId is null ? null : ColorCatalog.Find(colorId)?.ToDto(language).Name;
+        var season = SeasonRules.For(DateOnly.FromDateTime(Now));
+        var products = await catalog.GetProductsAsync(ct);
+        var byId = products.ToDictionary(p => p.Id, StringComparer.Ordinal);
+
+        // The look's colours: its own pieces (an "other" colour by its #hex) and the catalog pieces it holds.
+        var colors = new List<string>();
+        foreach (var slot in look.Slots)
+        {
+            if (slot.ItemId is { } itemId && await repository.GetAsync<ItemEntity>(ItemEntity.GetPk(tenantId), ItemEntity.GetSk(itemId), ct) is { } piece)
+                colors.AddRange(piece.ColorIds.Select(c => c == ColorCatalog.OtherId ? BeautyTips.ColorOfHex(piece.ColorHex) ?? c : c));
+            else if (slot.ProductId is { } productId && byId.TryGetValue(productId, out var product))
+                colors.AddRange(product.Colors);
+        }
+
+        // The bag first; the catalog (live beauty products of the user's segment) only for adults — teens see no commerce.
+        var bag = (await repository.GetAllAsync<BeautyItemEntity>(BeautyItemEntity.GetPk(tenantId), ct)).Where(r => r.Saved).ToList();
+        var candidates = bag
+            .Select(r => BeautyTips.KindOf(r.Type, r.Subtype) is { } kind
+                ? new BeautyCandidate(r.Id, BeautyTipSource.Bag, kind, BeautyTips.ColorOfHex(r.ShadeHex),
+                    kind == BeautyTipKind.Perfume ? BeautyTips.WeightOf(r.Subtype, [r.Name, r.Brand]) : null, r.CreatedAt)
+                : null)
+            .OfType<BeautyCandidate>()
+            .ToList();
+        if (!await repository.IsTeenTenantAsync(tenantId, ct))
+        {
+            var segment = await repository.UserSegmentAsync(tenantId, ct);
+            candidates.AddRange(products
+                .Where(p => !p.Retired && CatalogRules.IsBeauty(p.Category) && SegmentPolicy.Shows(p, segment))
+                .Select(p => BeautyTips.KindOf(p) is { } kind
+                    ? new BeautyCandidate(p.Id, BeautyTipSource.Catalog, kind, BeautyTips.ColorOf(p),
+                        kind == BeautyTipKind.Perfume ? BeautyTips.WeightOf(BeautyTips.SubtypeOf(p), p.Name.Values) : null, p.CreatedAt)
+                    : null)
+                .OfType<BeautyCandidate>());
+        }
+
+        var tips = new List<BeautyTipDto>();
+        foreach (var pick in BeautyTips.Pick(colors, look.Occasion, season, candidates))
+        {
+            var c = pick.Candidate;
+            if (c.Source == BeautyTipSource.Bag)
+                tips.Add(new BeautyTipDto(pick.Kind, c.Source, pick.Reason, pick.LookColorId, c.ColorId, await ToDtoAsync(bag.First(r => r.Id == c.Id), ct), null, NameOf(pick.LookColorId)));
+            else
+                tips.Add(new BeautyTipDto(pick.Kind, c.Source, pick.Reason, pick.LookColorId, c.ColorId, null, await catalog.ToDtoAsync(byId[c.Id], ct), NameOf(pick.LookColorId)));
+        }
+        return new BeautyTipsDto(look.Id, look.Occasion, season, tips);
+    }
+
+    /// <summary>The day the product's reminder is due (BeautyLifetime), null without an opening day or once it ran out.</summary>
+    internal static string? RemindOn(BeautyItemEntity item, DateOnly today) =>
+        BeautyLifetime.Parse(item.OpenedOn) is { } opened
+        && BeautyLifetime.RemindOn(opened, BeautyLifetime.MonthsOf(item.LifetimeMonths, item.Type, item.Subtype), today) is { } due
+            ? BeautyLifetime.Format(due)
+            : null;
+
+    private static string? ExpiresOn(BeautyItemEntity item) => BeautyLifetime.ExpiresOnOf(item);
+
+    private static BeautyReminderEntity Reminder(BeautyItemEntity item) => new()
+    {
+        Day = item.RemindOn!,
+        TenantId = item.TenantId,
+        ItemId = item.Id,
+        ExpiresOn = ExpiresOn(item)!,
+    };
 
     private Task<BeautyItemEntity?> GetEntityAsync(string tenantId, string id, CancellationToken ct) =>
         repository.GetAsync<BeautyItemEntity>(BeautyItemEntity.GetPk(tenantId), BeautyItemEntity.GetSk(id), ct);
@@ -162,8 +264,10 @@ public sealed class BeautyService(
         var url = row.ImageKey is { } key && StorageKeys.BelongsToTenant(key, row.TenantId)
             ? await storage.CreateReadUrlAsync(key, TimeSpan.FromSeconds(photoOptions.CurrentValue.ReadUrlTtlSeconds), ct)
             : null;
+        var expires = ExpiresOn(row);
         return new BeautyItemDto(row.Id, row.Status, row.Saved, row.Brand, row.Name, row.Type, row.Subtype, row.ShadeName, row.ShadeHex, row.Amount,
-            url, row.FlaggedFields, row.Failure, row.JobId, row.Version, row.CreatedAt, row.UpdatedAt);
+            url, row.FlaggedFields, row.Failure, row.JobId, row.Version, row.CreatedAt, row.UpdatedAt,
+            row.OpenedOn, row.LifetimeMonths, BeautyLifetime.DefaultMonths(row.Type, row.Subtype), expires, row.RemindOn);
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

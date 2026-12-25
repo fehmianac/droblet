@@ -110,6 +110,8 @@ export type NotificationPrefsWire = {
   followRequests?: boolean;
   /** Akış F2 daily like digest. On by default; older servers omit it. */
   feedLikesDigest?: boolean;
+  /** Güzellik 2. faz refill reminder. On by default; older servers omit it. */
+  beautyRefill?: boolean;
   timeZone: string;
   version: number;
   updatedAt: string | null;
@@ -127,6 +129,7 @@ export function toNotificationSettings(wire: NotificationPrefsWire): Notificatio
     priceDrop: wire.priceDrop ?? false,
     followRequests: wire.followRequests ?? false,
     feedLikesDigest: wire.feedLikesDigest ?? true,
+    beautyRefill: wire.beautyRefill ?? true,
     baseVersion: wire.version,
   };
 }
@@ -140,6 +143,7 @@ export function fromNotificationSettings(settings: NotificationSettings, timeZon
     priceDrop: settings.priceDrop,
     followRequests: settings.followRequests,
     feedLikesDigest: settings.feedLikesDigest,
+    beautyRefill: settings.beautyRefill,
     timeZone,
     baseVersion: settings.baseVersion,
   };

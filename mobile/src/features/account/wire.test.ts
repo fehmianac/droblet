@@ -78,6 +78,7 @@ describe('account wire mappers', () => {
       priceDrop: false,
       followRequests: false,
       feedLikesDigest: true,
+      beautyRefill: true,
       baseVersion: 2,
     });
     expect(fromNotificationSettings({ ...settings, priceDrop: true }, 'Europe/Istanbul')).toEqual({
@@ -88,6 +89,7 @@ describe('account wire mappers', () => {
       priceDrop: true,
       followRequests: false,
       feedLikesDigest: true,
+      beautyRefill: true,
       timeZone: 'Europe/Istanbul',
       baseVersion: 2,
     });
@@ -100,11 +102,12 @@ describe('account wire mappers', () => {
         priceDrop: true,
         followRequests: true,
         feedLikesDigest: false,
+        beautyRefill: false,
         timeZone: 'Europe/Istanbul',
         version: 3,
         updatedAt: null,
       }),
-    ).toMatchObject({ priceDrop: true, followRequests: true, feedLikesDigest: false, baseVersion: 3 });
+    ).toMatchObject({ priceDrop: true, followRequests: true, feedLikesDigest: false, beautyRefill: false, baseVersion: 3 });
     expect(toQuarterHour('07:37')).toBe('07:30');
     expect(toQuarterHour('23:55')).toBe('00:00');
   });

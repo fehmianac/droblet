@@ -32,6 +32,10 @@ public class SaveBeautyCommandValidator : AbstractValidator<SaveBeautyCommand>
         RuleFor(x => x.ShadeHex).Must(h => string.IsNullOrWhiteSpace(h) || BeautyCatalog.IsHex(h.Trim())).WithErrorCode("shade_hex_invalid");
         RuleFor(x => x.Amount).MaximumLength(BeautyCatalog.MaxAmount).WithErrorCode("amount_too_long");
         RuleFor(x => x.BaseVersion).GreaterThan(0).When(x => x.BaseVersion is not null).WithErrorCode("base_version_invalid");
+        // Güzellik 2. faz: "" clears the opening day; 0 goes back to the type's default.
+        RuleFor(x => x.OpenedOn).Must(v => string.IsNullOrWhiteSpace(v) || BeautyLifetime.IsValidOpenedOn(v.Trim(), DateOnly.FromDateTime(DateTime.UtcNow)))
+            .WithErrorCode("opened_on_invalid");
+        RuleFor(x => x.LifetimeMonths).Must(m => m is null or 0 or (>= BeautyLifetime.MinMonths and <= BeautyLifetime.MaxMonths)).WithErrorCode("lifetime_months_invalid");
     }
 }
 
@@ -108,7 +112,7 @@ public class Put : IEndpoint
             .Problems(StatusCodes.Status409Conflict, StatusCodes.Status422UnprocessableEntity)
             .Validated()
             .Tenant("Tenant Beauty", "Save a beauty product",
-                "Saves the form (a draft from POST, or a new id for a product without a photo) and puts it in the bag. type required; brand or name required; subtype, shadeName and shadeHex are makeup's only (dropped otherwise). baseVersion optional (409 version_conflict with the current product). 422 beauty_limit_reached above 500 products.");
+                "Saves the form (a draft from POST, or a new id for a product without a photo) and puts it in the bag. type required; brand or name required; subtype is makeup's or fragrance's, shadeName and shadeHex makeup's only (dropped otherwise). openedOn (yyyy-MM-dd, \"\" clears) and lifetimeMonths (1–60, 0 = the type's default) schedule the reminder; omitted = kept. baseVersion optional (409 version_conflict with the current product). 422 beauty_limit_reached above 500 products.");
 }
 
 public class Delete : IEndpoint
@@ -121,4 +125,18 @@ public class Delete : IEndpoint
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound)
             .Tenant("Tenant Beauty", "Remove a beauty product", "Deletes the product (or draft) and its photo.");
+}
+
+public class GetTips : IEndpoint
+{
+    private static async Task<IResult> Handler([FromRoute] string id, HttpContext httpContext, [FromServices] IApiContext apiContext, [FromServices] IBeautyService beauty, CancellationToken ct) =>
+        id.Length is 0 or > 64 ? Results.NotFound()
+        : await beauty.GetTipsAsync(apiContext.TenantId, id, httpContext.RequestLanguage(), ct) is { } tips ? Results.Ok(tips) : Results.NotFound();
+
+    public RouteHandlerBuilder MapEndpoint(IEndpointRouteBuilder endpoints) =>
+        endpoints.MapGet("v1/tenant/look/{id}/beauty-tips", Handler)
+            .Produces<BeautyTipsDto>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status404NotFound)
+            .Tenant("Tenant Beauty", "Beauty tips for a look",
+                "\"Bu kombinle şunu dene\" (rule based, no AI): at most one lipstick, one nail polish and one perfume that fit the look — shades by colour harmony with the pieces' palette colours, the perfume by the occasion and the season. The user's beauty bag first, else live catalog beauty products of the user's segment (never for a teen). Empty tips = nothing fits.");
 }

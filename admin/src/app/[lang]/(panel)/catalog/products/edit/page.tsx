@@ -22,6 +22,7 @@ import {
   type PriceBand,
   type ProductCategory,
   type ProductWriteResult,
+  BEAUTY_SUBTYPES,
 } from '@/lib/types';
 
 interface Form {
@@ -41,6 +42,7 @@ interface Form {
   segment: CatalogSegment;
   volume: string;
   shade: string;
+  beautySubtype: string;
 }
 
 const blank: Form = {
@@ -60,6 +62,7 @@ const blank: Form = {
   segment: 'women',
   volume: '',
   shade: '',
+  beautySubtype: '',
 };
 
 function toForm(p: AdminProduct): Form {
@@ -80,6 +83,7 @@ function toForm(p: AdminProduct): Form {
     segment: p.segment ?? 'women',
     volume: p.volume ?? '',
     shade: p.shade ?? '',
+    beautySubtype: p.beautySubtype ?? '',
   };
 }
 
@@ -126,6 +130,7 @@ function ProductForm() {
         segment: form.segment,
         volume: isBeauty(form.category) ? form.volume.trim() || null : null,
         shade: isBeauty(form.category) ? form.shade.trim() || null : null,
+        beautySubtype: BEAUTY_SUBTYPES[form.category]?.includes(form.beautySubtype) ? form.beautySubtype : null,
       });
       if (result.priceDropped) toast.info(fmt(t.productForm.priceDropped, { count: result.watchersFlagged }));
       toast.success(result.created ? t.productForm.created : t.common.saved);
@@ -246,6 +251,18 @@ function ProductForm() {
                   <Field label={t.productForm.shade} htmlFor="p-shade" hint={t.productForm.shadeHint} error={errors.shade}>
                     <Input id="p-shade" maxLength={60} value={form.shade} onChange={(e) => set('shade', e.target.value)} />
                   </Field>
+                  {BEAUTY_SUBTYPES[form.category] && (
+                    <Field label={t.productForm.beautySubtype} htmlFor="p-beauty-subtype" hint={t.productForm.beautySubtypeHint} error={errors.beautySubtype}>
+                      <Select id="p-beauty-subtype" value={form.beautySubtype} onChange={(e) => set('beautySubtype', e.target.value)}>
+                        <option value="">{t.productForm.beautySubtypeFromName}</option>
+                        {BEAUTY_SUBTYPES[form.category]!.map((s) => (
+                          <option key={s} value={s}>
+                            {t.enums.beautySubtype[s as keyof typeof t.enums.beautySubtype] ?? s}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  )}
                 </>
               )}
             </div>

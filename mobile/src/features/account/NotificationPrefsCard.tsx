@@ -26,7 +26,7 @@ import { ChoiceRow, RowCard } from './rows';
 /**
  * BİLDİRİMLER (29 and the Bildirimler screen) — one check box per notification type, as drawn on the
  * canvas: morning outfit (+ its local time while on), weekly edit, friend ratings, price drops on the
- * watch list and follow requests. Only the morning reminder (a service notification) starts on. The
+ * watch list, follow requests and the beauty refill reminder. Only the morning reminder (a service notification) starts on. The
  * weekly edit and price drops are MARKETING notifications (explicit consent 5): switching one on shows
  * the consent text first and records it; without it they stay off. Saved through the versioned
  * `PUT v1/tenant/user/me/notifications`; turning one on is the moment to ask for push permission.
@@ -64,7 +64,7 @@ export function NotificationPrefsCard() {
             void ensureConsents(CONSENTS_FOR.marketing, 'notifications').then((ok) => ok && apply(patch));
           };
           const localTime = data.morningTimeLocal;
-          const box = (key: 'morningReminder' | 'weeklyEdit' | 'friendRatings' | 'priceDrop' | 'followRequests' | 'feedLikesDigest', label: string, first = false) => (
+          const box = (key: 'morningReminder' | 'weeklyEdit' | 'friendRatings' | 'priceDrop' | 'followRequests' | 'feedLikesDigest' | 'beautyRefill', label: string, first = false) => (
             <ChoiceRow first={first} kind="checkbox" label={label} checked={data[key]} onPress={() => change({ [key]: !data[key] })} />
           );
           return (
@@ -103,6 +103,11 @@ export function NotificationPrefsCard() {
               {box('feedLikesDigest', t('settings.feedLikesDigest'))}
                 </>
               )}
+              {/* Güzellik 2. faz (canvas 28d+): a service reminder about her own products — a teen keeps it too. */}
+              {box('beautyRefill', t('settings.beautyRefill'))}
+              <Text variant="caption" tone="muted" className="pb-2">
+                {t('settings.beautyRefillNote')}
+              </Text>
               {pushOff ? (
                 <Text variant="caption" tone="muted" className="pb-3">
                   {t('push.denied')}

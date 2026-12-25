@@ -11,6 +11,7 @@
  *   content_removed {targetKind, targetId} → the removed look / piece; the profile → Profili düzenle (inbox only)
  *   feed_likes_digest          → the user's looks (Akış F2: the daily "Looklarını N kişi beğendi")
  *   outfit_import_ready {sessionId} → the import's review (31c); without an id the import entry (inbox only)
+ *   beauty_refill {itemId}     → the bag's product (11g+, its shelf life and "Yenile"); without an id the beauty bag
  * Unknown types or unusable ids open the home tab (Akış).
  */
 export type PushData = Record<string, unknown>;
@@ -24,6 +25,8 @@ export type PushRoute =
   | '/data-export'
   | '/edit-profile'
   | '/import'
+  | '/wardrobe/beauty'
+  | { pathname: '/beauty/[id]'; params: { id: string } }
   | { pathname: '/import/[id]'; params: { id: string } }
   | { pathname: '/item/[id]'; params: { id: string } }
   | { pathname: '/edit/[id]'; params: { id: string } }
@@ -60,6 +63,10 @@ export function routeForPush(data: PushData | null | undefined): PushRoute {
     }
     case 'feed_likes_digest':
       return '/wardrobe/looks';
+    case 'beauty_refill': {
+      const itemId = id(data, 'itemId');
+      return itemId ? { pathname: '/beauty/[id]', params: { id: itemId } } : '/wardrobe/beauty';
+    }
     case 'data_export_ready':
       return '/data-export';
     case 'outfit_import_ready': {

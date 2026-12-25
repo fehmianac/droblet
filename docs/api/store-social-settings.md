@@ -26,7 +26,7 @@ Not in this document: wardrobe items, looks, today/plan/calendar, stylist/trips,
 | Enum | Values |
 |---|---|
 | `priceBand` | `highStreet`, `luxuryTouch` |
-| `category` | `tshirt`, `shirt`, `blouse`, `knitwear`, `sweatshirt`, `jacket`, `coat`, `trousers`, `jeans`, `skirt`, `shorts`, `dress`, `shoes`, `bag`, `accessory`, `swimwear`, `skiwear`, `activewear`; beauty: `makeup`, `skincare`, `fragrance`, `haircare`, `bodycare` — listed only when `category` asks for one of them (the Güzellik section), never an outfit piece; a beauty product carries `volume` ("50 ml") and, for makeup, `shade` (the brand's shade name; `colors` holds the nearest palette colour) |
+| `category` | `tshirt`, `shirt`, `blouse`, `knitwear`, `sweatshirt`, `jacket`, `coat`, `trousers`, `jeans`, `skirt`, `shorts`, `dress`, `shoes`, `bag`, `accessory`, `swimwear`, `skiwear`, `activewear`; beauty: `makeup`, `skincare`, `fragrance`, `haircare`, `bodycare` — listed only when `category` asks for one of them (the Güzellik section), never an outfit piece; a beauty product carries `volume` ("50 ml") and, for makeup, `shade` (the brand's shade name; `colors` holds the nearest palette colour); makeup and fragrance may carry the panel's `beautySubtype` (admin only: `lipstick`, `nail-polish`, `edt`, `edp` … — "Bu kombinle şunu dene") |
 | `slot` (catalog products, `complete`) | `top`, `bottom`, `outerwear`, `shoes`, `bag`, `onePiece`, `accessory` |
 | look piece `slot` (`SocialLookDto.pieces[].slot`) | the wardrobe `OutfitSlot`: `top`, `bottom`, `outerwear`, `shoes`, `bagAccessory` |
 | wardrobe item `category` (match items, `people/{handle}/item`) | the wardrobe `ItemCategory`: `top`, `bottom`, `dress`, `outerwear`, `shoes`, `bag`, `accessory`, `beachwear`, `skiwear` |
@@ -536,7 +536,7 @@ sign-up. The code is 8 characters, case-insensitive. Phase 1 gives no reward.
 | GET | `v1/tenant/settings` | — | `SettingsDto` — everything screen 29 needs |
 | PUT | `v1/tenant/profile/visibility` | `{ "closetVisibility", "baseVersion" }` | `ProfileDto`. `409` + current `ProfileDto` when `baseVersion` is stale. Effective immediately. |
 | GET | `v1/tenant/user/me/notifications` | — | `NotificationPrefsDto` (`version: 0` = never saved, all off). `weeklyEdit` / `priceDrop` are reported as effectively sent: on **and** a valid `marketingNotifications` consent ([C §2](consents-age-inbox-avatar.md)). |
-| PUT | `v1/tenant/user/me/notifications` | `{ "morningOutfit", "morningOutfitLocalTime": "07:30", "weeklyEdit", "friendRatings", "priceDrop"?, "followRequests"?, "feedLikesDigest"?, "timeZone": "Europe/Istanbul", "baseVersion" }` — `priceDrop` / `followRequests` / `feedLikesDigest` omitted = unchanged | `NotificationPrefsDto`. `409` + current prefs. `400`: `local_time_invalid` (HH:mm, quarter hours only), `time_zone_invalid` (IANA id). `403 consent_required` (`missing: ["marketingNotifications"]`) when `weeklyEdit` or `priceDrop` is `true` without the marketing consent. |
+| PUT | `v1/tenant/user/me/notifications` | `{ "morningOutfit", "morningOutfitLocalTime": "07:30", "weeklyEdit", "friendRatings", "priceDrop"?, "followRequests"?, "feedLikesDigest"?, "beautyRefill"?, "timeZone": "Europe/Istanbul", "baseVersion" }` — `priceDrop` / `followRequests` / `feedLikesDigest` / `beautyRefill` omitted = unchanged | `NotificationPrefsDto`. `409` + current prefs. `400`: `local_time_invalid` (HH:mm, quarter hours only), `time_zone_invalid` (IANA id). `403 consent_required` (`missing: ["marketingNotifications"]`) when `weeklyEdit` or `priceDrop` is `true` without the marketing consent. |
 | PUT | `v1/tenant/user/me/device` | `{ "deviceId" (8–100 chars), "platform", "pushToken"?, "timeZone"? }` | `{ "deviceId", "platform", "pushEnabled", "updatedAt" }`. `422 device_limit_reached` (10). |
 | DELETE | `v1/tenant/user/me/device/{deviceId}` | — | `204` (idempotent) |
 | DELETE | `v1/tenant/photo/{kind}/{photoId}` | — | `204`. Deletes the active photo of one kind (`body` \| `face`; `photoId` = `GET v1/tenant/photo` → `body.id` / `face.id`) and what was made from it: **body** → the try-on images generated with that photo; **face** → the palette result. `404 not_found` when `photoId` is not the active photo of that kind (also after a replay — treat 404 as "already gone"). `DELETE v1/tenant/photo` (everything at once) is unchanged. |
@@ -548,7 +548,7 @@ sign-up. The code is 8 characters, case-insensitive. Phase 1 gives no reward.
   "city": { "id": "745044", "name": "İstanbul", "region": "İstanbul", "country": "Türkiye", "countryCode": "TR",
             "latitude": 41.01384, "longitude": 28.94966, "timeZone": "Europe/Istanbul" },   // null until the city was searched once
   "notifications": { "morningOutfit": true, "morningOutfitLocalTime": "07:30", "weeklyEdit": false, "friendRatings": false,
-                     "priceDrop": false, "followRequests": false, "feedLikesDigest": true,
+                     "priceDrop": false, "followRequests": false, "feedLikesDigest": true, "beautyRefill": true,
                      "timeZone": "Europe/Istanbul", "version": 1, "updatedAt": "…" },
   "devices": [ { "deviceId": "…", "platform": "ios", "pushEnabled": true, "updatedAt": "…" } ],
   "profileVersion": 3 }                                    // baseVersion for profile and visibility PUTs
@@ -557,7 +557,7 @@ sign-up. The code is 8 characters, case-insensitive. Phase 1 gives no reward.
 - `morningOutfitLocalTime` is the user's **local** wall-clock time; with `timeZone` it stays correct across DST.
 - The first device registration **with a push token** creates the preferences with **only `morningOutfit` on** (decision 9,
   amended by the legal review — REVIEW §5 G2: the weekly edit is a marketing message and needs consent 5, so it starts
-  **off** until the user opts in); `weeklyEdit`, `friendRatings`, `priceDrop` and `followRequests` start off. `feedLikesDigest` (Akış F2: one push a day about the likes on the looks I shared) is **on by default** — unset reads as `true`, also with `version: 0`; a teen always reads `false`. Later
+  **off** until the user opts in); `weeklyEdit`, `friendRatings`, `priceDrop` and `followRequests` start off. `feedLikesDigest` (Akış F2: one push a day about the likes on the looks I shared) is **on by default** — unset reads as `true`, also with `version: 0`; a teen always reads `false`. `beautyRefill` (Güzellik 2. faz: the push when a product I opened is nearly out of time) is **on by default** the same way, teens included (a service message about their own products). Later
   registrations never change the user's choices. Push tokens are never returned.
 - Withdrawing `marketingNotifications` (`PUT v1/tenant/consents`) switches `weeklyEdit` and `priceDrop` off and removes the
   user from both send lists.
@@ -609,11 +609,12 @@ sentences in the recipient's profile language (`tr`, `en`; other languages fall 
 | `follow_request` | `handle` (the requester, for the deep link) | Within 15 minutes of a new request; `followRequests` on and the request still pending. The text names nobody | requester (14 days) |
 | `price_drop` | `productId` | Within 15 minutes of a price drop on a watched product; `priceDrop` on, the item's `notify` bell on **and** a valid `marketingNotifications` consent | product (14 days) |
 | `feed_likes_digest` | `day`, `count` (the number of likes in the digest = distinct people) | Daily, with the evening digest (16:00 UTC): the looks I shared (Akış F2) were liked in the 24 hours before the run; `feedLikesDigest` on (**the default**). Title "Looklarını {count} kişi beğendi". An un-like of the same day does not count. Never to a teen | day |
+| `beauty_refill` | `itemId`, `expiresOn` (yyyy-MM-dd), `productId`? (the same product in the catalog — never for a teen) | Daily, with the evening digest (16:00 UTC): a Güzellik çantası product with an opening day reaches its `remindOn` ([W, Güzellik 2. faz](wardrobe-looks-plan-stylist.md)); `beautyRefill` on (**the default**). The text never names the product. A run also reads the 6 days before, should one have been missed | product + `expiresOn` |
 | `morning_outfit` | `day` | At `morningOutfitLocalTime`; `morningOutfit` on **and** a look that still exists is planned for the user's local day (`PUT v1/tenant/plan-day/{date}` with a `lookId`; an occasion alone does not count) | local day |
 
 Every handled event is also written to the in-app inbox (`GET v1/tenant/notification`, [C §4](consents-age-inbox-avatar.md)),
 with or without a registered device: `morning_outfit`, `weekly_edit` and `price_drop` under the same conditions as the push;
-`follow_request`, `friend_ratings` and `feed_likes_digest` (data `day`, `count`) even when their push is switched off.
+`follow_request`, `friend_ratings`, `feed_likes_digest` (data `day`, `count`) and `beauty_refill` even when their push is switched off.
 
 ## 10. Weather
 

@@ -12,7 +12,7 @@ import { CATALOG_SEGMENTS, PRICE_BANDS, PRODUCT_CATEGORIES, type BulkResult, typ
 const MAX_ROWS = 200;
 const COLUMNS = [
   'id', 'brandId', 'name_tr', 'name_en', 'description_tr', 'description_en', 'category', 'colors', 'sizes', 'priceMinor',
-  'priceBand', 'images', 'affiliateUrl', 'affiliateSource', 'retired', 'segment', 'volume', 'shade',
+  'priceBand', 'images', 'affiliateUrl', 'affiliateSource', 'retired', 'segment', 'volume', 'shade', 'beautySubtype',
 ] as const;
 const REQUIRED = ['id', 'brandId', 'name_tr', 'category', 'priceMinor', 'priceBand'];
 
@@ -65,6 +65,8 @@ function rowToProduct(row: Record<string, string>, index: number): Parsed {
       // Beauty only (the server ignores them for clothing).
       volume: row.volume?.trim() || null,
       shade: row.shade?.trim() || null,
+      // Makeup / fragrance only: lipstick, nail-polish, edt, edp … ("Bu kombinle şunu dene").
+      beautySubtype: row.beautySubtype?.trim() || null,
     },
   };
 }
@@ -151,8 +153,8 @@ function ImportInner() {
       'products-template.csv',
       toCsv([
         [...COLUMNS],
-        ['hs-white-shirt', 'gap', 'Beyaz Poplin Gömlek', 'White Poplin Shirt', '', '', 'shirt', 'white', 'S|M|L', '129990', 'highStreet', 'https://example.com/1.jpg', 'https://shop.example/p', '', 'false', 'unisex', '', ''],
-        ['vk-ruby-lipstick', 'vakko', 'Mat Ruj Ruby', 'Matte Lipstick Ruby', '', '', 'makeup', 'burgundy', '', '89990', 'luxuryTouch', 'https://example.com/2.jpg', 'https://shop.example/r', '', 'false', 'women', '3 g', 'Ruby'],
+        ['hs-white-shirt', 'gap', 'Beyaz Poplin Gömlek', 'White Poplin Shirt', '', '', 'shirt', 'white', 'S|M|L', '129990', 'highStreet', 'https://example.com/1.jpg', 'https://shop.example/p', '', 'false', 'unisex', '', '', ''],
+        ['vk-ruby-lipstick', 'vakko', 'Mat Ruj Ruby', 'Matte Lipstick Ruby', '', '', 'makeup', 'burgundy', '', '89990', 'luxuryTouch', 'https://example.com/2.jpg', 'https://shop.example/r', '', 'false', 'women', '3 g', 'Ruby', 'lipstick'],
       ]),
     );
 

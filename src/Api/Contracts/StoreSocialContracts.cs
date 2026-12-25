@@ -205,11 +205,11 @@ public class UpdateVisibilityRequestValidator : AbstractValidator<UpdateVisibili
     }
 }
 
-/// <summary>PriceDrop / FollowRequests / FeedLikesDigest are optional: omitted (null) keeps the stored value, so older clients do not switch them off.</summary>
+/// <summary>PriceDrop / FollowRequests / FeedLikesDigest / BeautyRefill are optional: omitted (null) keeps the stored value, so older clients do not switch them off.</summary>
 public record UpdateNotificationPrefsRequest(bool MorningOutfit, string MorningOutfitLocalTime, bool WeeklyEdit, bool FriendRatings, string TimeZone, long BaseVersion,
-    bool? PriceDrop = null, bool? FollowRequests = null, bool? FeedLikesDigest = null)
+    bool? PriceDrop = null, bool? FollowRequests = null, bool? FeedLikesDigest = null, bool? BeautyRefill = null)
 {
-    public NotificationPrefsInput ToInput() => new(MorningOutfit, MorningOutfitLocalTime, WeeklyEdit, FriendRatings, TimeZone, BaseVersion, PriceDrop, FollowRequests, FeedLikesDigest);
+    public NotificationPrefsInput ToInput() => new(MorningOutfit, MorningOutfitLocalTime, WeeklyEdit, FriendRatings, TimeZone, BaseVersion, PriceDrop, FollowRequests, FeedLikesDigest, BeautyRefill);
 }
 
 public class UpdateNotificationPrefsRequestValidator : AbstractValidator<UpdateNotificationPrefsRequest>

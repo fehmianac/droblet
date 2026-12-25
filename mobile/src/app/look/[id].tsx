@@ -22,6 +22,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { StateMessage } from '@/components/ui/StateMessage';
 import { Text } from '@/components/ui/Text';
 import { Zoomable } from '@/components/ui/viewer';
+import { LookBeautyTips } from '@/features/beauty/LookBeautyTips';
 import { CreditConfirmSheet } from '@/features/credits/CreditConfirmSheet';
 import { useSpendConfirm } from '@/features/credits/spendConfirm';
 import { useLookWrites } from '@/features/looks/api';
@@ -197,6 +198,9 @@ function LookBody({ look, preview, itemsById, note, tryOn, invite }: BodyProps) 
           {t('lookDetail.missingNote', { count: missing })}
         </Text>
       ) : null}
+
+      {/* Güzellik 2. faz (canvas 14g): rule-based beauty lines for this look, once its own record is here. */}
+      <LookBeautyTips lookId={look.id} enabled={!preview} />
     </ScrollView>
   );
 }

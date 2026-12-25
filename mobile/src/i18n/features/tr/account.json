@@ -118,7 +118,9 @@
     "languageEyebrow": "DİL",
     "languageLabel": "Uygulama dili",
     "logout": "Çıkış yap",
-    "deleteAccount": "Hesabımı sil"
+    "deleteAccount": "Hesabımı sil",
+    "beautyRefill": "Güzellik ürünü hatırlatmaları",
+    "beautyRefillNote": "Açtığın ürünün süresi dolmadan. Kapalıyken de hatırlatma Bildirimler'de görünür."
   },
   "photoDelete": {
     "title": "Fotoğrafların ve üretilen görseller silinsin mi?",
@@ -242,6 +244,14 @@
         "profile": "Profil bilgilerin gizlendi"
       },
       "body": "Paylaşımın topluluk kurallarına aykırı bulunduğu için kaldırıldı."
+    },
+    "beautyRefill": {
+      "title": "{{name}} bitmek üzere",
+      "titlePlain": "Bir güzellik ürünün bitmek üzere",
+      "body": "Kullanım süresi {{date}} doluyor.",
+      "bodyPlain": "Açtığın bir ürünün kullanım süresi doluyor.",
+      "gone": "Ürün artık çantanda değil.",
+      "refill": "Mağazada yenile"
     }
   },
   "credits": {

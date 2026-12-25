@@ -259,6 +259,7 @@ public sealed class CatalogService(
             BagType = existing?.BagType,
             Volume = CatalogRules.IsBeauty(input.Category) ? NullIfEmpty(input.Volume) : null,
             Shade = CatalogRules.IsBeauty(input.Category) ? NullIfEmpty(input.Shade) : null,
+            BeautySubtype = BeautyCatalog.TakesSubtype(BeautyCatalog.TypeOf(input.Category)) ? NullIfEmpty(input.BeautySubtype) : null,
             CreatedAt = existing?.CreatedAt ?? now,
             UpdatedAt = now,
         };

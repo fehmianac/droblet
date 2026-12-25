@@ -135,6 +135,7 @@ public static class NotificationCodes
         NotificationType.ParentalConsentWithdrawn => "parental_consent_withdrawn",
         NotificationType.TeenBecameAdult => "teen_became_adult",
         NotificationType.FeedLikesDigest => "feed_likes_digest",
+        NotificationType.BeautyRefill => "beauty_refill",
         _ => "friend_ratings",
     };
 }

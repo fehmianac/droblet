@@ -118,7 +118,9 @@
     "languageEyebrow": "LANGUAGE",
     "languageLabel": "App language",
     "logout": "Sign out",
-    "deleteAccount": "Delete my account"
+    "deleteAccount": "Delete my account",
+    "beautyRefill": "Beauty product reminders",
+    "beautyRefillNote": "Before something you opened runs out. When off, the reminder still shows in Notifications."
   },
   "photoDelete": {
     "title": "Delete your photos and generated images?",
@@ -242,6 +244,14 @@
         "profile": "Your profile details were hidden"
       },
       "body": "Your post was removed because it was found to go against our community guidelines."
+    },
+    "beautyRefill": {
+      "title": "{{name}} is running out",
+      "titlePlain": "A beauty product is running out",
+      "body": "Its shelf life ends on {{date}}.",
+      "bodyPlain": "Something you opened is nearly at the end of its time.",
+      "gone": "The product is no longer in your bag.",
+      "refill": "Refill in the store"
     }
   },
   "credits": {

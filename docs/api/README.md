@@ -234,6 +234,7 @@ Shared conventions (both documents, §1): camelCase JSON and enum strings; `Auth
 | POST | `v1/tenant/beauty` | user | [W](wardrobe-looks-plan-stylist.md) | Start a beauty product from a photo |
 | PUT | `v1/tenant/beauty/{id}` | user | [W](wardrobe-looks-plan-stylist.md) | Save a beauty product |
 | DELETE | `v1/tenant/beauty/{id}` | user | [W](wardrobe-looks-plan-stylist.md) | Remove a beauty product |
+| GET | `v1/tenant/look/{id}/beauty-tips` | user | [W](wardrobe-looks-plan-stylist.md) | Beauty tips for a look ("Bu kombinle şunu dene") |
 | GET | `v1/tenant/brand-follow` | user | [S](store-social-settings.md) | Followed brands |
 | PUT | `v1/tenant/brand-follow` | user | [S](store-social-settings.md) | Set the followed brands |
 | PUT | `v1/tenant/brand-follow/{brandId}` | user | [S](store-social-settings.md) | Follow a brand |

@@ -35,11 +35,57 @@ public static partial class BeautyCatalog
         new("other", "Diğer", "Other"),
     ];
 
+    /// <summary>The makeup sub-types: the only ones photo recognition picks (AiSchemas).</summary>
     public static IReadOnlyList<string> SubtypeIds { get; } = MakeupSubtypes.Select(s => s.Id).ToList();
 
-    /// <summary>Sub-types are makeup's only; any other type has none.</summary>
+    /// <summary>
+    /// Fragrance concentration, chosen by hand in the form or in the panel (Güzellik 2. faz, request §4.4): it tells a light
+    /// scent (eau de toilette, cologne, body mist) from a rich one (eau de parfum, parfum) for "Bu kombinle şunu dene".
+    /// </summary>
+    public static readonly IReadOnlyList<Subtype> FragranceSubtypes =
+    [
+        new("edt", "Eau de toilette", "Eau de toilette"),
+        new("edp", "Eau de parfum", "Eau de parfum"),
+        new("parfum", "Parfüm (extrait)", "Parfum (extrait)"),
+        new("cologne", "Kolonya", "Cologne"),
+        new("body-mist", "Vücut spreyi", "Body mist"),
+    ];
+
+    public static IReadOnlyList<string> FragranceSubtypeIds { get; } = FragranceSubtypes.Select(s => s.Id).ToList();
+
+    /// <summary>The sub-types a type takes: makeup's and fragrance's; any other type has none.</summary>
+    public static IReadOnlyList<string> SubtypesOf(BeautyType? type) => type switch
+    {
+        BeautyType.Makeup => SubtypeIds,
+        BeautyType.Fragrance => FragranceSubtypeIds,
+        _ => [],
+    };
+
+    /// <summary>Sub-types belong to makeup and fragrance; any other type has none.</summary>
     public static bool IsSubtype(BeautyType? type, string? subtype) =>
-        subtype is null || (type == BeautyType.Makeup && SubtypeIds.Contains(subtype));
+        subtype is null || SubtypesOf(type).Contains(subtype);
+
+    public static bool TakesSubtype(BeautyType? type) => type is BeautyType.Makeup or BeautyType.Fragrance;
+
+    /// <summary>The catalog category of a bag type (the five beauty categories).</summary>
+    public static ProductCategory CategoryOf(BeautyType type) => type switch
+    {
+        BeautyType.Makeup => ProductCategory.Makeup,
+        BeautyType.Skincare => ProductCategory.Skincare,
+        BeautyType.Fragrance => ProductCategory.Fragrance,
+        BeautyType.Haircare => ProductCategory.Haircare,
+        _ => ProductCategory.Bodycare,
+    };
+
+    public static BeautyType? TypeOf(ProductCategory category) => category switch
+    {
+        ProductCategory.Makeup => BeautyType.Makeup,
+        ProductCategory.Skincare => BeautyType.Skincare,
+        ProductCategory.Fragrance => BeautyType.Fragrance,
+        ProductCategory.Haircare => BeautyType.Haircare,
+        ProductCategory.Bodycare => BeautyType.Bodycare,
+        _ => null,
+    };
 
     /// <summary>A shade (name or colour) is makeup's only.</summary>
     public static bool TakesShade(BeautyType? type) => type is null or BeautyType.Makeup;

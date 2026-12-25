@@ -91,7 +91,7 @@ public sealed class SettingsService(
         dto with { WeeklyEdit = false, PriceDrop = false, FriendRatings = false, FollowRequests = false, FeedLikesDigest = false };
 
     private static NotificationPrefsDto ToDto(NotificationPrefEntity p) =>
-        new(p.MorningOutfit, p.MorningOutfitLocalTime, p.WeeklyEdit, p.FriendRatings, p.TimeZone, p.Version, p.Version == 0 ? null : p.UpdatedAt, p.PriceDrop, p.FollowRequests, !p.FeedLikesDigestOff);
+        new(p.MorningOutfit, p.MorningOutfitLocalTime, p.WeeklyEdit, p.FriendRatings, p.TimeZone, p.Version, p.Version == 0 ? null : p.UpdatedAt, p.PriceDrop, p.FollowRequests, !p.FeedLikesDigestOff, !p.BeautyRefillOff);
 
     /// <summary>
     /// weeklyEdit / priceDrop are reported as they are effectively sent: switched on AND a valid marketing consent (consent 5).
@@ -132,6 +132,8 @@ public sealed class SettingsService(
             FollowRequests = input.FollowRequests ?? existing?.FollowRequests ?? false,
             // No send list for this one: the digest job reads the opt-out from the preference row itself.
             FeedLikesDigestOff = input.FeedLikesDigest is { } digest ? !digest : existing?.FeedLikesDigestOff ?? false,
+            // Same for the beauty reminders (a service message about the user's own products, allowed to teens too).
+            BeautyRefillOff = input.BeautyRefill is { } refill ? !refill : existing?.BeautyRefillOff ?? false,
             TimeZone = input.TimeZone,
             UpdatedAt = Now,
             Version = input.BaseVersion,
