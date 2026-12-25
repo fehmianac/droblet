@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import { KID_OCCASIONS, type KidOccasion } from '@/api/contracts/kids';
 import { Button } from '@/components/ui/Button';
 import { Chip, ChipRow } from '@/components/ui/Chip';
@@ -76,6 +77,7 @@ export default function ChildOutfitScreen() {
             </View>
           )}
         </ScreenState>
+        <TabBarSpacer />
       </ScrollView>
     </Screen>
   );

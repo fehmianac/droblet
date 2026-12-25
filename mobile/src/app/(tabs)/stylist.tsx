@@ -6,10 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import type { Occasion } from '@/api/contracts';
 import { STYLIST_TEXT_MAX } from '@/api/contracts/stylist';
 import { extractApiError, teenStylistErrorCode } from '@/api/errors';
 import { Logo } from '@/components/brand/Logo';
+import { GlassHeaderScope } from '@/components/ui/GlassSurface';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
@@ -239,10 +241,12 @@ function StylistHome({ hideOutfitPhoto, hideMembership }: { hideOutfitPhoto: boo
 
   return (
     <Screen>
-      <View className="h-12 flex-row items-center justify-between px-gutter">
-        <Logo />
-        <IconButton icon={LayoutGrid} iconSize={19} onPress={() => router.navigate('/wardrobe/looks')} accessibilityLabel={t('stylistHome.history')} />
-      </View>
+      <GlassHeaderScope>
+        <View className="h-12 flex-row items-center justify-between px-gutter">
+          <Logo />
+          <IconButton icon={LayoutGrid} iconSize={19} onPress={() => router.navigate('/wardrobe/looks')} accessibilityLabel={t('stylistHome.history')} />
+        </View>
+      </GlassHeaderScope>
       <ScrollView contentContainerClassName="gap-4 px-gutter pb-10 pt-1.5" keyboardShouldPersistTaps="handled">
         <View className="gap-1.5">
           <Text variant="eyebrow">{t('stylistHome.eyebrow')}</Text>
@@ -401,6 +405,7 @@ function StylistHome({ hideOutfitPhoto, hideMembership }: { hideOutfitPhoto: boo
             );
           })}
         </View>
+        <TabBarSpacer />
       </ScrollView>
       {outfitPhoto.sheet}
     </Screen>

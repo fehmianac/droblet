@@ -1,5 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { GlassSurface, useInGlassHeader, useLiquidGlass } from './GlassSurface';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -14,6 +16,8 @@ type Props = {
    * plain   — no border (back / close).
    * inverse — paper at 90 % for buttons sitting on an image.
    * filled  — ink circle, cream glyph: the primary "+" action in a header.
+   * In a top bar (`GlassHeaderScope`) on iOS 26+ with Liquid Glass, outline / plain / inverse draw as a borderless
+   * light-glass circle (canvas `GlassUstBar`); filled stays ink.
    */
   variant?: 'outline' | 'plain' | 'inverse' | 'filled';
   /** Filled glyph, e.g. a saved heart. */
@@ -47,6 +51,9 @@ export function IconButton({
   className,
   testID,
 }: Props) {
+  const inHeader = useInGlassHeader();
+  const liquidGlass = useLiquidGlass();
+  const onGlass = inHeader && liquidGlass && variant !== 'filled';
   return (
     <Pressable
       testID={testID}
@@ -57,9 +64,19 @@ export function IconButton({
       accessibilityState={{ disabled, selected: active }}
       hitSlop={4}
       className={`h-icon-btn w-icon-btn items-center justify-center rounded-pill active:opacity-70 ${
-        variantClass[variant]
+        onGlass ? '' : variantClass[variant]
       } ${disabled ? 'opacity-40' : ''} ${className ?? ''}`}
     >
+      {onGlass ? (
+        <GlassSurface
+          glass
+          interactive
+          testID="icon-button.glass"
+          pointerEvents="none"
+          className="rounded-pill"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
       <Icon icon={icon} filled={active} size={iconSize} tone={variant === 'filled' ? 'cream' : 'ink'} />
       {badge !== undefined && badge > 0 ? <CountDot count={badge} className="absolute -right-1 -top-1" /> : null}
     </Pressable>

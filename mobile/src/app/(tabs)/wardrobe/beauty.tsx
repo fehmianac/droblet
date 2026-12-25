@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import { BEAUTY_TYPES, type BeautyItem } from '@/api/contracts/beauty';
 import { Chip, ChipRow } from '@/components/ui/Chip';
 import { IconButton } from '@/components/ui/IconButton';
@@ -82,6 +83,7 @@ export default function BeautyBagScreen() {
           const visible = filter === 'all' ? items : items.filter((i) => i.type === filter);
           return (
             <FlatList
+              ListFooterComponent={<TabBarSpacer />}
               data={padToColumns(visible)}
               keyExtractor={(item, index) => item?.id ?? `pad-${index}`}
               numColumns={3}

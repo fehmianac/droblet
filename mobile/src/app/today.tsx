@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import { extractApiError } from '@/api/errors';
 import { useToday, useWearToday } from '@/api/today';
 import { Logo } from '@/components/brand/Logo';
@@ -222,6 +223,7 @@ export default function TodayScreen() {
                   </ScrollView>
                 </View>
               ) : null}
+              <TabBarSpacer />
             </ScrollView>
           );
         }}

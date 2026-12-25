@@ -66,3 +66,7 @@ jest.mock('@react-native-firebase/analytics', () => ({
   setUserId: jest.fn(async () => undefined),
   setUserProperties: jest.fn(async () => undefined),
 }));
+
+// expo-glass-effect (iOS 26+ Liquid Glass): no native view in Jest — see `jest/expoGlassEffectMock.js`. Liquid Glass is
+// unavailable unless a test turns it on (`isLiquidGlassAvailable.mockReturnValue(true)`).
+jest.mock('expo-glass-effect', () => require('./expoGlassEffectMock'));

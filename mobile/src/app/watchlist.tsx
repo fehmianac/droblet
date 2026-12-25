@@ -3,6 +3,7 @@ import { Bell, BellOff } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import type { ProductSummary, WatchlistEntry } from '@/api/contracts/store';
 import { useBodyProfile } from '@/api/profile';
 import { Card } from '@/components/blocks/basics';
@@ -166,6 +167,7 @@ export default function WatchlistScreen() {
       >
         {(data) => (
           <FlatList
+            ListFooterComponent={<TabBarSpacer />}
             data={data.items}
             keyExtractor={(item) => item.productId}
             contentContainerClassName="gap-2.5 px-gutter pb-8 pt-1"

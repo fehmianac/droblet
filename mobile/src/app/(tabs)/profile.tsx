@@ -22,6 +22,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import type { Entitlement } from '@/api/contracts';
 import { useAppConfig } from '@/api/appConfig';
 import { useBodyProfile } from '@/api/profile';
@@ -29,6 +30,7 @@ import { sizesLine } from '@/features/profile/sizes';
 import { useSession } from '@/auth/session';
 import { Card } from '@/components/blocks/basics';
 import { Logo } from '@/components/brand/Logo';
+import { GlassHeaderScope } from '@/components/ui/GlassSurface';
 import { Badge } from '@/components/ui/Bits';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -219,10 +221,12 @@ export default function ProfileTab() {
 
   return (
     <Screen>
-      <View className="h-12 flex-row items-center justify-between px-gutter">
-        <Logo />
-        <IconButton icon={Settings} onPress={() => router.push('/settings')} accessibilityLabel={t('me.settings')} testID="profile.settings" />
-      </View>
+      <GlassHeaderScope>
+        <View className="h-12 flex-row items-center justify-between px-gutter">
+          <Logo />
+          <IconButton icon={Settings} onPress={() => router.push('/settings')} accessibilityLabel={t('me.settings')} testID="profile.settings" />
+        </View>
+      </GlassHeaderScope>
       <ScrollView
         contentContainerClassName="gap-3 px-gutter pb-8 pt-1"
         refreshControl={<RefreshControl refreshing={profile.isRefetching} onRefresh={refresh} tintColor={colors.muted} />}
@@ -376,6 +380,7 @@ export default function ProfileTab() {
         </RowCard>
 
         {__DEV__ ? <Button variant="text" label={t('profile.components')} onPress={() => router.push('/dev/components')} /> : null}
+        <TabBarSpacer />
       </ScrollView>
     </Screen>
   );

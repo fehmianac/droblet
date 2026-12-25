@@ -4,10 +4,12 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import { track } from '@/analytics/track';
 import { FEED_TABS, type EditorStory, type FeedPost, type FeedTab } from '@/api/contracts/feed';
 import { useToday, useWearToday } from '@/api/today';
 import { Logo } from '@/components/brand/Logo';
+import { GlassHeaderScope } from '@/components/ui/GlassSurface';
 import { IconButton } from '@/components/ui/IconButton';
 import { Screen } from '@/components/ui/Screen';
 import { ScreenState } from '@/components/ui/ScreenState';
@@ -212,25 +214,27 @@ export default function FeedScreen() {
 
   return (
     <Screen>
-      <View className="h-12 flex-row items-center justify-between px-gutter">
-        <Logo />
-        <View className="flex-row gap-2">
-          <IconButton icon={CalendarCheck} iconSize={20} onPress={() => router.push('/today')} accessibilityLabel={t('homeFeed.planA11y')} testID="feed.plan" />
-          <View>
-            <IconButton
-              icon={Bell}
-              iconSize={20}
-              onPress={() => router.push('/notifications')}
-              accessibilityLabel={unread > 0 ? t('notifCenter.bellUnread', { count: unread }) : t('todayHome.notifications')}
-              testID="feed.bell"
-            />
-            {unread > 0 ? (
-              // Unread dot (accent, cream ring) on the bell's corner; the count is in the label for screen readers.
-              <View pointerEvents="none" accessible={false} testID="bell-badge" className="absolute right-2.5 top-[9px] h-2 w-2 rounded-pill border-[1.5px] border-cream bg-accent" />
-            ) : null}
+      <GlassHeaderScope>
+        <View className="h-12 flex-row items-center justify-between px-gutter">
+          <Logo />
+          <View className="flex-row gap-2">
+            <IconButton icon={CalendarCheck} iconSize={20} onPress={() => router.push('/today')} accessibilityLabel={t('homeFeed.planA11y')} testID="feed.plan" />
+            <View>
+              <IconButton
+                icon={Bell}
+                iconSize={20}
+                onPress={() => router.push('/notifications')}
+                accessibilityLabel={unread > 0 ? t('notifCenter.bellUnread', { count: unread }) : t('todayHome.notifications')}
+                testID="feed.bell"
+              />
+              {unread > 0 ? (
+                // Unread dot (accent, cream ring) on the bell's corner; the count is in the label for screen readers.
+                <View pointerEvents="none" accessible={false} testID="bell-badge" className="absolute right-2.5 top-[9px] h-2 w-2 rounded-pill border-[1.5px] border-cream bg-accent" />
+              ) : null}
+            </View>
           </View>
         </View>
-      </View>
+      </GlassHeaderScope>
 
       <FlatList
         ref={listRef}
@@ -268,7 +272,12 @@ export default function FeedScreen() {
             </ScreenState>
           </View>
         }
-        ListFooterComponent={footer}
+        ListFooterComponent={
+          <>
+            {footer}
+            <TabBarSpacer />
+          </>
+        }
         onEndReachedThreshold={0.6}
         onEndReached={() => {
           if (posts.hasNextPage && !posts.isFetchingNextPage) void posts.fetchNextPage();

@@ -17,6 +17,7 @@ import { AiBadge } from '@/components/ui/AiBadge';
 import { BottomActionBar } from '@/components/ui/BottomActionBar';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { GlassHeaderScope, GlassSurface } from '@/components/ui/GlassSurface';
 import { IconButton } from '@/components/ui/IconButton';
 import { ImageSlot } from '@/components/ui/ImageSlot';
 import { Zoomable, type ViewerImage } from '@/components/ui/viewer';
@@ -240,23 +241,26 @@ function ProductBody({ product }: { product: ProductDetail }) {
             </Zoomable>
             {onMe}
           </View>
-          <View className="absolute left-gutter right-gutter flex-row justify-between" style={{ top: insets.top + 4 }}>
-            <IconButton icon={ChevronLeft} variant="inverse" onPress={() => router.back()} accessibilityLabel={t('a11y.back')} />
-            <View className="flex-row gap-2">
-              <CartButton variant="inverse" />
-              <IconButton
-                icon={Heart}
-                variant="inverse"
-                active={favorite}
-                onPress={() => setFavorite(product.id, !favorite)}
-                accessibilityLabel={t(favorite ? 'shop.favoriteRemove' : 'shop.favoriteAdd')}
-                testID="product-favorite"
-              />
+          <GlassHeaderScope>
+            <View className="absolute left-gutter right-gutter flex-row justify-between" style={{ top: insets.top + 4 }}>
+              <IconButton icon={ChevronLeft} variant="inverse" onPress={() => router.back()} accessibilityLabel={t('a11y.back')} />
+              <View className="flex-row gap-2">
+                <CartButton variant="inverse" />
+                <IconButton
+                  icon={Heart}
+                  variant="inverse"
+                  active={favorite}
+                  onPress={() => setFavorite(product.id, !favorite)}
+                  accessibilityLabel={t(favorite ? 'shop.favoriteRemove' : 'shop.favoriteAdd')}
+                  testID="product-favorite"
+                />
+              </View>
             </View>
-          </View>
+          </GlassHeaderScope>
           <View className="absolute bottom-3.5 left-0 right-0 items-center" pointerEvents="box-none">
-            <View
-              className="flex-row gap-0.5 rounded-[22px] bg-paper p-1 shadow-md"
+            <GlassSurface
+              className="flex-row gap-0.5 rounded-[22px] p-1"
+              paperClassName="bg-paper shadow-md"
               accessibilityRole="tablist"
               accessibilityLabel={t('productDetail.viewToggle')}
             >
@@ -267,7 +271,7 @@ function ProductBody({ product }: { product: ProductDetail }) {
                 onPress={showOnMe}
                 glyph={<MirrorGlyph tone={view === 'onMe' ? 'cream' : 'ink'} />}
               />
-            </View>
+            </GlassSurface>
           </View>
         </View>
 

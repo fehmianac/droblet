@@ -5,9 +5,11 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { TabBarSpacer } from '@/components/navigation/tabBarOverlap';
 import type { CreatorCard, WeeklyEditSummary } from '@/api/contracts/store';
 import { CartButton, SectionState } from '@/components/blocks/SectionState';
 import { Logo } from '@/components/brand/Logo';
+import { GlassHeaderScope } from '@/components/ui/GlassSurface';
 import { Chip, ChipRow } from '@/components/ui/Chip';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -184,6 +186,7 @@ function TeenDiscover() {
               <Text variant="caption" tone="muted" className="px-gutter" testID="discover.teen.note">
                 {t('teen.discover.note')}
               </Text>
+              <TabBarSpacer />
             </ScrollView>
           ) : null
         }
@@ -235,13 +238,15 @@ function AdultDiscover() {
 
   return (
     <Screen>
-      <View className="h-12 flex-row items-center justify-between px-gutter">
-        <Logo />
-        <View className="flex-row gap-2">
-          <IconButton icon={Search} onPress={() => router.push('/shop')} accessibilityLabel={t('explore.search')} testID="discover.search" />
-          <CartButton testID="discover.cart" />
+      <GlassHeaderScope>
+        <View className="h-12 flex-row items-center justify-between px-gutter">
+          <Logo />
+          <View className="flex-row gap-2">
+            <IconButton icon={Search} onPress={() => router.push('/shop')} accessibilityLabel={t('explore.search')} testID="discover.search" />
+            <CartButton testID="discover.cart" />
+          </View>
         </View>
-      </View>
+      </GlassHeaderScope>
       <View className="pt-0.5">
         <ChipRow>
           <Chip testID="discover.chip.all" label={t('discover.chipAll')} selected={section === 'all'} onPress={() => setSection('all')} />
@@ -348,6 +353,7 @@ function AdultDiscover() {
                 </ScrollView>
               </View>
             ) : null}
+            <TabBarSpacer />
           </ScrollView>
         )
       ) : null}
@@ -395,6 +401,7 @@ function AdultDiscover() {
                     )}
                   </SectionState>
                 </View>
+                <TabBarSpacer />
               </ScrollView>
             ) : null
           }
@@ -419,6 +426,7 @@ function AdultDiscover() {
               }
             >
               <CreatorGrid creators={list} />
+              <TabBarSpacer />
             </ScrollView>
           )}
         </ScreenState>
@@ -446,6 +454,7 @@ function AdultDiscover() {
                   <Text variant="bodyMedium">{outfit.title}</Text>
                 </View>
               ))}
+              <TabBarSpacer />
             </ScrollView>
           )}
         </ScreenState>

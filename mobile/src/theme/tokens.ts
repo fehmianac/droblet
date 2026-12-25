@@ -219,6 +219,17 @@ export const inkFade = {
   deep: 'rgba(28, 26, 23, 0.82)',
 } as const;
 
+/**
+ * iOS 26+ Liquid Glass (canvas "iOS 26+ · Liquid Glass", owner decision 2026-12-25): the tints of the system glass
+ * on the tab bars, top-bar buttons, floating controls and sheets. Light = paper at 88 %: the muted label
+ * (#665F56) keeps >= 4.5:1 even over an ink photo (80 % gave 3.9:1 — see GlassSurface.test). Ink = the Stilist circle and ink FABs,
+ * cream glyphs on it. Only used where glass applies — the fallback is the paper palette, unchanged.
+ */
+export const glassTones = {
+  lightTint: 'rgba(251, 249, 245, 0.88)',
+  inkTint: 'rgba(28, 26, 23, 0.88)',
+} as const;
+
 /** Motion constants shared by the splash and the AI loading language (README §11). */
 export const motion = {
   /** cubic-bezier(0.2, 0.8, 0.2, 1) */
