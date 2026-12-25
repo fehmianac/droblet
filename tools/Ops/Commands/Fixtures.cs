@@ -22,6 +22,13 @@ internal sealed class SmokeFixtures(IAmazonS3 s3, OpenAiProvider provider, strin
         "Fully clothed in a plain fitted light grey crew-neck t-shirt, plain black straight trousers and plain white sneakers. " +
         "Plain seamless light grey studio background, soft even light. No text, no logos, no props.");
 
+    /// <summary>tryon-bench: the men's segment needs a man's body photo (request 2026-12-23 P0: men's try-ons failed).</summary>
+    public static readonly Fixture BodyMan = new("body-man.jpg", "1024x1536",
+        "Photorealistic full-body studio photograph of a fictional adult man in his thirties (an invented person, not resembling anyone real), " +
+        "standing straight and facing the camera in a neutral relaxed pose, arms at his sides, whole body visible from head to feet with space around. " +
+        "Fully clothed in a plain fitted light grey crew-neck t-shirt, plain black straight trousers and plain white sneakers. " +
+        "Plain seamless light grey studio background, soft even light. No text, no logos, no props.");
+
     public static readonly Fixture Face = new("face.jpg", "1024x1024",
         "Photorealistic head-and-shoulders portrait of a fictional adult woman (an invented person, not resembling anyone real), " +
         "facing the camera with a neutral expression, natural hair, no makeup look, wearing a plain white crew-neck t-shirt. " +

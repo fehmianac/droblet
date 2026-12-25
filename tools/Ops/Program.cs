@@ -71,6 +71,7 @@ try
             OpsArguments.CatalogImageCheck => await CatalogImageCheckCommand.RunAsync(services, arguments, output, cts.Token),
             OpsArguments.SegmentCheck => await SegmentCheckCommand.RunAsync(services, arguments, output, cts.Token),
             OpsArguments.DataFix => await DataFixCommand.RunAsync(services, arguments, output, cts.Token),
+            OpsArguments.TryOnBench => await new TryOnBenchCommand(services, arguments, output).RunAsync(cts.Token),
             OpsArguments.MigrateCatalogColors => await MigrateCatalogColorsCommand.RunAsync(services, arguments, output, cts.Token),
             OpsArguments.SeedFeedPosts => await SeedFeedPostsCommand.RunAsync(services, arguments, output, arguments.Stage, cts.Token),
             OpsArguments.SplitFeedPosts => await SplitFeedPostsCommand.RunAsync(services, arguments, output, cts.Token),
