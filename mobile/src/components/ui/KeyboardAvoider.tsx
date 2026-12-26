@@ -1,5 +1,7 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
+
+import { SheetOffsetContext } from './Screen';
 
 /**
  * React Native's `KeyboardAvoidingView` works out the overlap from its own `onLayout` frame, which is relative to
@@ -12,6 +14,8 @@ import { KeyboardAvoidingView, Platform, View } from 'react-native';
 export function KeyboardAvoider({ children, testID }: { children: ReactNode; testID?: string }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [offset, setOffset] = useState(0);
+  // iOS 27 leaves a page sheet's own start out of `measureInWindow`; `Screen` knows it.
+  const sheetOffset = useContext(SheetOffsetContext);
   if (Platform.OS !== 'ios') {
     return (
       <View className="flex-1" testID={testID}>
@@ -27,7 +31,7 @@ export function KeyboardAvoider({ children, testID }: { children: ReactNode; tes
       testID={testID ? `${testID}.frame` : undefined}
       onLayout={() => ref.current?.measureInWindow((_x, y) => setOffset((prev) => (Number.isFinite(y) && y !== prev ? Math.max(0, y) : prev)))}
     >
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={offset} className="flex-1" testID={testID}>
+      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={offset + sheetOffset} className="flex-1" testID={testID}>
         {children}
       </KeyboardAvoidingView>
     </View>
