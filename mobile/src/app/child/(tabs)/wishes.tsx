@@ -48,7 +48,7 @@ export default function ChildWishesScreen() {
             <Text variant="caption" tone="muted" className="px-gutter">
               {t('kids.wishes.note')}
             </Text>
-            <TabBarSpacer />
+            <TabBarSpacer bar="child" />
           </ScrollView>
         )}
       </ScreenState>

@@ -2,17 +2,17 @@ import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Compass, Sparkles, User, type LucideIcon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { GlassSurface, useLiquidGlass } from '@/components/ui/GlassSurface';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
-import { sizes } from '@/theme/tokens';
+import { glassTones, sizes } from '@/theme/tokens';
 import { useThemeColors } from '@/theme/useThemeColors';
 
-import { tabBarHeight } from './tabBarOverlap';
+import { glassBarBottom, tabBarHeight } from './tabBarOverlap';
 import { useTabBarHidden } from './tabBarVisibility';
 
 export type TabName = 'index' | 'wardrobe' | 'stylist' | 'discover' | 'profile';
@@ -87,99 +87,152 @@ type BarProps = {
  * under that button (`<a class="fab" aria-label="Stilist">` holds only the glyph); a label there would sit
  * under the raised circle and be half covered, so the name is carried by the accessibility label only.
  *
- * iOS 26+ with Liquid Glass (canvas `GlassAltMenu`): the same bar, same measures, but the paper strip and its
- * hairline become light glass floating over the content (absolute at the bottom; lists add `TabBarSpacer`), and
- * the Stilist circle becomes ink glass. Everywhere else (`useLiquidGlass` false) the bar is exactly the paper one.
+ * iOS 26+ with Liquid Glass (canvas `GlassAltMenu`): a floating capsule instead — see `GlassTabBar`. Everywhere else
+ * (`useLiquidGlass` false) the bar is exactly the paper one.
  */
-export function TabBarView({ active, onPress }: BarProps) {
+export function TabBarView(props: BarProps) {
+  return useLiquidGlass() ? <GlassTabBar {...props} /> : <PaperTabBar {...props} />;
+}
+
+function TabGlyph({ name, focused }: { name: TabName; focused: boolean }) {
+  const colors = useThemeColors();
+  const { icon } = TABS[name];
+  const tone = focused ? 'ink' : 'muted';
+  if (icon === 'hanger') return <HangerIcon color={colors[tone]} />;
+  if (icon === 'home') return <HomeIcon color={colors[tone]} filled={focused} />;
+  return <Icon icon={icon} tone={tone} />;
+}
+
+/** One labelled tab; the bars differ only in its box (`className` / `style`). */
+function TabButton({
+  name,
+  focused,
+  onPress,
+  className,
+  style,
+}: {
+  name: TabName;
+  focused: boolean;
+  onPress: BarProps['onPress'];
+  className: string;
+  style?: ViewStyle;
+}) {
+  const { t } = useTranslation();
+  const label = t(TABS[name].labelKey);
+  return (
+    <Pressable
+      testID={`tab.${name === 'index' ? 'feed' : name}`}
+      onPress={() => onPress(name)}
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: focused }}
+      hitSlop={{ top: 8, bottom: 8 }}
+      className={className}
+      style={style}
+    >
+      <TabGlyph name={name} focused={focused} />
+      <Text variant={focused ? 'tabActive' : 'tab'} tone={focused ? 'ink' : 'muted'} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function PaperTabBar({ active, onPress }: BarProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const colors = useThemeColors();
-  const glass = useLiquidGlass();
-  const height = tabBarHeight(insets.bottom);
-
-  const tabs = ORDER.map((name) => {
-    const tab = TABS[name];
-    const focused = active === name;
-    const label = t(tab.labelKey);
-
-    if (name === 'stylist') {
-      return (
-        <Pressable
-          key={name}
-          testID="tab.stylist"
-          onPress={() => onPress(name)}
-          accessibilityRole="tab"
-          accessibilityLabel={label}
-          accessibilityState={{ selected: focused }}
-          hitSlop={4}
-          className={`h-tab-center w-tab-center items-center justify-center rounded-pill shadow-lg active:opacity-85 ${glass ? '' : 'bg-ink'}`}
-          style={{ marginTop: -sizes.tabBarCenterRaise }}
-        >
-          {glass ? (
-            <GlassSurface
-              glass
-              tone="ink"
-              interactive
-              testID="tab.stylist.glass"
-              pointerEvents="none"
-              className="rounded-pill"
-              style={StyleSheet.absoluteFill}
-            />
-          ) : null}
-          <Icon icon={Sparkles} tone="cream" size={24} />
-        </Pressable>
-      );
-    }
-
-    const tone = focused ? 'ink' : 'muted';
-    return (
-      <Pressable
-        key={name}
-        testID={`tab.${name === 'index' ? 'feed' : name}`}
-        onPress={() => onPress(name)}
-        accessibilityRole="tab"
-        accessibilityLabel={label}
-        accessibilityState={{ selected: focused }}
-        hitSlop={{ top: 8, bottom: 8 }}
-        className="w-16 items-center gap-[3px] pt-1"
-      >
-        {tab.icon === 'hanger' ? (
-          <HangerIcon color={colors[tone]} />
-        ) : tab.icon === 'home' ? (
-          <HomeIcon color={colors[tone]} filled={focused} />
-        ) : (
-          <Icon icon={tab.icon} tone={tone} />
-        )}
-        <Text variant={focused ? 'tabActive' : 'tab'} tone={tone} numberOfLines={1}>
-          {label}
-        </Text>
-      </Pressable>
-    );
-  });
-
-  if (!glass) {
-    return (
-      <View
-        testID="tab-bar"
-        accessibilityRole="tablist"
-        className="flex-row items-start justify-around border-t border-line bg-paper pt-2"
-        style={{ height }}
-      >
-        {tabs}
-      </View>
-    );
-  }
   return (
     <View
       testID="tab-bar"
       accessibilityRole="tablist"
-      className="flex-row items-start justify-around pt-2"
-      // Floats over the screen: the content scrolls under the glass (lists end with TabBarSpacer).
-      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height }}
+      className="flex-row items-start justify-around border-t border-line bg-paper pt-2"
+      style={{ height: tabBarHeight(insets.bottom) }}
     >
-      <GlassSurface glass testID="tab-bar.glass" pointerEvents="none" style={StyleSheet.absoluteFill} />
-      {tabs}
+      {ORDER.map((name) =>
+        name === 'stylist' ? (
+          <Pressable
+            key={name}
+            testID="tab.stylist"
+            onPress={() => onPress(name)}
+            accessibilityRole="tab"
+            accessibilityLabel={t(TABS.stylist.labelKey)}
+            accessibilityState={{ selected: active === name }}
+            hitSlop={4}
+            className="h-tab-center w-tab-center items-center justify-center rounded-pill bg-ink shadow-lg active:opacity-85"
+            style={{ marginTop: -sizes.tabBarCenterRaise }}
+          >
+            <Icon icon={Sparkles} tone="cream" size={24} />
+          </Pressable>
+        ) : (
+          <TabButton key={name} name={name} focused={active === name} onPress={onPress} className="w-16 items-center gap-[3px] pt-1" />
+        ),
+      )}
+    </View>
+  );
+}
+
+/**
+ * iOS 26+ Liquid Glass (canvas `GlassAltMenu`, owner decision 2026-12-25 "Yüzen kapsül + ayrı Stilist"): the four tabs
+ * in one floating light-glass capsule (64 high, 16 from the edges, 30 from the bottom), the selected one on a faint ink
+ * pill, and Stilist as a separate 64 ink-glass circle beside it, level with the capsule. The content runs under and
+ * around both (lists end with `TabBarSpacer`); touches beside them reach the content.
+ */
+function GlassTabBar({ active, onPress }: BarProps) {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const radius = sizes.glassBar / 2;
+  return (
+    <View
+      testID="tab-bar"
+      accessibilityRole="tablist"
+      pointerEvents="box-none"
+      className="flex-row items-center"
+      style={{
+        position: 'absolute',
+        left: sizes.glassBarInset,
+        right: sizes.glassBarInset,
+        bottom: glassBarBottom(insets.bottom),
+        height: sizes.glassBar,
+        gap: sizes.glassBarGap,
+      }}
+    >
+      <View
+        testID="tab-bar.capsule"
+        className="flex-1 flex-row items-center px-1.5"
+        style={{ height: sizes.glassBar, borderRadius: radius, boxShadow: glassTones.capsuleShadow }}
+      >
+        <GlassSurface glass testID="tab-bar.glass" pointerEvents="none" className="rounded-pill" style={StyleSheet.absoluteFill} />
+        {ORDER.filter((name) => name !== 'stylist').map((name) => (
+          <TabButton
+            key={name}
+            name={name}
+            focused={active === name}
+            onPress={onPress}
+            className="min-w-0 flex-1 items-center justify-center gap-[3px] rounded-pill active:opacity-70"
+            style={{ height: sizes.glassTab, backgroundColor: active === name ? glassTones.selected : undefined }}
+          />
+        ))}
+      </View>
+      <Pressable
+        testID="tab.stylist"
+        onPress={() => onPress('stylist')}
+        accessibilityRole="tab"
+        accessibilityLabel={t(TABS.stylist.labelKey)}
+        accessibilityState={{ selected: active === 'stylist' }}
+        className="items-center justify-center active:opacity-85"
+        style={{ width: sizes.glassBar, height: sizes.glassBar, borderRadius: radius, boxShadow: glassTones.inkShadow }}
+      >
+        <GlassSurface
+          glass
+          tone="ink"
+          interactive
+          testID="tab.stylist.glass"
+          pointerEvents="none"
+          className="rounded-pill"
+          style={StyleSheet.absoluteFill}
+        />
+        <Icon icon={Sparkles} tone="cream" size={26} />
+      </Pressable>
     </View>
   );
 }

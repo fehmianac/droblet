@@ -111,7 +111,7 @@ export default function ChildCollectionScreen() {
             ) : (
               shelves.map((s) => <Shelf key={s.id} shelf={s} childId={mode.childId} />)
             )}
-            <TabBarSpacer />
+            <TabBarSpacer bar="child" />
           </ScrollView>
         )}
       </ScreenState>

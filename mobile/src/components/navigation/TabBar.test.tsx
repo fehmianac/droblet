@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { StyleSheet } from 'react-native';
 
@@ -8,7 +8,7 @@ import { glassTones, sizes } from '@/theme/tokens';
 import { ChildTabBar } from '@/features/kids/ChildTabBar';
 
 import { TabBarView } from './TabBar';
-import { TabBarSpacer } from './tabBarOverlap';
+import { glassBarBottom, TabBarSpacer } from './tabBarOverlap';
 
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
@@ -46,7 +46,7 @@ describe('tab bar (TasarimSistemi: 86 high, centre Stilist 56 raised 18)', () =>
   });
 });
 
-describe('tab bar on iOS 26+ Liquid Glass (canvas GlassAltMenu: same layout, glass material)', () => {
+describe('tab bar on iOS 26+ Liquid Glass (canvas GlassAltMenu: floating capsule + Stilist circle)', () => {
   const setGlass = (on: boolean) => {
     (isLiquidGlassAvailable as jest.Mock).mockReturnValue(on);
     (isGlassEffectAPIAvailable as jest.Mock).mockReturnValue(on);
@@ -67,7 +67,7 @@ describe('tab bar on iOS 26+ Liquid Glass (canvas GlassAltMenu: same layout, gla
     expect(screen.queryByTestId('tab-bar-spacer')).toBeNull();
   });
 
-  it('glass: the same 86 bar and raised 56 Stilist, floating over the content; lists get 86 of room', async () => {
+  it('glass: a floating 64 capsule with four tabs and a separate 64 Stilist circle; lists clear it', async () => {
     setGlass(true);
     const onPress = jest.fn();
     await render(
@@ -76,22 +76,37 @@ describe('tab bar on iOS 26+ Liquid Glass (canvas GlassAltMenu: same layout, gla
         <TabBarSpacer />
       </>,
     );
-    const bar = StyleSheet.flatten(screen.getByTestId('tab-bar').props.style);
-    expect(bar).toEqual(expect.objectContaining({ height: 86, position: 'absolute', bottom: 0, left: 0, right: 0 }));
+    expect(StyleSheet.flatten(screen.getByTestId('tab-bar').props.style)).toEqual(
+      expect.objectContaining({ position: 'absolute', left: 16, right: 16, bottom: 16, height: 64, gap: 12 }),
+    );
     expect(screen.getByTestId('tab-bar.glass').props.glassEffectStyle).toBe('regular');
 
-    // Same tabs, labels and the unlabelled raised Stilist circle — now ink glass.
-    for (const label of ['Feed', 'Wardrobe', 'Discover', 'Profile']) expect(screen.getByText(label)).toBeTruthy();
+    const capsule = within(screen.getByTestId('tab-bar.capsule'));
+    for (const label of ['Feed', 'Wardrobe', 'Discover', 'Profile']) expect(capsule.getByText(label)).toBeTruthy();
+    // Stilist: outside the capsule, no longer raised, still unlabelled.
+    expect(capsule.queryByLabelText('Stylist')).toBeNull();
     expect(screen.queryByText('Stylist')).toBeNull();
-    const stylist = screen.getByLabelText('Stylist');
-    expect(StyleSheet.flatten(stylist.props.style)).toEqual(expect.objectContaining({ marginTop: -18 }));
+    const stylist = StyleSheet.flatten(screen.getByLabelText('Stylist').props.style);
+    expect(stylist).toEqual(expect.objectContaining({ width: 64, height: 64 }));
+    expect(stylist.marginTop).toBeUndefined();
     expect(screen.getByTestId('tab.stylist.glass').props.tintColor).toBe(glassTones.inkTint);
+
+    // Only the selected tab carries the pill.
+    const pill = (label: string) => StyleSheet.flatten(screen.getByLabelText(label).props.style).backgroundColor;
     expect(screen.getByLabelText('Wardrobe').props.accessibilityState).toEqual({ selected: true });
+    expect(pill('Wardrobe')).toBe(glassTones.selected);
+    expect(pill('Feed')).toBeUndefined();
 
     await fireEvent.press(screen.getByLabelText('Discover'));
-    expect(onPress).toHaveBeenCalledWith('discover');
+    await fireEvent.press(screen.getByLabelText('Stylist'));
+    expect(onPress.mock.calls.map((c) => c[0])).toEqual(['discover', 'stylist']);
 
-    expect(StyleSheet.flatten(screen.getByTestId('tab-bar-spacer').props.style)).toEqual({ height: 86 });
+    expect(StyleSheet.flatten(screen.getByTestId('tab-bar-spacer').props.style)).toEqual({ height: 16 + 64 + 16 });
+  });
+
+  it('glass: 30 from the bottom over a 34 home-indicator inset', () => {
+    expect(glassBarBottom(34)).toBe(30);
+    expect(glassBarBottom(0)).toBe(16);
   });
 
   it('child mode bar: paper by default, glass and floating on iOS 26+', async () => {
@@ -111,7 +126,13 @@ describe('tab bar on iOS 26+ Liquid Glass (canvas GlassAltMenu: same layout, gla
     await view.unmount();
 
     setGlass(true);
-    await render(<ChildTabBar {...props} />);
+    await render(
+      <>
+        <ChildTabBar {...props} />
+        <TabBarSpacer bar="child" />
+      </>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('tab-bar-spacer').props.style)).toEqual({ height: 86 });
     expect(StyleSheet.flatten(screen.getByTestId('kids-tab-bar').props.style)).toEqual(
       expect.objectContaining({ position: 'absolute', height: 86 }),
     );

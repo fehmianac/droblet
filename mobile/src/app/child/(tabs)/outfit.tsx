@@ -77,7 +77,7 @@ export default function ChildOutfitScreen() {
             </View>
           )}
         </ScreenState>
-        <TabBarSpacer />
+        <TabBarSpacer bar="child" />
       </ScrollView>
     </Screen>
   );
