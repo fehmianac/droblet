@@ -68,7 +68,7 @@ export function ChildTabBar({ state, emitter, navigateToTab }: BottomTabBarProps
       testID="kids-tab-bar"
       accessibilityRole="tablist"
       className="flex-row items-start justify-around pt-2"
-      // Floats over the screen: the content scrolls under the glass (lists end with TabBarSpacer).
+      // Floats over the screen: the content scrolls under the glass (lists end with TabBarSpacer bar="child").
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: tabBarHeight(insets.bottom) }}
     >
       <GlassSurface glass testID="kids-tab-bar.glass" pointerEvents="none" style={StyleSheet.absoluteFill} />

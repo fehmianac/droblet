@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { ChevronDown, Delete, Lock, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 
 import type { KidAvatar as KidAvatarKind, KidCategory, KidItem } from '@/api/contracts/kids';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { GlassSurface, useLiquidGlass } from '@/components/ui/GlassSurface';
 import { Icon } from '@/components/ui/Icon';
 import { PlaceholderImage } from '@/components/ui/PlaceholderImage';
 import { Text } from '@/components/ui/Text';
@@ -298,10 +299,11 @@ function SwitcherSheet({ visible, onClose, mode, onPick }: { visible: boolean; o
 
 /**
  * The child-mode header of every child tab (canvas CocukDolap): the avatar, "Defne'nin dolabı" in the serif, and the
- * "Ebeveyn" lock that asks for the parent PIN before leaving.
+ * "Ebeveyn" lock that asks for the parent PIN before leaving (iOS 26+: a glass pill, canvas `GlassYuzenButon`).
  */
 export function ChildHeader({ mode, subtitle }: { mode: ChildMode; subtitle?: string }) {
   const { t } = useTranslation();
+  const glass = useLiquidGlass();
   const owner = useOwner()(mode.name);
   const [pin, setPin] = useState(false);
   const [switcher, setSwitcher] = useState(false);
@@ -339,8 +341,11 @@ export function ChildHeader({ mode, subtitle }: { mode: ChildMode; subtitle?: st
           }}
           accessibilityRole="button"
           accessibilityLabel={t('kids.parentButton')}
-          className="h-10 flex-row items-center gap-1.5 rounded-pill border border-line bg-paper px-3 active:opacity-70"
+          className={`h-10 flex-row items-center gap-1.5 rounded-pill px-3 active:opacity-70 ${glass ? '' : 'border border-line bg-paper'}`}
         >
+          {glass ? (
+            <GlassSurface glass interactive testID="kids-parent-lock.glass" pointerEvents="none" className="rounded-pill" style={StyleSheet.absoluteFill} />
+          ) : null}
           <Icon icon={Lock} size={15} />
           <Text variant="segment">{t('kids.parentButton')}</Text>
         </Pressable>

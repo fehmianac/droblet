@@ -54,7 +54,7 @@ export default function ChildFriendsScreen() {
             <Text variant="caption" tone="muted" className="px-gutter">
               {t('kids.friends.note')}
             </Text>
-            <TabBarSpacer />
+            <TabBarSpacer bar="child" />
           </ScrollView>
         )}
       </ScreenState>

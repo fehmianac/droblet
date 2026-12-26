@@ -85,7 +85,7 @@ function AddRow({ icon, label, hint, onPress, testID }: { icon: LucideIcon; labe
 export default function ChildClosetScreen() {
   const { t } = useTranslation();
   const glass = useLiquidGlass();
-  const tabBarOverlap = useTabBarOverlap();
+  const tabBarOverlap = useTabBarOverlap('child');
   const mode = useChildMode();
   const childId = mode?.childId ?? '';
   const query = useKidItems(childId);
@@ -168,7 +168,7 @@ export default function ChildClosetScreen() {
                   ))}
                 </View>
               )}
-              <TabBarSpacer />
+              <TabBarSpacer bar="child" />
             </ScrollView>
           );
         }}

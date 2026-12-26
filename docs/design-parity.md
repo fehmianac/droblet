@@ -219,12 +219,13 @@ screen's name.
 Left as is: 03 has no back arrow (the account already exists; the board links back to 02); 07 eyebrow "BU HAFTA" vs the
 board's "ÖNÜMÜZDEKİ 7 GÜN" (open question 3 above).
 
-## iOS 26+ Liquid Glass — "Cam malzeme, aynı düzen", 2026-12-25
+## iOS 26+ Liquid Glass — "Cam malzeme, aynı düzen", 2026-12-25; main tab bar "Yüzen kapsül", 2026-12-26
 
-Owner decision (2026-12-25): glass material, same layout. Canvas: page "Ortak bileşenler ve durumlar", row
+Owner decision (2026-12-25): glass material, same layout — except the main tab bar, which the owner then had redrawn as a
+floating capsule with a separate Stilist circle (`GlassAltMenu`, approved 2026-12-25). Canvas: page "Ortak bileşenler ve durumlar", row
 "iOS 26+ · Liquid Glass" (`GlassAltMenu`, `GlassUstBar`, `GlassYuzenButon`, `GlassAltSayfa`) and the sticky
-"iOS 26+ Liquid Glass — kurallar". The v3 "glass capsule + separate Stilist circle" drawn on `TasarimSistemi`, `Home`,
-`Gardirop` and the `Guzellik*` boards (2026-12-06) is not built: those boards are unchanged and wait for the owner.
+"iOS 26+ Liquid Glass — kurallar". `GlassAltMenu` holds the measures of the capsule; the older v3 drawings of it on
+`TasarimSistemi`, `Home`, `Gardirop` and the `Guzellik*` boards (2026-12-06) are unchanged.
 
 Rule: glass only when `Platform.OS === 'ios'`, `isLiquidGlassAvailable()`, `isGlassEffectAPIAvailable()` and Reduce
 Transparency off (followed live) — `useLiquidGlass()` in `src/components/ui/GlassSurface.tsx`. Otherwise every surface
@@ -232,8 +233,8 @@ renders exactly the paper view it rendered before.
 
 | Canvas board | Route / component | Status | Notes |
 |---|---|---|---|
-| `GlassAltMenu` — tab bar | `TabBar.tsx` (`TabBarView`, `ListTabBar`) | built now | Same 86 bar, 64 tabs, 56 Stilist raised 18; light glass (paper 88 %) floats over the content, Stilist = ink glass. Lists end with `TabBarSpacer` (86 + safe area of room on glass, nothing on paper). |
-| `GlassYuzenButon` — child bar + "Ekle" | `features/kids/ChildTabBar.tsx`, `child/(tabs)/index.tsx` | built now | "Ekle" = ink glass, kept 16 above the floating bar. |
+| `GlassAltMenu` — tab bar | `TabBar.tsx` (`TabBarView`, `ListTabBar`) | built now | On glass: a 64-high capsule (radius 32) with the four tabs, 16 from the sides and 30 from the bottom (16 on phones without a home indicator), the selected tab on a 52 ink 7 % pill; Stilist = a separate 64 ink-glass circle 12 to its right, not raised. Lists end with `TabBarSpacer` (the capsule's top edge + 16; nothing on paper). Paper keeps the 86 bar with the raised 56 Stilist. |
+| `GlassYuzenButon` — child bar + "Ekle" | `features/kids/ChildTabBar.tsx`, `child/(tabs)/index.tsx` | built now | The child bar stays full width (86). "Ekle" = ink glass, kept 16 above it; the "Ebeveyn" lock is a light-glass pill. |
 | `GlassUstBar` — top-bar buttons, view toggle | `ScreenHeader`, the tab roots' logo rows, product detail (`GlassHeaderScope` → `IconButton`), `shop/product/[id].tsx` toggle | built now | outline / plain / inverse in a top bar = borderless glass circle; filled "+" stays ink. The header row itself stays in the layout. |
 | `GlassAltSayfa` — sheet | `BottomSheet.tsx` | built now | Same full-width sheet, 28 top radius, 40 × 5 grabber; light glass over the scrim. |
 | Content under the top bar | every screen | intentionally different | The 48 header stays in flow, so content scrolls under the tab bar but not under the header. |

@@ -228,6 +228,11 @@ export const inkFade = {
 export const glassTones = {
   lightTint: 'rgba(251, 249, 245, 0.88)',
   inkTint: 'rgba(28, 26, 23, 0.88)',
+  /** Pill behind the selected tab of the capsule. */
+  selected: 'rgba(28, 26, 23, 0.07)',
+  /** Soft drop shadows under the floating capsule and the Stilist circle. */
+  capsuleShadow: '0px 8px 28px rgba(28, 26, 23, 0.14)',
+  inkShadow: '0px 8px 24px rgba(28, 26, 23, 0.26)',
 } as const;
 
 /** Motion constants shared by the splash and the AI loading language (README §11). */
@@ -356,6 +361,12 @@ export const sizes = {
   tabBar: 86,
   tabBarCenterButton: 56,
   tabBarCenterRaise: 18,
+  /** iOS 26+ Liquid Glass bar (canvas `GlassAltMenu`): a 64 capsule and a 64 Stilist circle beside it, 12 apart, 16 in. */
+  glassBar: 64,
+  glassBarInset: 16,
+  glassBarGap: 12,
+  /** The selected tab's pill inside the capsule. */
+  glassTab: 52,
   iconStroke: 1.5,
   icon: 22,
 } as const;
